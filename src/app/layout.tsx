@@ -88,6 +88,24 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* VT323 carries the entry screen, the loading screen and the
+            sign-off card as of slice 2, and its @font-face is `block` — so
+            the block period is dead time on screen unless the file is
+            already in flight. Preloaded here rather than left to CSS
+            discovery, which cannot start the fetch until the stylesheet has
+            parsed. `crossOrigin` is required even same-origin: fonts fetch
+            in CORS mode, and a preload that does not match the real request
+            downloads the file twice. `font-src 'self'` in vercel.json
+            already covers it. */}
+        <link
+          rel="preload"
+          href="/fonts/VT323-Regular.ttf"
+          as="font"
+          type="font/ttf"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="flex min-h-full flex-col">
         {/* First child of <body>, and inline: an inline script is
             parser-blocking, so it runs before the loader markup below it has

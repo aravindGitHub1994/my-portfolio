@@ -111,10 +111,15 @@ export function ScrollHint() {
     >
       {/* Scrim first, so it sits behind the mark it protects. */}
       <span className="scroll-cue-scrim" />
-      <span className="scroll-cue-label font-mono text-[10px] tracking-[0.3em] uppercase">
+      {/* Item 6: bigger and more obvious, same face as the name. 10 px →
+          18 px is a real increase, not just VT323 parity — parity would be
+          ~13 px (cap-height 0.56 em against Geist Mono's ~0.70). The mark
+          was invisible against chapter 1's bright teal desktop; the scrim
+          below is widened to match. */}
+      <span className="scroll-cue-label font-w98-mono text-lg tracking-[0.3em] uppercase">
         {coarse ? "Swipe" : "Scroll"}
       </span>
-      <span className="scroll-cue-rail relative block h-12 w-px overflow-hidden">
+      <span className="scroll-cue-rail relative block h-16 w-0.5 overflow-hidden">
         <span className="animate-scroll-cue-journey absolute inset-x-0 top-0 h-full bg-gradient-to-b from-transparent via-accent-bright to-transparent" />
       </span>
     </div>

@@ -75,7 +75,7 @@ export function SignOff() {
         <p className="font-w98-mono text-2xl text-ink md:text-3xl">
           {SITE.name}
         </p>
-        <p className="mt-2 font-mono text-xs tracking-widest text-ink-muted uppercase">
+        <p className="mt-2 font-w98-mono text-base tracking-widest text-ink-muted uppercase">
           It&rsquo;s now safe to get in touch.
         </p>
       </div>
@@ -84,7 +84,7 @@ export function SignOff() {
         <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           <li>
             <a
-              className="font-mono text-sm text-ink underline underline-offset-4 hover:text-ink-muted focus-visible:outline-2"
+              className="font-w98-mono text-lg text-ink underline underline-offset-4 hover:text-ink-muted focus-visible:outline-2"
               href={`mailto:${SITE.email}`}
             >
               {SITE.email}
@@ -93,7 +93,7 @@ export function SignOff() {
           {SOCIAL_LINKS.map((link) => (
             <li key={link.label}>
               <a
-                className="font-mono text-sm text-ink underline underline-offset-4 hover:text-ink-muted focus-visible:outline-2"
+                className="font-w98-mono text-lg text-ink underline underline-offset-4 hover:text-ink-muted focus-visible:outline-2"
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -104,7 +104,7 @@ export function SignOff() {
           ))}
           <li>
             <a
-              className="font-mono text-sm text-ink underline underline-offset-4 hover:text-ink-muted focus-visible:outline-2"
+              className="font-w98-mono text-lg text-ink underline underline-offset-4 hover:text-ink-muted focus-visible:outline-2"
               href={RESUME_LINK.href}
               download
             >

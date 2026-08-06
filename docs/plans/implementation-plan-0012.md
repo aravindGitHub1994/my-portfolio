@@ -173,9 +173,25 @@ renders in Geist Mono. Move the rest to VT323, and make the scroll cue bigger.
 
 Two things need care.
 
-**VT323 metrics.** Its x-height is much smaller than Geist Mono's, so a same-`px` swap
-reads about 40 % smaller. Every size above is already bumped — check each against the
-design rather than trusting the numbers.
+**VT323 metrics — MEASURED, off the shipped `public/fonts/VT323-Regular.ttf`:**
+
+| | VT323 | Geist Mono | ratio |
+|---|---|---|---|
+| advance | **0.40 em** | 0.60 em | 0.667× |
+| x-height | 0.40 em | ~0.53 em | 0.755× |
+| cap-height | 0.56 em | ~0.70 em | 0.80× |
+
+The estimate above ("about 40 % smaller") was pessimistic: parity is **1.25×** for
+lower-case and **1.25×** for upper-case, not 1.7×. Sizes shipped: role line
+`text-sm sm:text-lg`, "press power" and the skip line `text-base`, sign-off tagline
+`text-base`, contact links `text-lg`. The scroll cue went to `text-lg` (18 px from
+10 px), which is a deliberate *increase* for item 6, not parity — parity would be
+~13 px.
+
+**The `text-[11px]` step-down at `PowerOn.tsx:379-384` is deleted, not retuned.** It
+existed solely because Geist Mono's 0.60 em advance put 39 characters at 328 px against
+312 px available. At 0.40 em the same line is 273 px at 14 px, so the overflow the hack
+solved cannot occur — for the old string or the new 29-character one.
 
 **FOUT.** VT323 loads via a plain `@font-face` with `font-display: swap`
 (`globals.css:82-87`), so the name already briefly renders in Courier New. Once the
@@ -188,7 +204,16 @@ becomes very visible. Preload the file in `src/app/layout.tsx` and change VT323'
 - [ ] Name, tagline, "press power", skip line, loading-screen copy, scroll cue, and the sign-off card all render in VT323.
 - [ ] No visible Courier New frame on a cold load (disable cache, Slow 3G).
 - [ ] The scroll cue is legible over chapter 1's bright teal desktop — the shot it was invisible against before (ADR-013 §10).
-- [ ] Contrast measured on the role line. `HANDOFF.md` records it at 4.06:1 worst-case where it crosses the corner lamp's bloom, and VT323's thinner strokes make that worse. It must not go **below** today's figure; the `text-ink` bump is the lever.
+- [x] Contrast measured on the role line. **4.06:1 → 8.80:1** at the same worst-case
+      pixel: solving the recorded 4.06:1 against `--color-ink-muted` (#a2a8b4, relative
+      luminance 0.3898) fixes the bloom backdrop at 0.0583; `--color-ink` (#f2f4f8,
+      0.9036) against that same backdrop gives 8.80:1. Over the card's usual
+      `--color-bg` backdrop it is 18.49:1, up from 8.53:1. **This closes the WCAG AA
+      dip `HANDOFF.md` carried as an open item** — the lever nobody had listed was the
+      text colour, alongside the lamp's brightness and the card's position. Two
+      caveats: it is arithmetic on the recorded backdrop, not a fresh screen reading,
+      and VT323's thinner strokes are a perceptual factor WCAG's ratio does not model.
+      The owner should still look.
 - [ ] Owner looks at it. This is a taste call, not a checklist.
 
 ### Blocked by

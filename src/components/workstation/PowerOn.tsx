@@ -376,13 +376,17 @@ export function PowerOn() {
         <p className="font-w98-mono text-3xl text-ink [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] md:text-5xl">
           {SITE.name}
         </p>
-        {/* 11 px, not `text-xs`, below `sm`: at `tracking-widest` this line
-            is 39 characters, which is 328 px at 12 px against the 312 px a
-            360 px viewport leaves after `px-6` — a five-per-cent overflow
-            and therefore a two-word orphan on line two. 11 px brings it to
-            300 px and it sits on one line. `text-balance` stays as the net
-            for anything narrower. */}
-        <p className="mt-2 font-mono text-[11px] tracking-widest text-ink-muted uppercase [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] sm:text-sm">
+        {/* The `text-[11px]` step-down that used to live here is gone with
+            the face (slice 2). It existed because Geist Mono advances
+            0.60 em: 39 characters at `tracking-widest` came to 328 px
+            against the 312 px a 360 px viewport leaves after `px-6`.
+            VT323 advances **0.40 em**, measured off the shipped TTF, so the
+            same line is 273 px at 14 px — the overflow the hack solved
+            cannot occur. 14 px is also the size that *reads* like the old
+            11 px: VT323's cap-height is 0.56 em against Geist Mono's ~0.70,
+            and this line is uppercase, so cap-height is the ratio that
+            matters, not x-height. `text-balance` stays as the net. */}
+        <p className="mt-2 font-w98-mono text-sm tracking-widest text-ink uppercase [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] sm:text-lg">
           {SITE.role}
         </p>
       </div>
@@ -419,7 +423,7 @@ export function PowerOn() {
           all, for every visitor and every pointer class. */}
       <div className="absolute inset-x-0 bottom-[12vh] flex flex-col items-center">
         <div className="flex flex-col items-center gap-1.5">
-          <p className="font-mono text-xs tracking-widest text-ink uppercase [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
+          <p className="font-w98-mono text-base tracking-widest text-ink uppercase [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
             press power
           </p>
           {/* Gate 3.3 §4.3 — the owner's call: the skip announces itself,
@@ -427,7 +431,7 @@ export function PowerOn() {
               lower-case so it reads as the way out, not as the invitation.
               ADR-014 §6: the promise has to be true where it is read, and
               a touch visitor has no key. */}
-          <p className="font-mono text-xs text-ink-muted [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
+          <p className="font-w98-mono text-base text-ink-muted [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
             {coarse ? "tap anywhere to skip" : "any key skips the intro"}
           </p>
         </div>

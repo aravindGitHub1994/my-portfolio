@@ -83,7 +83,13 @@
   font-family: "VT323";
   src: url("/fonts/VT323-Regular.ttf") format("truetype");
   font-weight: 400;
-  font-display: swap;
+  /* `block`, not `swap` (slice 2). VT323 now carries the whole entry
+     screen, the loading screen and the sign-off card, and `swap` renders
+     all of it in Courier New first — a face with a 0.60 em advance where
+     VT323 has 0.40, so the swap re-flows every line as well as re-drawing
+     it. `block` holds the text invisible instead, and layout.tsx preloads
+     the file so that block period is as short as the network allows. */
+  font-display: block;
 }
 
 /* Hero scroll indicator — a light pulse running down a hairline.
@@ -118,8 +124,12 @@
   left: 50%;
   bottom: -1.75rem;
   z-index: -1;
-  width: 15rem;
-  height: 12rem;
+  /* Widened with the mark (slice 2, item 6): the label went 10 px → 18 px
+     and the rail 3 rem → 4 rem, so the old 15×12 rem ellipse now stops
+     inside the thing it is protecting — which reads as a smudge with text
+     hanging off it. Sized past the mark on every side, as before. */
+  width: 19rem;
+  height: 15rem;
   transform: translateX(-50%);
   pointer-events: none;
   /* Four stops, not two. Against the chapter-1 desktop — a large flat field
