@@ -374,10 +374,22 @@ scheduler block at lines 203-234. `nextBehaviourAt` resumes from
 
 ### Acceptance criteria
 
-- [ ] Mouse reach fires ~5 s after the desktop settles; mug sip ~12 s.
-- [ ] Both are frozen, not skipped, while the power press holds the arms — timings are measured from the desktop settling, not from canvas mount.
-- [ ] After the two scripted beats the weighted scheduler resumes normally, with `lastBehaviour` set so it does not immediately repeat the sip.
-- [ ] The seeded ride is still deterministic — same seed, same timeline.
+All four below **verified by driving the live `typing.ts` through `jiti`** at a
+simulated 60 fps (16/16 assertions). Per `headless-qa-notes.md`, that asserts the
+*schedule*, not the on-screen cadence — real-time pacing stays owner-verified.
+
+- [x] Mouse reach fires ~5 s after the desktop settles (**5.02 s**); mug sip ~12 s (**12.00 s**).
+- [x] Both are frozen, not skipped, while the power press holds the arms. Under a 9 s
+      hold the beats move to **13.98 s and 20.98 s** and nothing fires during the hold —
+      `heldTotal` accumulates the frozen time and scripted `at` values ride it.
+- [x] After the two scripted beats the weighted scheduler resumes normally (beat 3 at
+      45.67 s, inside the `GAP` window), and `lastBehaviour` is set on the scripted path
+      too, so beat 3 is **not** another sip.
+- [x] The seeded ride is still deterministic — same seed gives an identical timeline; a
+      different seed changes the tail but **not** the scripted opening. The `FIRST_GAP`
+      draw is deliberately still consumed at creation so every downstream `rnd()` stays
+      aligned with `main`'s stream: this slice changes the behaviour schedule only, not
+      the tap rhythm or the burst cycle.
 - [ ] Checked against the camera: confirm both beats are in frame during chapters 0–2. If the mug at `(-0.62, 0.72, -0.46)` sits outside chapter 1's framing, move the beat later rather than moving the mug.
 - [ ] `window.__sipNow()` still works.
 
@@ -410,7 +422,18 @@ lines 74-83.
 - [ ] Both LEDs stay lit. *(Regression guard — this already works.)*
 - [ ] Key clacks continue. *(Same.)*
 - [ ] The CRT's own cast is **not** raised. The brightness contract — luminance cap 0.7 in `CrtScreen`, `CAST_MAX 2.6` in `Lighting` — is untouched; this slice moves only the lamp and ambient terms.
-- [ ] The lift does not fight `duskDeepen`. Check chapter 5's pull-back both after a shutdown and after none.
+- [ ] The lift does not fight `duskDeepen`. Check chapter 5's pull-back both after a
+      shutdown and after none. **How it was resolved:** the lift is gated on
+      `1 - duskDeepen`, so dusk wins outright — full strength through chapters 0–4 where
+      a shutdown actually happens, and exactly zero at `duskDeepen === 1`. That is not
+      only taste: `LAMP_BASE`'s doc bounds the lamp so `LAMP_BASE * 0.45 < CAST_BASE`
+      keeps the screen the last light standing at chapter 5, and an ungated lift would
+      break that inequality. Gated, the endpoint holds **exactly as written** (0.45 <
+      0.5), and `f(d) = (1 + 0.8(1−d))(1 − 0.55d)` is monotonically decreasing, so the
+      lamp never bumps on the way there. Stated honestly: mid-scrub the lamp already
+      exceeded the cast's floor in shipped code (0.725 vs 0.5 at `duskDeepen` 0.5); the
+      lift makes that larger while it lasts, and only after a shutdown. That is the part
+      the owner's eyes are for.
 - [ ] No visible pop when scrubbing back and forth across the dock.
 
 ### Blocked by

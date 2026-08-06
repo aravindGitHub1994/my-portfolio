@@ -5,10 +5,11 @@
 // intensity AND color driven each frame from screenLight (written by the
 // screen feed / harness test pattern). Refs only in the frame loop.
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { AmbientLight, DirectionalLight, PointLight } from "three";
 import { experienceState } from "@/lib/experienceState";
+import { subscribeWin98, win98State } from "@/lib/win98State";
 import { screenLight } from "./screenLight";
 import { effectsState } from "./sheddable";
 import { LAMP_LIGHT_POSITION } from "../builders/lamp";
@@ -43,6 +44,28 @@ const LAMP_BASE = 1.0;
 const LAMP_DISTANCE = 2.2;
 const LAMP_DECAY = 1.6;
 
+/**
+ * Shutdown legibility (item 11).
+ *
+ * Nothing about the animation needed fixing: `TowerPower.tsx:82` sets the
+ * LED target from `phase === "off" ? 0 : 1`, so `shutdown` keeps both lamps
+ * lit, and `character/typing.ts` never reads the boot phase, so typing and
+ * its clacks carry on. What fails is *visibility* — the CRT is the room's
+ * main light, so when the painter goes near-black the figure goes with it.
+ *
+ * So this raises the two lights that are not the screen. The CRT's own cast
+ * is untouched: the brightness contract (luminance cap 0.7 in `CrtScreen`,
+ * `CAST_MAX` above) is a screen contract, and a shutdown that brightened the
+ * screen would be the opposite of the effect wanted.
+ */
+const LIFT_AMBIENT = 0.45;
+const LIFT_LAMP = 0.8;
+/** Approach rate, per second — ~95 % of the travel in 1.2 s, in both
+ *  directions. Eyes adjusting to a room, not a switch being thrown; and
+ *  because it ramps symmetrically there is no pop when a scrub crosses the
+ *  dock and back. */
+const LIFT_RATE = 2.5;
+
 export function Lighting({
   screenPosition = [-0.22, 1.06, -0.5] as [number, number, number],
 }: {
@@ -53,6 +76,20 @@ export function Lighting({
   const shaft = useRef<DirectionalLight>(null);
   const bounce = useRef<DirectionalLight>(null);
   const lamp = useRef<PointLight>(null);
+  /** 0..1, eased in the frame loop toward `liftTarget`. */
+  const lift = useRef(0);
+  const liftTarget = useRef(0);
+
+  // Event-driven, never a per-frame store read — the same shape as
+  // `TowerPower.tsx:80-86`. The target changes only when the boot machine
+  // changes phase; the frame loop below just walks toward it.
+  useEffect(() => {
+    const sync = () => {
+      liftTarget.current = win98State.phase === "shutdown" ? 1 : 0;
+    };
+    sync();
+    return subscribeWin98(sync);
+  }, []);
 
   useFrame((_, delta) => {
     const light = cast.current;
@@ -74,13 +111,32 @@ export function Lighting({
     // Ch. 5 dusk deepening (4.1): the cool fill sinks with the scrub;
     // the CRT cast is untouched, so the screen becomes the last light.
     const dusk = 1 - 0.55 * experienceState.duskDeepen;
-    if (ambient.current) ambient.current.intensity = 0.5 * dusk;
+
+    // Shutdown lift, eased toward its target so it reads as eyes adjusting.
+    lift.current +=
+      (liftTarget.current - lift.current) * (1 - Math.exp(-LIFT_RATE * delta));
+
+    // **`duskDeepen` wins.** Gating the lift on `1 - duskDeepen` is what
+    // stops the two fighting: the lift is at full strength through chapters
+    // 0–4, where a shutdown actually happens, and is gone by the end of
+    // chapter 5. That matters for more than taste — `LAMP_BASE`'s doc above
+    // bounds the lamp so `LAMP_BASE * 0.45 < CAST_BASE` keeps the screen the
+    // last light standing at chapter 5, and a lift still applied there would
+    // break exactly that inequality. At `duskDeepen === 1` the lift is zero
+    // and the bound holds as written.
+    const shutdownLift = lift.current * (1 - experienceState.duskDeepen);
+
+    if (ambient.current) {
+      ambient.current.intensity = 0.5 * (1 + LIFT_AMBIENT * shutdownLift) * dusk;
+    }
     if (shaft.current) shaft.current.intensity = 0.85 * dusk;
     if (bounce.current) bounce.current.intensity = 0.25 * dusk;
     // ADR-014 §5: the corner lamp sinks with the others. It is NOT a shed
     // rung — a corner going dark is a conspicuous pop, and a garnish rung
     // has to shed invisibly.
-    if (lamp.current) lamp.current.intensity = LAMP_BASE * dusk;
+    if (lamp.current) {
+      lamp.current.intensity = LAMP_BASE * (1 + LIFT_LAMP * shutdownLift) * dusk;
+    }
   });
 
   return (

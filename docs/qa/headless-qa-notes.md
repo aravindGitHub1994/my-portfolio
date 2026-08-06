@@ -199,6 +199,21 @@ Two things to read this with in mind:
   are out of reach. Pass fake targets — `{ position: { y: 0 }, rotation: { x: 0 } }`
   is enough of an `Object3D` for a rig driver — and tick it at a simulated
   60 fps. It costs nothing to try this before reaching for the tsc recipe.
+
+  **The trap, found in session 29 and the reason to read this before writing
+  another probe: `jiti` caches by SPECIFIER, not by resolved path.** A probe
+  that reaches into a module singleton to drive the module under test must
+  import it by *the same specifier that module uses*. Slice 5's freeze test
+  imported `"./src/lib/powerPress.ts"` while `typing.ts` imports
+  `"@/lib/powerPress"`; both resolve to one file, but jiti handed out two
+  module instances, so every write to `powerPressState.phase` was invisible
+  to the scheduler. **It did not error — it silently degraded into the
+  un-held case and reported PASS on the three assertions that mattered
+  least.** Two defences, both cheap: import singletons through the `@/…`
+  alias, and open the probe with a sanity line that prints the getter you
+  are about to drive (`holdsArms() with phase='armed' -> true`). A freeze
+  test that cannot tell "frozen correctly" from "never held" is worse than
+  no test.
 - **Measuring a synthesized audio mix with a recording stub.** "Can you hear
   it" sounds like ears-only and half of it is not: build a fake
   `AudioContext` whose nodes record their connections and every gain write,

@@ -90,6 +90,40 @@ const FIRST_GAP = [18, 38] as const;
 const GAP = [11, 30] as const;
 
 /**
+ * The two behaviours a visitor is most likely to be around for (item 7).
+ *
+ * `FIRST_GAP` put the first behaviour 18–38 s after the desktop settled, and
+ * *which* behaviour it was came from the weighted pick — so most visitors
+ * left having seen a figure that only ever typed. These two are scripted;
+ * after them the weighted scheduler takes over from `elapsed` as usual, with
+ * nothing downstream changed.
+ *
+ * `at` is measured from the desktop settling, not from canvas mount: the
+ * entry gesture's hold is accumulated into `heldTotal` and added, exactly as
+ * `nextBehaviourAt` is frozen for the unscripted path.
+ *
+ * `hold` is a constant, deliberately. Drawing it from `rnd` would consume
+ * from the stream and shift every downstream tap and burst, which would make
+ * this slice a change to the typing rhythm as well as to the schedule.
+ *
+ * NOT tied to scroll. `typing.ts` imports only `prng`, `powerPress`,
+ * `armPose` and `mugSip` — it never reads `experienceState`, because the
+ * character is clock-driven and the camera is scroll-driven, and joining
+ * them would make the figure's behaviour scrub-dependent. The freeze while
+ * the power press holds the arms stays the only clock coupling.
+ */
+const OPENING = [
+  { pose: "mouse", hold: 4.0, at: 5 },
+  { pose: "mug", hold: 2.4, at: 12 },
+] as const;
+
+/** Resolved once, by pose name rather than by position, so reordering
+ *  `BEHAVIOURS` cannot silently re-point the opening at the wrong one. */
+const OPENING_INDEX = OPENING.map((beat) =>
+  BEHAVIOURS.findIndex((b) => b.pose === beat.pose),
+);
+
+/**
  * Typing comes in bursts (session 23). Before this the eight fingers tapped
  * without pause for the entire ride — the hands never stopped, so 6.2's
  * clacks never stopped either, and the owner heard a machine gun rather
@@ -129,7 +163,20 @@ export function createTyping(targets: TypingTargets, seed: number): TypingUpdate
   const chestBaseRotX = chest.rotation.x;
 
   // Scheduler state.
-  let nextBehaviourAt = FIRST_GAP[0] + rnd() * (FIRST_GAP[1] - FIRST_GAP[0]);
+  //
+  // The FIRST_GAP draw is kept even though the scripted opening overrides
+  // it. Skipping it would shift every downstream rnd() by one, so the tap
+  // rhythm and the burst schedule would change too — and then a regression
+  // in either could not be told apart from this slice. Consumed here, used
+  // only if OPENING is ever emptied.
+  const firstGap = FIRST_GAP[0] + rnd() * (FIRST_GAP[1] - FIRST_GAP[0]);
+  let nextBehaviourAt = OPENING.length > 0 ? OPENING[0].at : firstGap;
+  /** Cursor into OPENING; past its end the weighted scheduler owns the ride. */
+  let openingCursor = 0;
+  /** Total time the entry gesture has held the figure. Scripted beats are
+   *  measured from the desktop settling, so they ride this the same way
+   *  `nextBehaviourAt` rides the frozen clock. */
+  let heldTotal = 0;
   let lastBehaviour = -1;
   // Keyboard burst state. Opens mid-burst so the desktop settles onto
   // someone already working.
@@ -184,6 +231,7 @@ export function createTyping(targets: TypingTargets, seed: number): TypingUpdate
     // across the desk exactly when the button needs it.
     const held = powerPressHoldsArms();
     if (held) {
+      heldTotal += dt;
       nextBehaviourAt += dt;
       // The burst schedule rides the frozen clock too, or the machine
       // finishes booting into the middle of a pause it never took.
@@ -207,10 +255,16 @@ export function createTyping(targets: TypingTargets, seed: number): TypingUpdate
       !armBusy("R") &&
       !armBusy("L")
     ) {
-      const index = pickBehaviour();
+      // The scripted opening, then the weighted scheduler — one branch on a
+      // cursor, so everything below (the mug's sequence split, the lean's
+      // envelope, `lastBehaviour`) is shared by both paths rather than
+      // duplicated for the scripted one.
+      const scripted = openingCursor < OPENING.length ? OPENING[openingCursor] : null;
+      const index = scripted ? OPENING_INDEX[openingCursor] : pickBehaviour();
       const behaviour = BEHAVIOURS[index];
-      const hold =
-        behaviour.minHold + rnd() * (behaviour.maxHold - behaviour.minHold);
+      const hold = scripted
+        ? scripted.hold
+        : behaviour.minHold + rnd() * (behaviour.maxHold - behaviour.minHold);
       // The mug is a sequence rather than a pose, and it reports its own
       // length; everything else is one reach and costs the envelope. The
       // draw order above is untouched by that split on purpose — 4.1's
@@ -227,10 +281,18 @@ export function createTyping(targets: TypingTargets, seed: number): TypingUpdate
         leanStart = elapsed;
         leanHold = hold;
       }
+      // Set on the scripted path too, so the weighted pick that follows the
+      // mug cannot open by immediately repeating the sip.
       lastBehaviour = index;
-      // Measured from when the behaviour ENDS, not when it starts, so the
-      // gap is quiet typing rather than partly the reach itself.
-      nextBehaviourAt = elapsed + duration + GAP[0] + rnd() * (GAP[1] - GAP[0]);
+      const nextScripted = scripted ? OPENING[++openingCursor] : undefined;
+      nextBehaviourAt = nextScripted
+        ? // `Math.max` so a beat that overruns its successor's slot pushes
+          // it rather than firing it late-and-instantly. A scripted beat is
+          // never scheduled inside the previous one.
+          Math.max(elapsed + duration, nextScripted.at + heldTotal)
+        : // Measured from when the behaviour ENDS, not when it starts, so the
+          // gap is quiet typing rather than partly the reach itself.
+          elapsed + duration + GAP[0] + rnd() * (GAP[1] - GAP[0]);
     }
 
     // --- Lean: the torso rides the arms' own envelope.
