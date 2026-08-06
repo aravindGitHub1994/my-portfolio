@@ -51,6 +51,33 @@ export const metadata: Metadata = {
   },
 };
 
+/**
+ * Opts this visitor into the ADR-015 loading screen, synchronously, before
+ * the parser reaches the panel's markup — so the panel is either up on the
+ * first paint or never shown at all, never shown-then-yanked.
+ *
+ * Opt-IN is the whole trick: the panel is display:none in the stylesheet, so
+ * JS being off, this script throwing, or the bundle never arriving all leave
+ * the floor visible. See BootLoader.tsx.
+ *
+ * The three checks and their ORDER mirror `detectTier` in `lib/gpuTier.ts`
+ * exactly — an explicit ?tier= override, then a remembered floor choice, then
+ * reduced motion. If that function's routing changes, this has to change with
+ * it, or the loader will cover a visitor who is about to be handed the floor.
+ * Only "static" is checked because only high|low|static are honoured there.
+ *
+ * The localStorage read has its own try/catch: Safari private mode throws on
+ * access, and `floorRemembered()` treats that as "not remembered" rather than
+ * as a reason to change route.
+ */
+const BOOT_LOADER_OPT_IN = `(function(){try{
+var d=document.documentElement;
+if(new URLSearchParams(location.search).get('tier')==='static')return;
+try{if(localStorage.getItem('w98-fidelity-floor')==='1')return;}catch(e){}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+d.setAttribute('data-loader','');
+}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -62,6 +89,12 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        {/* First child of <body>, and inline: an inline script is
+            parser-blocking, so it runs before the loader markup below it has
+            been parsed — there is no frame in which the panel could paint
+            against the wrong decision. `next/script` is not usable here;
+            even beforeInteractive does not promise to run before paint. */}
+        <script dangerouslySetInnerHTML={{ __html: BOOT_LOADER_OPT_IN }} />
         <Cursor />
         <LenisProvider>
           <div className="flex flex-1 flex-col">{children}</div>

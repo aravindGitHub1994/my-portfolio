@@ -179,6 +179,105 @@
   .power-ring { animation: none; opacity: 1; }
 }
 
+/* ---- Boot loader (ADR-015) ----
+   Covers the static floor from the first paint until the scene draws a
+   frame, so a capable visitor never sees a different website for 300 ms.
+
+   Visibility is OPT-IN. The panel is display:none here, and the synchronous
+   script in layout.tsx adds data-loader to <html> before the parser reaches
+   the markup. Everything that could go wrong — JS off, that script throwing,
+   the bundle never arriving — leaves the attribute unset, which is a hidden
+   panel over a working floor. Failing the other way would leave a black
+   rectangle over the whole site, which is much worse than the flash. */
+.boot-loader {
+  display: none;
+}
+
+html[data-loader] .boot-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Near-black, not pure black: the room's own value, so the hand-off to
+     chapter 0's dark frame is not a step. */
+  background: var(--color-bg);
+  opacity: 1;
+  /* Keep in sync with FADE_MS in BootLoader.tsx — it schedules the removal
+     of the element off this duration. */
+  --boot-fade-ms: 420ms;
+  transition: opacity var(--boot-fade-ms) ease-out;
+}
+
+/* Set by BootLoader one fade before it removes itself. Kept in sync with
+   FADE_MS in BootLoader.tsx. */
+html[data-loader] .boot-loader.is-leaving {
+  opacity: 0;
+}
+
+.boot-loader__inner {
+  display: flex;
+  width: min(22rem, calc(100vw - 3rem));
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.boot-loader__name {
+  font-family: var(--font-w98-mono);
+  font-size: 1.75rem;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.boot-loader__copy {
+  font-family: var(--font-w98-mono);
+  font-size: 1.125rem;
+  letter-spacing: 0.12em;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+/* Period progress bar: a sunken well with a fill of discrete blocks. The
+   fill's width is eased in a rAF loop; the blocks come from the gradient,
+   so nothing has to be re-laid-out to animate. */
+.boot-loader__bar {
+  width: 100%;
+  height: 1.125rem;
+  margin-top: 0.5rem;
+  padding: 2px;
+  background: var(--color-w98-chrome);
+  /* The period sunken bevel: dark top-left, light bottom-right. */
+  box-shadow:
+    inset 1px 1px 0 var(--color-w98-chrome-dark),
+    inset -1px -1px 0 var(--color-w98-chrome-light);
+}
+
+.boot-loader__fill {
+  width: 0%;
+  height: 100%;
+  /* Discrete blocks, so the bar reads as the period widget — but drawn by a
+     gradient, so easing the width animates nothing but a single box. */
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--color-w98-select) 0 0.55rem,
+    transparent 0.55rem 0.7rem
+  );
+}
+
+/* The panel is normally never shown to a reduced-motion visitor at all —
+   they route to the static floor, and the inline script declines to opt in.
+   This covers the visitor who flips the setting mid-load: no fade, no eased
+   bar travel, just an instant hand-off. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-loader] .boot-loader {
+    transition: none;
+  }
+}
+
 /* While the Workstation experience is mounted (WorkstationRoot stamps
    data-experience on <html>), the static floor and footer leave the flow so
    the runway owns the page's scroll height. The prerendered HTML always

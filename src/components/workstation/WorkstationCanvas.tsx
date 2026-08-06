@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { PerspectiveCamera, Vector3, type Group } from "three";
 import { experienceState } from "@/lib/experienceState";
+import { markLoad } from "@/lib/loadProgress";
 import { mulberry32 } from "@/lib/prng";
 import type { FidelityTier } from "@/lib/gpuTier";
 import { sampleCameraPath, setViewportAspect } from "./choreography/cameraPath";
@@ -119,6 +120,21 @@ function JourneyCamera() {
   return null;
 }
 
+/** ADR-015 milestone 3 of 3: the scene is actually on screen, which is the
+ *  only honest moment to take the loading panel away.
+ *
+ *  It counts two ticks, not one. R3F runs `useFrame` callbacks and *then*
+ *  renders, so the first tick fires before a single pixel of the scene
+ *  exists; waiting one more guarantees a drawn frame underneath the fade. */
+function FirstFrameMark() {
+  const ticks = useRef(0);
+  useFrame(() => {
+    if (ticks.current > 1) return;
+    if (++ticks.current > 1) markLoad("frame");
+  });
+  return null;
+}
+
 function StubScene() {
   return (
     <>
@@ -221,6 +237,9 @@ export function WorkstationCanvas({
               into it — the "low" geometry existed and never shipped. */}
           <FullScene autoBoot={false} detail={tier === "low" ? "low" : "high"} />
           <JourneyCamera />
+          {/* Dismisses the ADR-015 loading panel. First in the frame order
+              that matters is irrelevant — it only counts. */}
+          <FirstFrameMark />
           {/* Tells PowerOn's DOM button where the 3D power button is on
               screen (2.2). After the camera, so it projects this frame's
               pose rather than the previous one's. */}

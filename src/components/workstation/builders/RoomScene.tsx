@@ -10,6 +10,7 @@ import { CrtScreen } from "../crt/CrtScreen";
 import { TowerPower } from "./TowerPower";
 import { CatMotion } from "./CatMotion";
 import { publishMug } from "../scene/propHandles";
+import { markLoad } from "@/lib/loadProgress";
 import { createRoomMaterials, type RoomBuilderOptions } from "./materials";
 import { buildRoom } from "./room";
 import { buildDesk, DESK_TOP_Y } from "./desk";
@@ -115,6 +116,11 @@ export function RoomScene({
 
   useEffect(() => {
     const { root, materials } = scene;
+
+    // ADR-015 milestone 2a: the memo above has run, so the set is built.
+    // Marked from the effect rather than inside the memo because a memo is
+    // render, and render does not get side effects (React-compiler lint).
+    markLoad("room");
 
     // Hand the mug to whoever can lift it (ADR-013 §6). Publishing a prop
     // is the only thing this component knows about the character, and it

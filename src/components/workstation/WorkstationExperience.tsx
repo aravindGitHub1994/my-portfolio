@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { detectTier } from "@/lib/gpuTier";
 import { experienceState } from "@/lib/experienceState";
+import { dismissLoad, markLoad } from "@/lib/loadProgress";
 import { RUNWAY_LENGTH_VH } from "@/lib/chapters";
 import { Choreography } from "./choreography/Choreography";
 import { WorkstationCanvas } from "./WorkstationCanvas";
@@ -58,6 +59,23 @@ export default function WorkstationExperience() {
   useEffect(() => {
     experienceState.fidelityTier = detection.tier;
   }, [detection]);
+
+  // ADR-015 milestone 1 of 3: reaching this component IS the client chunk
+  // having arrived — it is the module the ssr:false import pulls.
+  useEffect(() => {
+    markLoad("chunk");
+  }, []);
+
+  // Every reason the scene is not coming, folded into one dismissal. The
+  // pre-paint cases (?tier=static, reduced motion, a remembered floor) never
+  // get here — the inline script in layout.tsx already declined to show the
+  // panel. What is left is what only hydration can know: WebGL missing,
+  // `?tier=` forcing the floor, a scene throw, and the watchdog's accepted
+  // offer. A `?scene=` harness dismisses too: the loader belongs to the
+  // journey, and `?scene=shell` never builds a canvas to draw a first frame.
+  useEffect(() => {
+    if (!mounts || scene !== null) dismissLoad();
+  }, [mounts, scene]);
 
   // Audio (6.1). Living here — inside the tier gate — is what gives the
   // spec's "static-floor visitors get no engine at all" for free: this

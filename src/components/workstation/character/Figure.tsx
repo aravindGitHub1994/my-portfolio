@@ -25,6 +25,7 @@ import { effectsState } from "../scene/sheddable";
 import { createTyping, type TypingUpdate } from "./typing";
 import { createMugSip, type MugSip } from "./mugSip";
 import { armPoseRef, createArmPose, type ArmPoseDriver } from "./armPose";
+import { markLoad } from "@/lib/loadProgress";
 
 /**
  * The figure (plan-0009 §1.1 + 1.3): seeded parametric builders under a
@@ -109,6 +110,13 @@ export function Figure({
 
   useEffect(() => {
     const { root, material, hairMaterial, palette } = figure;
+
+    // ADR-015 milestone 2b: the figure's memo has run. Room and figure build
+    // independently and can finish in either order, so the loader credits
+    // them separately (see `loadProgress.ts`) rather than guessing which one
+    // "the scene" is.
+    markLoad("figure");
+
     const chest = root.getObjectByName("chest");
     const head = root.getObjectByName("headPivot");
     const eyelids = root.getObjectByName("eyelids");
