@@ -446,9 +446,23 @@ None.
 ### What to build
 
 A guitar corner against the left (−X) wall: the amp on the floor, the classical guitar
-on a stand beside it, the electric hung on the wall above. In frame for chapter 3's
-wide — camera `(-1.45, 1.95, 1.7)` looking at `(0.45, 1.02, -0.5)` — and chapter 5's
-pull-back. Those are the two shots that are about the room.
+on a stand beside it, the electric hung on the wall above.
+
+> **CORRECTED, session 29 — the corner reads in chapter 5's pull-back, NOT chapter 3's
+> wide.** This section assumed both. Projecting candidate sites through the real
+> `cameraPath` poses at the real `journeyFov` says otherwise:
+>
+> | pose | guitar corner (x −1.9, z −0.8 … +1.6) |
+> |---|---|
+> | ch2→3 crane `(-1.55,1.6,0.95)` | **out of frame or behind** the camera (ndcX −1.7 … −3.6) |
+> | ch3 wide `(-1.45,1.95,1.7)` | **out of frame at every z** (ndcX −1.2 … −6.0) |
+> | ch5 pull-back `(1.9,2.05,2.1)` | **in frame, well placed** (ndcX −0.28 … −0.95) |
+>
+> The cause is ADR-014 §3: it recomposed chapter 3 onto the **+X window wall** so the
+> cat tree reads, which turns that shot away from the −X wall. Placement is still
+> forced — +X carries the window and the cat tree, the back wall carries the desk, the
+> poster and slice 9's frames — so the −X wall is the only home, exactly as this slice
+> specifies. What changes is which shot the owner should judge it in.
 
 From the owner's reference images. Slice 0 moved all three out of `public/` into
 gitignored **`assets-src/workstation/`**, filenames unchanged — they are modelling
@@ -495,13 +509,34 @@ back-left. The amp goes **forward** of it along the −X wall so they do not int
 
 ### Acceptance criteria
 
-- [ ] Three props visible in `?scene=room`, orbitable, correctly proportioned against the 1.7 m desk.
-- [ ] Nothing intersects the corner lamp, the baseboard, or the chair.
-- [ ] The chapter 2→3 crane through `(-1.55, 1.6, 0.95)` does not clip the amp or the guitar neck. Scrub the whole ride and watch.
-- [ ] Room total still under 150 k tris — read the `[room] ~N tris` log at `RoomScene.tsx:126-138` before and after.
-- [ ] `detail: "low"` renders a coherent lower-poly version. No low-detail prop beside high-detail ones (`FullScene.tsx:22-26`).
-- [ ] All new materials appear in `dispose()`. Mount and unmount `?scene=room` ten times; `experienceState.perf.geometries` and `.textures` stay flat.
-- [ ] Owner looks at chapter 3's wide and says the corner reads right.
+Measured by building the real set through `jiti` (four builders, both detail levels):
+
+- [ ] Three props visible in `?scene=room`, orbitable, correctly proportioned against the 1.7 m desk. *(Owner's eyes.)*
+- [x] Nothing intersects the corner lamp, the baseboard, or the chair. Nine pairwise
+      box tests clear; every prop clears its binding surface (floor-standing props the
+      baseboard face at −2.079, the wall-hung electric the wall plane at −2.100, which
+      it clears by 20 mm). The desk cannot be reached at all — the corner's `max.x` is
+      −1.636 against the desk's −0.85.
+- [x] The chapter 2→3 crane through `(-1.55, 1.6, 0.95)` does not clip the amp or the
+      guitar neck. Nearest approach **0.639 m** (the classical), against a 0.1 m near
+      plane. Scrubbing the whole ride is still the owner's check.
+- [x] Room total still under 150 k tris. **13,418** at high (the corner adds **3,362**,
+      of which 2,360 is the classical's bevelled extrusion); **5,542** at low.
+- [x] `detail: "low"` renders a coherent lower-poly version — all four builders branch
+      their segment counts, and the corner drops to 894 tris. No prop is left at high
+      detail beside low ones.
+- [x] All new materials appear in `dispose()`. Verified by wrapping every slot's own
+      `dispose` and running the room's: **36/36 slots disposed, none missed.** Worth
+      keeping — the array is hand-maintained and, as `materials.ts` says, does not check
+      itself. The ten mount/unmount cycles against `experienceState.perf` are still the
+      browser-side confirmation.
+- [ ] **Owner looks at chapter 5's pull-back** (not chapter 3's wide — see the
+      correction above) and says the corner reads right.
+
+**One defect found and fixed by the measurement:** the first build pivoted the lean at
+floor level, which swung the classical's bottom corner to `min.y −0.02` — 2 cm under
+the floorboards. It now sits in the stand's cradle at `STAND_CRADLE_Y`, exported from
+`guitarStand.ts` so the instrument and the thing holding it cannot drift apart.
 
 ### Blocked by
 None.

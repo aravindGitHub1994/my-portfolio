@@ -28,6 +28,17 @@ import { buildChair } from "./chair";
 import { buildPoster } from "./poster";
 import { buildCatTree, CAT_TREE_X, CAT_PERCHES } from "./catTree";
 import { buildLamp, LAMP_X, LAMP_Z } from "./lamp";
+import { buildAmp, AMP_X, AMP_Z } from "./amp";
+import { buildGuitarStand } from "./guitarStand";
+import {
+  buildGuitarAcoustic,
+  GUITAR_ACOUSTIC_X,
+  GUITAR_ACOUSTIC_Z,
+} from "./guitarAcoustic";
+import {
+  buildGuitarElectric,
+  GUITAR_ELECTRIC_POSITION,
+} from "./guitarElectric";
 import { buildCat } from "./cat";
 import { WINDOW } from "./room";
 
@@ -82,6 +93,26 @@ export function RoomScene({
       // walls nothing occupies. Its x/z are derived in `lamp.ts` from the
       // room and its baseboards, not chosen here.
       [buildLamp(opts), LAMP_X, 0, LAMP_Z, 0],
+      // Slice 7, item 8: the guitar corner, down the -X wall forward of the
+      // lamp. Every x/z below is DERIVED in its builder off `ROOM.leftX`,
+      // `BASEBOARD.proud` and `LAMP_Z` — nothing here is a chosen number, so
+      // moving the lamp or resizing the amp moves the whole corner together.
+      //
+      // It reads in **chapter 5's pull-back**, not chapter 3's wide. The
+      // plan assumed both; projecting these positions through the real
+      // cameras says chapter 3 looks the other way — ADR-014 §3 recomposed
+      // it onto the +X window wall so the cat tree reads. Measurements are
+      // in plan-0012 slice 7.
+      [buildAmp(opts), AMP_X, 0, AMP_Z, 0],
+      [buildGuitarStand(opts), GUITAR_ACOUSTIC_X, 0, GUITAR_ACOUSTIC_Z, 0],
+      [buildGuitarAcoustic(opts), GUITAR_ACOUSTIC_X, 0, GUITAR_ACOUSTIC_Z, 0],
+      [
+        buildGuitarElectric(opts),
+        GUITAR_ELECTRIC_POSITION[0],
+        GUITAR_ELECTRIC_POSITION[1],
+        GUITAR_ELECTRIC_POSITION[2],
+        0,
+      ],
       // 5.1: the cat tree stands against the +X wall beside the window, its
       // x derived from the sill so it cannot grow into the ledge. Ivy takes
       // the perch — she is the bigger cat and it is her spot in the

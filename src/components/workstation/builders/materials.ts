@@ -76,6 +76,33 @@ export interface RoomMaterials {
    *  the shade because the cone is open-ended — see `lamp.ts`. */
   lampShade: MeshStandardMaterial;
   lampBulb: MeshStandardMaterial;
+  /** The guitar corner (slice 7). `guitarTop` is the classical's spruce
+   *  soundboard, `guitarBody` its rosewood back and sides, `fretboard` the
+   *  dark board on both instruments, `guitarSilver` the AX-50's silver satin
+   *  finish. Chrome hardware reuses `metal` rather than adding a slot. */
+  guitarTop: MeshStandardMaterial;
+  guitarBody: MeshStandardMaterial;
+  fretboard: MeshStandardMaterial;
+  guitarSilver: MeshStandardMaterial;
+  /** Canvas bake #1 — the rosette, on a ring around the soundhole. Its own
+   *  slot rather than a map on `guitarTop`, because `ExtrudeGeometry`'s UV
+   *  generator lays the front face out in *world* units: a rosette mapped
+   *  that way could not be registered to the soundhole. A `RingGeometry`
+   *  has clean 0..1 UVs and puts the decoration exactly where it belongs. */
+  guitarRosette: MeshStandardMaterial;
+  /** The amp. `ampGrille` carries canvas bake #2 (the woven cloth) on a
+   *  plane, for the same UV reason as the rosette. */
+  ampTolex: MeshStandardMaterial;
+  ampGrille: MeshStandardMaterial;
+  ampPanel: MeshStandardMaterial;
+  /** The amp's standby lamp — **RED, and its own instance**. It must not
+   *  reuse `led`: that is one shared material driving the tower's lamp AND
+   *  the CRT's, so writing it here would light the machine. Emissive only,
+   *  and no light of its own — no builder in this codebase returns a light
+   *  (`lamp.ts:19-22`), so the brightness contract is untouched. Unlike the
+   *  machine's LEDs this one is lit at rest: the amp is not on the boot
+   *  machine and nothing animates it. */
+  ampLamp: MeshStandardMaterial;
   dispose(): void;
 }
 
@@ -114,6 +141,60 @@ function speckle(
 
 export function createRoomMaterials(seed: number): RoomMaterials {
   const rnd = mulberry32(seed ^ 0x524f4f4d);
+
+  // Rosette (slice 7, bake 1 of 2) — the classical's decorative inlay ring,
+  // drawn square and worn on a RingGeometry. Transparent outside the ring so
+  // the spruce reads through it; concentric bands with a seeded mosaic
+  // course, which is what a real rosette is.
+  const rosetteTex = bake(256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const cx = w / 2;
+    const cy = h / 2;
+    const ring = (r: number, lw: number, color: string) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    };
+    ring(w * 0.46, w * 0.035, "#3a2416");
+    ring(w * 0.3, w * 0.035, "#3a2416");
+    // The mosaic course between the two dark bands.
+    const mid = w * 0.38;
+    const steps = 72;
+    for (let i = 0; i < steps; i++) {
+      const a0 = (i / steps) * Math.PI * 2;
+      const a1 = ((i + 1) / steps) * Math.PI * 2;
+      ctx.strokeStyle =
+        rnd() > 0.5 ? "#8c6a3f" : rnd() > 0.5 ? "#c8b48c" : "#5e3a20";
+      ctx.lineWidth = w * 0.06;
+      ctx.beginPath();
+      ctx.arc(cx, cy, mid, a0, a1);
+      ctx.stroke();
+    }
+  });
+
+  // Amp grille cloth (slice 7, bake 2 of 2) — a silver basket weave. Tiles,
+  // so the cell size stays constant however the cabinet is resized.
+  const grilleTex = bake(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#2a2b2e";
+    ctx.fillRect(0, 0, w, h);
+    const cell = 8;
+    for (let y = 0; y < h; y += cell) {
+      for (let x = 0; x < w; x += cell) {
+        // Alternating over/under is what reads as weave rather than grid.
+        const over = ((x / cell + y / cell) & 1) === 0;
+        ctx.fillStyle = over ? "#9aa0a6" : "#6d7378";
+        ctx.globalAlpha = 0.75 + rnd() * 0.25;
+        if (over) ctx.fillRect(x, y + 1, cell, cell - 2);
+        else ctx.fillRect(x + 1, y, cell - 2, cell);
+      }
+    }
+    ctx.globalAlpha = 1;
+  });
+  grilleTex.wrapS = RepeatWrapping;
+  grilleTex.wrapT = RepeatWrapping;
+  grilleTex.repeat.set(6, 5);
 
   // Desk wood — warm mid brown, long wavy grain.
   const woodTex = bake(512, 512, (ctx, w, h) => {
@@ -363,6 +444,37 @@ export function createRoomMaterials(seed: number): RoomMaterials {
       emissiveIntensity: 1.6,
       roughness: 0.4,
     }),
+    // ---- The guitar corner (slice 7, item 8) ----
+    // Read off the owner's reference photography in
+    // `assets-src/workstation/`. Lacquered instruments, so lower roughness
+    // than the fabric and fur above — the corner lamp's warm falloff is the
+    // only thing that makes a dark corner read as three objects.
+    guitarTop: new MeshStandardMaterial({ color: "#d9b57e", roughness: 0.35 }),
+    guitarBody: new MeshStandardMaterial({ color: "#5a3520", roughness: 0.38 }),
+    fretboard: new MeshStandardMaterial({ color: "#2e1f16", roughness: 0.55 }),
+    // Silver satin: satin, not chrome — high metalness with the roughness
+    // well off zero, or the AX-50 mirrors the room and reads as foil.
+    guitarSilver: new MeshStandardMaterial({
+      color: "#b6bcc2",
+      roughness: 0.42,
+      metalness: 0.75,
+    }),
+    guitarRosette: new MeshStandardMaterial({
+      map: rosetteTex,
+      roughness: 0.4,
+      transparent: true,
+    }),
+    ampTolex: new MeshStandardMaterial({ color: "#1b1a19", roughness: 0.88 }),
+    ampGrille: new MeshStandardMaterial({ map: grilleTex, roughness: 0.8 }),
+    ampPanel: new MeshStandardMaterial({ color: "#26262a", roughness: 0.5 }),
+    // Red, and lit at rest — see the interface note. Pitched well under the
+    // corner lamp's bulb: a standby lamp is a pinprick, not a practical.
+    ampLamp: new MeshStandardMaterial({
+      color: "#3a0f0f",
+      emissive: "#ff3b30",
+      emissiveIntensity: 0.9,
+      roughness: 0.4,
+    }),
     dispose() {
       const all = [
         materials.wood,
@@ -388,6 +500,18 @@ export function createRoomMaterials(seed: number): RoomMaterials {
         materials.catGrey,
         materials.lampShade,
         materials.lampBulb,
+        // Slice 7. This array is hand-maintained and does not check itself:
+        // a slot added above and forgotten here leaks a material — and, for
+        // the two mapped ones, a texture — on every room remount.
+        materials.guitarTop,
+        materials.guitarBody,
+        materials.fretboard,
+        materials.guitarSilver,
+        materials.guitarRosette,
+        materials.ampTolex,
+        materials.ampGrille,
+        materials.ampPanel,
+        materials.ampLamp,
         ...materials.cdSpines,
       ];
       for (const material of all) {
