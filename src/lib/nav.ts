@@ -17,7 +17,12 @@ export const RESUME_LINK: NavLink = { href: "/resume.pdf", label: "Resume" };
 
 export const SITE = {
   name: "Aravind Krishna Kumar",
-  role: "Data Analytics Manager · Builds with AI",
+  /** The owner's call, session 29. A keyword triad rather than a
+   *  title-plus-claim. 29 characters, already upper-case — so the
+   *  `uppercase` class on the title card and in the footer is a no-op on it
+   *  rather than a transform. Renders in three places: the start-screen
+   *  title card, the footer, and `resume.doc` inside the CRT. */
+  role: "DATA ANALYTICS · AI · SYSTEMS",
   email: "krishnakumar.aravind94@gmail.com",
   // Update to your deployed URL (e.g. https://your-name.vercel.app).
   // Falls back to env var so it can be set per-deploy without code changes.

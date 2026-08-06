@@ -248,14 +248,17 @@ year, and does not oversell.
 `PowerOn.tsx`'s bottom block (lines 415-434). Reuse `RESUME_LINK` from
 `src/lib/nav.ts:16` — do not hardcode `/resume.pdf`.
 
-**The one trap.** `PowerOn.tsx:341` registers a `window` `pointerdown` listener that
-skips the intro on any tap for coarse pointers. A new anchor inside a
-`pointer-events-none` overlay needs `pointer-events-auto` **and** the listener needs to
-ignore clicks that land on a link:
+**The one trap — already disarmed, verified in source.** `PowerOn.tsx:341` registers a
+`window` `pointerdown` listener that skips the intro on any tap for coarse pointers.
+The anchor still needs `pointer-events-auto` (the overlay root is
+`pointer-events-none`), but the listener needs **no change**: line 338 already reads
 
 ```ts
-if ((event.target as Element)?.closest("a")) return;
+if (target?.closest("button, a, [role='button']")) return;
 ```
+
+which covers anchors, and the keydown skip at line 309 already exempts Enter/Space on
+`button, a` for the same reason. Nothing was edited there.
 
 ### Acceptance criteria
 
@@ -323,8 +326,14 @@ film line on the title card only.
 
 - [ ] Owner picks a line.
 - [ ] All three render sites show it; none hardcodes the old string.
-- [ ] The title card holds one line at 360 px wide, measured in VT323.
-- [ ] `src/app/layout.tsx:24`'s meta description still matches the claim.
+- [x] The title card holds one line at 360 px wide, measured in VT323. **203 px** —
+      29 chars × 14 px × (0.40 em advance + 0.10 em `tracking-widest`) — against 312 px
+      available. The whole entry stack clears it too: the invitation 230 px, "press
+      power" 88 px, the skip line 147 px, "Resume" 38 px.
+- [x] `src/app/layout.tsx:24`'s meta description still matches the claim — it names
+      analytics, AI agents and shipped software, so all three tokens hold. Left as
+      prose deliberately: it is the SEO surface, where a keyword triad would read worse
+      than a sentence. It never hardcoded `SITE.role`.
 
 ### Blocked by
 None.

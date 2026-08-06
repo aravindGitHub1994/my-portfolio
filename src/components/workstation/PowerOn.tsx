@@ -38,7 +38,7 @@ import { BOOT_TOTAL_MIN_MS, SPLASH_MIN_MS } from "@/lib/bootScript";
 import { unlockAudio } from "@/lib/audio";
 import { experienceState } from "@/lib/experienceState";
 import { REST_POINTS } from "@/lib/chapters";
-import { SITE } from "@/lib/nav";
+import { RESUME_LINK, SITE } from "@/lib/nav";
 import { coarsePointer } from "@/lib/shellLayout";
 import {
   armPowerPress,
@@ -421,8 +421,17 @@ export function PowerOn() {
           projected anchor would jitter text against the scene. One thing to
           do, one way out of it — two lines, and as of ADR-014 §6 that is
           all, for every visitor and every pointer class. */}
-      <div className="absolute inset-x-0 bottom-[12vh] flex flex-col items-center">
-        <div className="flex flex-col items-center gap-1.5">
+      <div className="absolute inset-x-0 bottom-[12vh] flex flex-col items-center gap-5 px-6">
+        <div className="flex flex-col items-center gap-1.5 text-center">
+          {/* The invitation (item 5, owner's pick). House voice is ADR-012
+              §1's deadpan machine: it explains the ring, sets the year, and
+              does not oversell what is behind the button. 36 characters at
+              16 px in VT323 (0.40 em advance) is 230 px against the 312 px a
+              360 px viewport leaves after `px-6`, so it holds one line at
+              the width `PowerOn.tsx`'s layout note is measured against. */}
+          <p className="font-w98-mono text-base text-ink-muted [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
+            The machine has been off since 1998.
+          </p>
           <p className="font-w98-mono text-base tracking-widest text-ink uppercase [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
             press power
           </p>
@@ -435,6 +444,26 @@ export function PowerOn() {
             {coarse ? "tap anywhere to skip" : "any key skips the intro"}
           </p>
         </div>
+
+        {/* Item 3: the way out for a recruiter who is not going to ride a
+            six-chapter camera move to find the PDF. After the controls in
+            the DOM, so tab order stays power button → résumé and `autoFocus`
+            still lands on the button.
+
+            `pointer-events-auto` because the overlay root is
+            `pointer-events-none`. The skip-on-tap listener above needs no
+            change for it: line 338 already returns on
+            `closest("button, a, [role='button']")`, so a coarse-pointer tap
+            on this link downloads the file instead of throwing the opening
+            away. The keydown skip at line 309 already exempts Enter/Space on
+            an anchor for the same reason. */}
+        <a
+          href={RESUME_LINK.href}
+          download
+          className="pointer-events-auto font-w98-mono text-base text-ink underline underline-offset-4 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] hover:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-bright"
+        >
+          {RESUME_LINK.label}
+        </a>
       </div>
       </div>
     </div>
