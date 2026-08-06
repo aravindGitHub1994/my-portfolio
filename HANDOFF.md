@@ -1,45 +1,55 @@
-# HANDOFF — `opening-and-fit` merged to `main` (2026-07-31, session 27)
+# HANDOFF — `entry-room-and-record` open, nothing built yet (2026-08-06, session 28)
 
-**This file is a pointer, not a narrative.** It was trimmed at the owner's request at
-session 23 and is kept short deliberately. Git history holds the story (`git log`, and
-`git show 3aaf42b:HANDOFF.md` for the last full version); the parts not written down
-elsewhere live in `docs/qa/headless-qa-notes.md`.
+## Start here next session
 
-**Older documents cite sections of this file that no longer exist** — ADR-009 and
-plan-0006/0008 cite a "tuning pass #2" and an "open bug 1" from the retired Lens layer;
-`docs/qa/9.2-desktop-checklist.md` §17d and plan-0010 §506 cite "Unresolved Threads".
-Those record what was true when written. Don't restore the old file to satisfy a
-citation.
+Branch **`entry-room-and-record`** is cut from `main` at `e51db04`. Two docs are
+written and staged, uncommitted; **no code has changed.**
 
-## Where things are
+- **[ADR-015](docs/decisions/ADR-015-photographs-on-the-wall-and-the-loading-screen.md)** —
+  real photographs on the wall (ends ADR-012 §3's zero-raster claim) and a loading
+  screen in the prerendered HTML (replaces the static-floor flash).
+- **[plan-0012](docs/plans/implementation-plan-0012.md)** — eleven slices (0–10)
+  covering the owner's fourteen improvements. Read its slice table first.
 
-**`main` carries ADR-012 + ADR-013**, all gates PASSED (1.3, 2.4, 3.3, 6.2, 10.1;
-records in `docs/qa/`). Gate 3.3 §4 settled a set of numbers in the opening — **four
-of its five answers were "leave it"**, so those are chosen values, not placeholders.
+**Begin with slice 0** (doc corrections + move the three untracked reference images
+out of `public/` into gitignored `assets-src/workstation/`). After that, slices 1–6
+(entry + character), 7–9 (room) and 10 (content) touch disjoint files and can run in
+any order.
 
-**`opening-and-fit` is MERGED to `main`** (`--no-ff`), gate 11.1 PASSED on
-everything reachable without a tablet. It implements
-**[ADR-014](docs/decisions/ADR-014-chapter-zero-recomposition-and-viewport-adaptation.md)**
-(nine decisions) to **[plan-0011](docs/plans/implementation-plan-0011.md)** (17 slices,
-seven packages). Plan-0011 **supersedes gate 10.1's worklist** — its five open items
-are all now built, and item 6 shipped earlier as `ladder-pacing`.
+**Four owner decisions are still open** and block their slices: the tagline (slice 4,
+7 options), the witty power-button line (slice 3, 5 options), which three photographs
+hang on the wall (slice 9), and the typography taste call (slice 2).
 
-| | |
-|---|---|
-| `a5c4dc0` | ADR-014 + plan-0011 |
-| `83d26b3` · `7cb7d79` | **P1** — viewport adaptation (`choreography/viewport.ts`, orientation routing) |
-| | **P2** — chapter 0 recomposed: the wide, the arc, the monitor medium |
-| | **P3** — pointer-class-aware skip; `TitleBeats` → a title card on the entry frame |
-| | **P4** — dust out, corner lamp in, ladder down to nine rungs |
-| | **P5 + P6** — the mug opens; `WAG_RATE` |
-| | **P7.1 / 7.2** — docs reconciled, regression sweep green |
+**Item 11 needed no animation work.** `TowerPower.tsx:82` already keeps both LEDs lit
+through `shutdown`, and `typing.ts` never reads the boot phase, so typing and clacks
+already continue. The room merely goes dark because the CRT was its light — slice 6
+lifts the lamp and ambient instead.
 
-**plan-0011 is complete. Gates 2.4, 4.3, 6.2 and the full ride all PASSED**, so the
-things they settle are settled: the hand no longer clips, the wide opening is the
-right shot, the boot pan's `PAN_HOLD_MS` / `PAN_DURATION_S` survive the new move
-unretuned, and **`WAG_RATE = 1.2` is now a chosen value, not a candidate**.
+---
 
-## What shipped to `main` UNVERIFIED — read this before touching P1
+## Where `main` stands
+
+**This file is a pointer, not a narrative.** Git history holds the story (`git log`,
+and `git show 3aaf42b:HANDOFF.md` for the last full version); what isn't written down
+elsewhere lives in `docs/qa/headless-qa-notes.md`. **Older documents cite sections of
+this file that no longer exist** — that records what was true when written. Don't
+restore an old version to satisfy a citation.
+
+`main` carries **ADR-012 + ADR-013 + ADR-014** (`opening-and-fit`, merged `--no-ff`
+2026-07-31). All gates PASSED — 1.3, 2.4, 3.3, 4.3, 6.2, 10.1, and 11.1 on everything
+reachable without a tablet; records in `docs/qa/`. Plan-0011 is complete and
+**supersedes gate 10.1's worklist**.
+
+Two consequences worth knowing before you retune anything: gate 3.3 §4 answered "leave
+it" four times out of five, and gates 2.4/4.3/6.2 settled the opening's numbers. Those
+are **chosen values, not placeholders** — `WAG_RATE = 1.2`, `PAN_HOLD_MS`,
+`PAN_DURATION_S`. And **chapter 0's camera geometry is forced, not chosen**: the shot
+is behind-*right* because the figure occludes its own tower, the arc key exists because
+the straight run clips the figure, and the rest is on the figure's left because of
+glass obliquity. Plan-0011's measurements for all of the above are carried in
+`docs/qa/11.1-opening-and-fit-checklist.md` §0 in full; don't re-derive them here.
+
+## What shipped to `main` UNVERIFIED — read this before touching viewport code
 
 **Gate 11.1 §1 was not run.** The owner passed everything reachable on their desktop
 and merged with the tablet section outstanding; that is their call, recorded in the
@@ -67,31 +77,6 @@ its first characters cross the corner lamp's bloom — checklist §0.6. Measured
 retuned; the levers are the lamp's brightness and the card's position, both owner
 calls, and the card is `aria-hidden` decoration duplicating the DOM floor.
 
-## What the numbers already say, so nobody re-derives them
-
-Carried into `docs/qa/11.1-opening-and-fit-checklist.md` §0 in full. The short form:
-
-- **The reported defect is fixed and the fix is measured.** On the old macro key the
-  power reach breached the 0.1 m near plane on **115 of 143 frames**, cutting
-  `forearmR` open — a `FrontSide` capsule cut at the lens shows no backface, which is
-  the "insides" the owner saw. On the new key it breaches on **0 of 143**, at four
-  aspects, and nothing in shot along the whole chapter comes within 0.199 m.
-- **Three things about chapter 0 are forced, not chosen.** The shot is behind-*right*
-  because the figure occludes its own tower (438 of 972 swept positions blocked by
-  `chest` or `shoulderPivotR`, and `PowerButtonAnchor` has no depth test). The arc key
-  is required because the straight run clears the figure by 0.082 m at best and
-  0.024 m at the median. The rest is on the figure's *left* because the CRT sits at
-  x −0.22 and the figure at x 0, so obliquity on the glass is 10° from the left
-  against 46° from the right.
-- **Chapters 1–5 did not move.** Bit-identical to `main` from `REST_POINTS[1]` onward:
-  worst Δ 0.00e+0 over 20001 samples. Poses *between* `REST_POINTS[0]` and
-  `REST_POINTS[1]` do move, necessarily — that segment's start key is the one ADR-014
-  §2 moved.
-- **The shed ladder's offer did not move either.** 34.6 / 32.5 / 38.4 s at 10 / 20 /
-  27 fps, bit-identical at nine rungs and at `main`'s ten.
-- **The desktop ride is untouched by P1** — bit-identical over 20001 progress samples
-  at 1440×900 (worst Δ 0.00e+0 m).
-
 ## Standing rules, in precedence order
 
 1. Root `CLAUDE.md` / `AGENTS.md` — the architecture contracts (one store two
@@ -101,13 +86,15 @@ Carried into `docs/qa/11.1-opening-and-fit-checklist.md` §0 in full. The short 
    `docs/qa/6.2-picture-review.md` is the authority on the picture set — it cut 29
    photographs to 23, and ADR-013's "all 29 ship" is dead. Do not restore them on the
    ADR's authority.
-3. `docs/decisions/ADR-014-…md`, then `ADR-013-…md`. ADR-013's amendments so far:
+3. `docs/decisions/ADR-015-…md`, then `ADR-014-…md`, then `ADR-013-…md`. **ADR-015
+   amends ADR-012 §3 and §9** — the 3D scene is no longer zero-raster; the framed
+   photographs sample Gallery thumbnails. ADR-013's amendments so far:
    **§2a, §3a, §7a, §10a** (plus **§9a**, a record of what shipped). Don't
    re-litigate the rest. **ADR-013 §7a has one factual error**, found by simulating
    `main`'s own module: it says two garnish rungs walk before the 30 s deadline at 10
    and 27 fps; it is one. Recorded in `fidelity.ts`, not silently corrected.
-4. `docs/plans/implementation-plan-0011.md`, then `-0010.md`. The AFK gate is always
-   lint + build green.
+4. `docs/plans/implementation-plan-0012.md`, then `-0011.md`, then `-0010.md`. The AFK
+   gate is always lint + build green.
 
 ## Working here
 

@@ -11,7 +11,7 @@ Two token sets, deliberately separate:
 
 The experience is **The Workstation**
 ([ADR-012](decisions/ADR-012-win98-workstation-cinematic-redesign.md)): a
-runtime-procedural Windows 98 machine at dusk with the portfolio inside its CRT.
+procedurally-built Windows 98 machine at dusk with the portfolio inside its CRT.
 ADR-012 **supersedes ADR-005…ADR-011 as the experience layer**; the Lens is
 retired. See [ADR-001](decisions/ADR-001-next-js-static-export.md) for the
 static-export constraint everything must respect. ADR-002/003/004 are historical.
@@ -95,10 +95,13 @@ are never used (ADR-012 §10):
 
 ## The Workstation — scene contract
 
-One persistent WebGL `<canvas>` holds a runtime-procedural room: every mesh
+One persistent WebGL `<canvas>` holds a procedurally-built room: every mesh
 comes from a **pure seeded builder** in `workstation/builders/`, so geometry is
 reproducible and unit-testable without a canvas (no imported models —
-ADR-012 §3). `workstation/choreography/` is the **sole owner** of scroll input;
+ADR-012 §3). Surface textures are seeded canvas bakes too; the **only** rasters
+the scene samples are the framed wall photographs, which reuse Gallery
+thumbnails ([ADR-015](decisions/ADR-015-photographs-on-the-wall-and-the-loading-screen.md),
+amending ADR-012 §3). `workstation/choreography/` is the **sole owner** of scroll input;
 frame loops read mutable module state, never React state.
 
 | # | Chapter | Camera | Beat |

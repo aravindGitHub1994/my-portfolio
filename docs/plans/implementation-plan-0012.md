@@ -1,0 +1,635 @@
+# Implementation plan 0012 — The entry, the room, and the record (`entry-room-and-record`)
+
+Implements [ADR-015](../decisions/ADR-015-photographs-on-the-wall-and-the-loading-screen.md)
+and delivers the owner's fourteen-item improvement list from session 28.
+
+**Branch:** `entry-room-and-record`, cut from `main` at `e51db04`.
+
+## Slice shape
+
+Every slice is a **tracer bullet**: a thin vertical cut, demoable on its own, through
+whatever layers it touches (content → builder → driver → frame loop → DOM → docs).
+No slice leaves the scene in a state the owner cannot look at.
+
+- **AFK** — self-contained. The AFK gate is always **lint + build green**
+  (`npm run lint`, `npm run build`). There is no test script in this repo.
+- **HITL** — needs the owner's eyes or a decision. Work does not continue past one
+  on the affected track.
+
+**Harnesses that already exist and should be used, not rebuilt:** `?scene=full`,
+`?scene=room`, `?scene=character`, `?scene=shell`, `?tier=high|low|static`, and in dev
+builds `window.__experienceState`, `window.__fidelity`, `window.__armPose`,
+`window.__sipNow(holdS)`.
+
+**Read `docs/qa/headless-qa-notes.md` before writing any probe.**
+
+---
+
+## The owner's fourteen items, mapped to slices
+
+| # | Ask | Slice |
+|---|---|---|
+| 1 | Loading screen instead of the static-version flash | 1 |
+| 2 | Start-screen font matches the name's font | 2 |
+| 3 | Résumé link on the start screen | 3 |
+| 4 | Replace "Data Analytics Manager · Builds with AI" | 4 |
+| 5 | A witty line inviting the power press | 3 |
+| 6 | Bigger, more obvious scroll indicator, same font | 2 |
+| 7 | Character touches the mug and mouse early | 5 |
+| 8 | Two guitars and an amp | 7 |
+| 9 | A plant on the desk | 8 |
+| 10 | Framed photographs of the owner and the cats | 9 |
+| 11 | Typing and the green LEDs survive shutdown | 6 |
+| 12 | End-screen font matches the name's font | 2 |
+| 13 | A project entry for this portfolio | 10 |
+| 14 | A "How I built this website?" link and essay | 10 |
+
+### Two findings that reshaped the list
+
+**Item 11 is already the shipped behaviour.** Verified in source, not assumed:
+`TowerPower.tsx:82` sets the LED target from `phase === "off" ? 0 : 1`, so `shutdown`
+keeps both lamps lit (the tower and CRT lamps share one `materials.led` instance).
+`character/typing.ts` never reads `win98State.phase`, so typing continues, and clacks
+follow taps 1:1. What actually fails is *visibility*: the CRT is the room's main light
+(`scene/screenLight.ts` → `Lighting.tsx:57-72`), so when the painter goes near-black
+the figure disappears. **Slice 6 is a lighting fix, not an animation fix.**
+
+**Item 10 breaks ADR-012 §3.** Real photographs on the wall end the "100 %
+runtime-procedural, zero rasters" claim. (§10, the zero-Microsoft-IP rule, is a
+different section and is untouched.) That is what ADR-015 is for; slice 0 corrects
+every place the old claim is asserted.
+
+---
+
+## Dependency graph
+
+```
+0 ADR + doc corrections  ────────────────┬──► 9 framed photographs (HITL)
+                                         │
+1 loading screen                         │
+2 fonts (HITL) ──► 3 résumé + witty line │
+4 tagline (HITL)                         │
+5 early mug + mouse                      │
+6 shutdown legibility                    │
+7 guitars + amp (HITL) ──► 8 desk plant  │
+10 portfolio project + essay (HITL) ─────┘
+```
+
+Slices 1–6 are the entry and the character; 7–9 are the room; 10 is content. They
+touch disjoint file sets, so the three tracks can run in any order or in parallel.
+Only two hard dependencies exist: slice 3 needs slice 2's typography settled, and
+slice 8 needs slice 7's corner placed so the desk and the corner do not fight.
+
+---
+
+## Slice 0 — ADR and the doc corrections · AFK
+
+### What to build
+
+Write ADR-015 (done) and correct the procedural claim everywhere it is asserted.
+
+### Acceptance criteria
+
+- [ ] `docs/decisions/ADR-015-photographs-on-the-wall-and-the-loading-screen.md` exists.
+- [ ] `CLAUDE.md` and `AGENTS.md` no longer claim zero rasters in the 3D scene, and both carry ADR-015's replacement rule.
+- [ ] `docs/design-system.md` corrected if it repeats the claim.
+- [ ] `builders/materials.ts:1-4`'s header comment corrected.
+- [ ] Nothing stale left: grep for `runtime-procedural`, `no image files`, `zero raster`.
+- [ ] The three reference images move from `public/` to gitignored `assets-src/workstation/`.
+
+### Blocked by
+None.
+
+---
+
+## Slice 1 — Loading screen · AFK · item 1
+
+### What to build
+
+A near-black panel carrying the owner's name in VT323, one line of copy, and a
+Win98-style segmented progress bar. It ships in the prerendered HTML so it covers the
+static floor from the first paint, and it fades out when the canvas draws its first
+frame.
+
+The bar tracks three real milestones, eased between them so it never snaps:
+
+| Milestone | Fires when | Bar reaches |
+|---|---|---|
+| `chunk` | `WorkstationExperience` mounts | 0.35 |
+| `scene` | `RoomScene` and `Figure` finish their `useMemo` builds | 0.75 |
+| `frame` | first `useFrame` tick after `onCreated` | 1.00 |
+
+### Files
+
+- New `src/lib/loadProgress.ts` — mutable module, same shape as `src/lib/experienceState.ts`. Pure: no DOM, no three.js imports. **Shipped without the `subscribe` pair:** the only consumer is a rAF loop that reads the module every frame, which is the house "frame loops read mutable module state" rule; a notify path with no subscriber reads as load-bearing and is not. Also, `scene` is two marks (`room`, `figure`) rather than one — they build independently and in either order, so one 0.75 mark would have to either jump on the first or stall on the second.
+- New `src/components/workstation/BootLoader.tsx` — the panel. Rendered by `WorkstationRoot` **outside** the `ssr:false` dynamic import, so it lands in the prerender.
+- `src/components/workstation/WorkstationRoot.tsx` — render `BootLoader`.
+- `src/components/workstation/WorkstationExperience.tsx` — mark `chunk`; dismiss when `mounts` is false (static/none tier, or `failed`).
+- `builders/RoomScene.tsx`, `character/Figure.tsx` — mark `scene`.
+- `src/components/workstation/WorkstationCanvas.tsx` — mark `frame`.
+- `src/app/globals.css` — panel and bar styles, beside the existing `.power-ring` block.
+- `src/app/layout.tsx` — the synchronous escape script, and the `<noscript>` rule.
+
+### Acceptance criteria
+
+- [ ] The loader markup is in `out/index.html`, above `[data-floor]`.
+- [ ] On a normal load the static floor is never visible before the scene. Confirm at Slow 3G with cache disabled.
+- [ ] `?tier=static` — the loader hides synchronously; the floor is usable; the bar never appears.
+- [ ] `prefers-reduced-motion: reduce` — same, and the bar does not animate if shown at all.
+- [ ] JS disabled — the floor renders and the loader does not. **Built opt-IN rather
+      than via `<noscript><style>`:** the panel is `display:none` in the stylesheet and
+      the inline script *adds* `data-loader` to `<html>` to reveal it. One mechanism
+      instead of two, and it also covers "JS on but the inline script threw" and "the
+      bundle never arrived", which a `<noscript>` rule does not. The failure direction
+      is what decided it — an opt-out default fails to a black rectangle over the whole
+      site, which is much worse than the flash this replaces.
+- [ ] A remembered floor choice (`localStorage["w98-fidelity-floor"]`) skips the loader synchronously.
+- [ ] WebGL unavailable — the loader dismisses when `WorkstationExperience` returns null, and the floor appears.
+- [ ] A hard 8 s timeout dismisses the loader regardless of milestone state.
+- [ ] Minimum visible time ~700 ms, so a fast machine gets a deliberate beat, not a flicker.
+- [ ] The loader is `aria-hidden` and contains no focusable element.
+
+### Blocked by
+None.
+
+---
+
+## Slice 2 — One typeface on the entry and the exit · HITL · items 2, 6, 12
+
+### What to build
+
+The owner's name already renders in **VT323** (`font-w98-mono`); everything around it
+renders in Geist Mono. Move the rest to VT323, and make the scroll cue bigger.
+
+| File | Line | Change |
+|---|---|---|
+| `PowerOn.tsx` | 385 | role line `font-mono` → `font-w98-mono`; `text-ink-muted` → `text-ink` |
+| `PowerOn.tsx` | 422, 430 | "press power" and the skip line → `font-w98-mono` |
+| `ScrollHint.tsx` | 114 | label `font-mono text-[10px]` → `font-w98-mono text-lg`, keeping `tracking-[0.3em] uppercase` |
+| `ScrollHint.tsx` | 117 | rail `h-12` → `h-16`, `w-px` → `w-0.5` |
+| `globals.css` | 116-135 | widen `.scroll-cue-scrim` to match the bigger mark |
+| `SignOff.tsx` | 78 | tagline → `font-w98-mono`, one size step up |
+| `SignOff.tsx` | 93-113 | contact link labels → `font-w98-mono` |
+
+Two things need care.
+
+**VT323 metrics.** Its x-height is much smaller than Geist Mono's, so a same-`px` swap
+reads about 40 % smaller. Every size above is already bumped — check each against the
+design rather than trusting the numbers.
+
+**FOUT.** VT323 loads via a plain `@font-face` with `font-display: swap`
+(`globals.css:82-87`), so the name already briefly renders in Courier New. Once the
+whole entry screen is VT323 — and once the loading screen uses it too — that swap
+becomes very visible. Preload the file in `src/app/layout.tsx` and change VT323's
+`font-display` to `block`.
+
+### Acceptance criteria
+
+- [ ] Name, tagline, "press power", skip line, loading-screen copy, scroll cue, and the sign-off card all render in VT323.
+- [ ] No visible Courier New frame on a cold load (disable cache, Slow 3G).
+- [ ] The scroll cue is legible over chapter 1's bright teal desktop — the shot it was invisible against before (ADR-013 §10).
+- [ ] Contrast measured on the role line. `HANDOFF.md` records it at 4.06:1 worst-case where it crosses the corner lamp's bloom, and VT323's thinner strokes make that worse. It must not go **below** today's figure; the `text-ink` bump is the lever.
+- [ ] Owner looks at it. This is a taste call, not a checklist.
+
+### Blocked by
+None.
+
+---
+
+## Slice 3 — Résumé link and the invitation · AFK · items 3, 5
+
+### What to build
+
+On the start screen: a résumé download a recruiter can take without riding the scene,
+and one line of copy that makes pressing the power button sound worth doing.
+
+**DECIDED (owner, 2026-08-06, session 29): option 1 —** `The machine has been off since
+1998.`, sitting above "press power". The options below are kept as the record of what
+was offered; don't re-litigate them.
+
+Copy options for the witty line — house voice is ADR-012 §1's deadpan machine:
+
+1. `The machine has been off since 1998.`
+2. `It boots faster than it looks.`
+3. `One button. It has waited a long time for you.`
+4. `Nothing happens until you press it. That is the whole interaction.`
+5. `Press it. The rest of the site is inside.`
+
+Recommendation: **1**, sitting above "press power". It explains the ring, sets the
+year, and does not oversell.
+
+### Files
+
+`PowerOn.tsx`'s bottom block (lines 415-434). Reuse `RESUME_LINK` from
+`src/lib/nav.ts:16` — do not hardcode `/resume.pdf`.
+
+**The one trap.** `PowerOn.tsx:341` registers a `window` `pointerdown` listener that
+skips the intro on any tap for coarse pointers. A new anchor inside a
+`pointer-events-none` overlay needs `pointer-events-auto` **and** the listener needs to
+ignore clicks that land on a link:
+
+```ts
+if ((event.target as Element)?.closest("a")) return;
+```
+
+### Acceptance criteria
+
+- [ ] A "Résumé" link is visible on the start screen and downloads `/resume.pdf`.
+- [ ] On a touch device it downloads the file and does **not** skip the intro.
+- [ ] Tab order: power button, then résumé. `autoFocus` still lands on the power button.
+- [ ] The link fades with the rest of the controls on the 700 ms boot fade; it does not linger.
+- [ ] The witty line is in VT323 and does not push the layout past the 360 px check documented at `PowerOn.tsx:379-384`.
+
+### Blocked by
+Slice 2.
+
+---
+
+## Slice 4 — The tagline · HITL · item 4
+
+### What to build
+
+Replace `SITE.role` in `src/lib/nav.ts:20`. It renders in three places: the
+start-screen title card (`PowerOn.tsx:386`), the footer (`Footer.tsx:13`), and
+`resume.doc` inside the CRT (`WordPad.tsx:56`).
+
+Current: `Data Analytics Manager · Builds with AI` — 39 characters.
+
+**Length budget.** `PowerOn.tsx:379-384` documents the arithmetic: at
+`tracking-widest`, 39 characters is 328 px at 12 px, against the 312 px a 360 px
+viewport leaves after `px-6`; hence the `text-[11px]` step-down to 300 px. **Stay at
+or under 40 characters** and the measurement holds. It needs a fresh check regardless,
+because slice 2 changes the face and VT323 has a different advance width.
+
+**DECIDED (owner, 2026-08-06, session 29):** none of the seven. The line is
+
+> `DATA ANALYTICS · AI · SYSTEMS`
+
+— **29 characters**, a keyword triad rather than a title-plus-claim. It is already
+upper-case, so `PowerOn.tsx`'s `uppercase` is now a no-op on it rather than a
+transform. At 29 chars the `text-[11px]` step-down documented at `PowerOn.tsx:379-384`
+may no longer be needed; **re-measure in VT323 before removing it** — the face changes
+in slice 2 and VT323's advance width is not Geist Mono's. Do not restore the old
+string anywhere. The seven options below are the record of what was offered.
+
+Options as offered — the direction was a recognisable title first, sharper second
+half:
+
+| | Line | Chars |
+|---|---|---|
+| A | `Analytics Manager · Ships with AI agents` | 40 |
+| B | `Data Analytics Manager · Ships software` | 39 |
+| C | `Analytics Manager · Directs coding agents` | 41 |
+| D | `Data Analytics Manager · Builds the tools` | 41 |
+| E | `Analytics Manager · Spec first, then code` | 41 |
+| F | `Data Analytics Manager · Ships with AI` | 38 |
+| G | `Analytics Manager · Measures, then builds` | 41 |
+
+Recommendation: **A**. It keeps "Analytics Manager" as the first token a recruiter
+scans, and "Ships with AI agents" is a concrete claim the site then proves — where
+"Builds with AI" is the vaguer version of the same idea. 40 characters, so the layout
+note holds.
+
+If none of these land, the fallback is to split the string: `SITE.role` stays the
+formal title for the footer and `resume.doc`, and a new `SITE.tagline` carries the
+film line on the title card only.
+
+### Acceptance criteria
+
+- [ ] Owner picks a line.
+- [ ] All three render sites show it; none hardcodes the old string.
+- [ ] The title card holds one line at 360 px wide, measured in VT323.
+- [ ] `src/app/layout.tsx:24`'s meta description still matches the claim.
+
+### Blocked by
+None.
+
+---
+
+## Slice 5 — The mug and the mouse, early · AFK · item 7
+
+### What to build
+
+Today the first behaviour lands 18–38 s after the desktop settles
+(`character/typing.ts:89`, `FIRST_GAP`), and which behaviour it is comes from a
+weighted random pick (mouse 5 : mug 3 : lean 2). Most visitors leave first.
+
+Script the first two, then hand back to the existing scheduler untouched:
+
+```ts
+/** The two behaviours a visitor is most likely to be around for. After
+ *  these the weighted scheduler takes over from `elapsed` as usual. */
+const OPENING = [
+  { pose: "mouse", hold: 4.0, at: 5 },
+  { pose: "mug",   hold: 2.4, at: 12 },
+] as const;
+```
+
+**Why not tie it to scroll.** `typing.ts` imports only `prng`, `powerPress`,
+`armPose`, and `mugSip` — it never reads `experienceState`. That decoupling is
+deliberate: the character is clock-driven and the camera is scroll-driven, and joining
+them would make the figure's behaviour scrub-dependent. The existing freeze while the
+power press holds the arms (`typing.ts:185-191`) is the only clock coupling and should
+stay the only one.
+
+### Files
+
+`character/typing.ts` only — the `OPENING` table, an index cursor, and a branch in the
+scheduler block at lines 203-234. `nextBehaviourAt` resumes from
+`elapsed + duration + GAP` after the last scripted beat, so nothing downstream changes.
+
+### Acceptance criteria
+
+- [ ] Mouse reach fires ~5 s after the desktop settles; mug sip ~12 s.
+- [ ] Both are frozen, not skipped, while the power press holds the arms — timings are measured from the desktop settling, not from canvas mount.
+- [ ] After the two scripted beats the weighted scheduler resumes normally, with `lastBehaviour` set so it does not immediately repeat the sip.
+- [ ] The seeded ride is still deterministic — same seed, same timeline.
+- [ ] Checked against the camera: confirm both beats are in frame during chapters 0–2. If the mug at `(-0.62, 0.72, -0.46)` sits outside chapter 1's framing, move the beat later rather than moving the mug.
+- [ ] `window.__sipNow()` still works.
+
+### Blocked by
+None.
+
+---
+
+## Slice 6 — Shutdown stays legible · AFK · item 11
+
+### What to build
+
+Nothing about the animation. Typing, clacks, and both green LEDs already survive
+`shutdown`. What fails is visibility: the CRT is the room's main light, so when the
+painter goes near-black the figure disappears into it.
+
+Lift the corner lamp and the ambient term when the machine is in `shutdown`, ramped
+over ~1.2 s so it reads as eyes adjusting rather than a switch.
+
+### Files
+
+`scene/Lighting.tsx` — subscribe to `win98State` (event-driven, matching
+`TowerPower.tsx:80-86`), hold a `shutdownLift` value, ramp it in the existing frame
+loop, and fold it into the lamp and ambient terms alongside the `dusk` factor at
+lines 74-83.
+
+### Acceptance criteria
+
+- [ ] Start → Shut Down at chapter 4: the figure is still clearly visible typing, and the CRT is amber-on-black.
+- [ ] Both LEDs stay lit. *(Regression guard — this already works.)*
+- [ ] Key clacks continue. *(Same.)*
+- [ ] The CRT's own cast is **not** raised. The brightness contract — luminance cap 0.7 in `CrtScreen`, `CAST_MAX 2.6` in `Lighting` — is untouched; this slice moves only the lamp and ambient terms.
+- [ ] The lift does not fight `duskDeepen`. Check chapter 5's pull-back both after a shutdown and after none.
+- [ ] No visible pop when scrubbing back and forth across the dock.
+
+### Blocked by
+None.
+
+---
+
+## Slice 7 — Two guitars and an amp · HITL · item 8
+
+### What to build
+
+A guitar corner against the left (−X) wall: the amp on the floor, the classical guitar
+on a stand beside it, the electric hung on the wall above. In frame for chapter 3's
+wide — camera `(-1.45, 1.95, 1.7)` looking at `(0.45, 1.02, -0.5)` — and chapter 5's
+pull-back. Those are the two shots that are about the room.
+
+From the owner's reference images. Slice 0 moved all three out of `public/` into
+gitignored **`assets-src/workstation/`**, filenames unchanged — they are modelling
+reference and must never ship:
+
+| Reference | Reads as |
+|---|---|
+| `classic-guitar-…webp` | Nylon-string classical. Natural spruce top, rosewood back and sides, slotted headstock, decorative rosette, tie-block bridge. |
+| `esp-…ax-50-…webp` | ESP LTD AX-50, silver satin. Angular body of straight edges and sharp horns, two black humbuckers, rosewood board with dot inlays, chrome hardware. |
+| `images.jpg` | Black combo amp. Tolex cabinet, silver weave grille cloth, top-mounted control panel with a knob row, chrome corner protectors, a small standby lamp. |
+
+The AX-50's body is the easy one — a `Shape` of line segments, extruded. The
+classical's waist needs bezier curves in the `Shape`, then `ExtrudeGeometry` with a
+bevel for the soft edge.
+
+### New builders
+
+House pattern per `AGENTS.md`, precedent in `builders/lamp.ts` and `builders/catTree.ts`:
+
+- `builders/guitarAcoustic.ts` — `buildGuitarAcoustic(opts): Group`, exports `GUITAR_ACOUSTIC_X/Z`
+- `builders/guitarElectric.ts` — `buildGuitarElectric(opts): Group`, exports `GUITAR_ELECTRIC_POSITION`
+- `builders/guitarStand.ts` — `buildGuitarStand(opts): Group`, an A-frame tube stand
+- `builders/amp.ts` — `buildAmp(opts): Group`, exports `AMP_X/Z`
+
+Every placement constant is derived from `ROOM.leftX` and `BASEBOARD.proud`
+(`builders/room.ts:9-15, 30-38`) **inside the builder**, never typed into `RoomScene`.
+Segment counts branch on `detail === "high" ? N : M`.
+
+### Materials
+
+New slots in `builders/materials.ts`: `guitarTop`, `guitarBody`, `fretboard`,
+`guitarSilver`, `ampTolex`, `ampGrille`, `ampPanel`, `ampLamp`. Reuse `metal` for
+chrome hardware. Two canvas bakes: the rosette, and the grille weave. **Every new slot
+must be added to the hand-maintained `dispose()` array at `materials.ts:360-391`** —
+that array does not check itself.
+
+**The amp's standby lamp is red, not green.** Do not reuse `materials.led`: it is one
+shared instance driving both the tower and CRT lamps, and writing it would light the
+machine's LEDs. Give the amp its own emissive material, and no `pointLight` — no
+builder in this codebase returns a light (`lamp.ts:19-22`).
+
+**Placement.** Read `lamp.ts:50-65` first; `LAMP_X`/`LAMP_Z` put the corner lamp on the
+back-left. The amp goes **forward** of it along the −X wall so they do not intersect.
+
+### Acceptance criteria
+
+- [ ] Three props visible in `?scene=room`, orbitable, correctly proportioned against the 1.7 m desk.
+- [ ] Nothing intersects the corner lamp, the baseboard, or the chair.
+- [ ] The chapter 2→3 crane through `(-1.55, 1.6, 0.95)` does not clip the amp or the guitar neck. Scrub the whole ride and watch.
+- [ ] Room total still under 150 k tris — read the `[room] ~N tris` log at `RoomScene.tsx:126-138` before and after.
+- [ ] `detail: "low"` renders a coherent lower-poly version. No low-detail prop beside high-detail ones (`FullScene.tsx:22-26`).
+- [ ] All new materials appear in `dispose()`. Mount and unmount `?scene=room` ten times; `experienceState.perf.geometries` and `.textures` stay flat.
+- [ ] Owner looks at chapter 3's wide and says the corner reads right.
+
+### Blocked by
+None.
+
+---
+
+## Slice 8 — A plant on the desk · AFK · item 9
+
+### What to build
+
+`builders/plant.ts` — a small pot (lathe), a soil disc, and 6–9 leaves as thin
+extruded shapes on seeded, slightly randomised angles.
+
+**Placement.** `y = DESK_TOP_Y` (0.72). The desk spans x ±0.85, z −0.995 to −0.245.
+Occupied: keyboard 0.03, mouse 0.42, speaker 0.28, CD stack 0.6, mug −0.62, notebook
+−0.42. Target the back-right corner around **x 0.74, z −0.86** — near the window wall,
+out of the mug's sip arc, and clear of the chapter 4 dock camera, which sits on the
+screen's x of −0.22.
+
+### Acceptance criteria
+
+- [ ] Does not intersect the CD stack or the desk edge.
+- [ ] Clear of the mouse grip `(0.42, 0.757, -0.46)` and the whole mug-sip path. `armPose.ts:118-124`: a pose slerp has no arc control, so anything near a pose path is a hazard.
+- [ ] Visible in the chapter 3 wide; not blocking the CRT on the chapter 4 dock approach.
+- [ ] Material slot added to `dispose()`.
+- [ ] Seeded randomness only — `mulberry32` from `src/lib/prng.ts`, never `Math.random`.
+
+### Blocked by
+Slice 7.
+
+---
+
+## Slice 9 — Framed photographs · HITL · item 10
+
+### What to build
+
+Three framed photographs on two different walls, using thumbnails already shipping in
+`public/pictures/`. See ADR-015 for why this is allowed and what it costs.
+
+- New `builders/frame.ts` — `buildFrame({ src, w, h }, opts): Group`. Moulding from
+  four boxes, a mat plane, a photo plane. The photo's material starts at the mat colour
+  and gets its `map` set when the texture resolves.
+- `builders/RoomScene.tsx` — three rows in `placements`, plus a disposal path for the
+  loaded textures. They are **not** in `createRoomMaterials`, so its `dispose()` will
+  not catch them.
+
+**Walls.** The back wall (z = −1.05) already carries the poster at x 0.35; hang two
+frames to its left at roughly x −0.9 and x −1.4. Hang the third on the left wall
+(x = `ROOM.leftX`) above the guitar corner, facing +X. Sit each 6 mm proud of its wall
+plane, matching `poster.ts`.
+
+**Which photographs.** The owner's call — `src/lib/pictures.ts`'s header is explicit
+that the picture set is the owner's, not an agent's. Proposed starting set, all
+already shipping:
+
+| Frame | Candidate | Why |
+|---|---|---|
+| back wall, left | a `portrait` group photo | the owner, so the room reads as his |
+| back wall, right | `cat-07-both` | both cats in one frame |
+| left wall | a second `cats` photo | spreads them across two walls, as asked |
+
+### Acceptance criteria
+
+- [ ] Three frames on two different walls, each 6 mm proud, facing into the room.
+- [ ] Textures load asynchronously. The scene renders complete with empty mats while they are in flight and never blocks on them.
+- [ ] A deliberately broken `src` leaves an empty frame and logs once. No throw, no `ExperienceBoundary` trip.
+- [ ] `colorSpace = SRGBColorSpace` on every loaded texture, or they render washed out beside the canvas bakes.
+- [ ] Textures disposed on room teardown. Mount/unmount `?scene=room` ten times; `experienceState.perf.textures` returns to baseline.
+- [ ] Legible at chapter 3's wide from `(-1.45, 1.95, 1.7)`. If 192 × 144 is too soft at that distance, the fallback is a `wall/` group in `scripts/build-pictures.mjs` (ADR-015).
+- [ ] **Not** added to `SHED_ORDER`. The ladder stays at nine rungs.
+- [ ] Owner picks the three photographs.
+
+### Blocked by
+Slice 0.
+
+---
+
+## Slice 10 — The portfolio project and the essay · HITL · items 13, 14
+
+### What to build
+
+Two cross-linked artifacts.
+
+**(a) A `PROJECTS` entry for this site.** `src/lib/projects.ts`, `slug: "portfolio"`.
+This auto-wires with no other code change: `Explorer` builds its list from `PROJECTS`,
+`lazyApps.ts:24-26` maps `project-<slug>`, `register51.ts` registers each one, and
+`stats.ts:45` reads `PROJECTS.length` — so the "projects documented" stat and the BIOS
+POST line update themselves, 5 → 6.
+
+Needs `public/diagrams/portfolio.svg`, hand-structured per `docs/diagram-authoring.md`.
+A screenshot is optional and, unusually, allowed to be real — it is this site, not a
+client's.
+
+**(b) The essay, at its own URL.** `src/app/how-i-built/page.tsx` → a real
+`/how-i-built/` route. Static export handles extra routes fine, and this gives the
+essay a shareable, indexable home that works from every surface — including the
+sign-off card, where the static floor is `display:none` and an in-page anchor would go
+nowhere.
+
+- New `src/lib/howIBuiltThis.ts` — the content as **structured sections**, mirroring
+  `resume.ts`'s shape. Not one blob: 800–1200 words in a `<pre>` inside a 640 × 480
+  window is unreadable, and `WordPad.tsx` is the precedent for rendering typed sections
+  richly.
+- New `src/app/how-i-built/page.tsx` — the DOM route.
+- New `src/components/win98/apps/HowIBuiltThis.tsx` — the in-CRT view, WordPad-shaped,
+  reading the same module.
+
+### Win98 app wiring — seven touchpoints
+
+1. `src/lib/win98State.ts` `DEFAULT_ICONS` — `{ id: "how-i-built", label: "how_i_built_this.doc", glyph: "document" }`. Column 1, rows 3–4 are free.
+2. Reuse the existing `document` glyph, so `pixelIcons.tsx` and `painter.ts`'s `drawGlyph` switch both need **no** change. Adding a glyph means editing both, and `painter.ts:177-186` warns that its switch is not compile-forced — a missed case silently draws nothing on the CRT.
+3. `shell/appDefs.ts` — `APP_DEFS["how-i-built"]`, title `"how_i_built_this.doc - WordPad"`.
+4. `apps/register52.ts` — `registerApp("how-i-built-this", HowIBuiltThis)`.
+5. `apps/lazyApps.ts` — `LOADERS["how-i-built-this"] = load52`.
+6. `apps/Explorer.tsx` — a row in `VIEWS.c.items` so it is reachable from `C:\`.
+7. `shell/StartMenu.tsx` `ENTRIES` — optional.
+
+### The link, in four places
+
+| Surface | Target |
+|---|---|
+| start screen, next to Résumé (slice 3) | `/how-i-built/` |
+| `SignOff.tsx` contact nav | `/how-i-built/` |
+| `Footer.tsx` | `/how-i-built/` |
+| the CRT desktop | the icon, opening the app |
+
+`SOCIAL_LINKS` is not the right home — `DialUp` resolves those to external URLs by
+matching `appId` against `label` (`DialUp.tsx:36-37`), and this is an internal page.
+Add it as its own `NavLink` in `src/lib/nav.ts`, beside `RESUME_LINK`.
+
+### What the essay should cover
+
+The owner writes or approves the prose; the site is first-person and the voice is his.
+
+- Where the idea came from: the first computer, and why a Windows 98 machine at dusk.
+- The working method — specs first, agents implement, the owner reviews. The same claim the tagline makes, shown rather than asserted.
+- The real architecture: static Next.js export; one Win98 store feeding two renderers (a 2D canvas painted onto the CRT, and live DOM when docked); scroll as a camera scrubber.
+- What went wrong. Three retired designs sit in the Recycle Bin (`lens.exe`, `glass_cube.scn`); the honest version of this essay says why they were binned.
+- What AI was good at, and what it was not.
+
+### Acceptance criteria
+
+- [ ] `PROJECTS` has 6 entries; the "projects documented" stat and the BIOS POST line both read 6 with no hand edit.
+- [ ] The portfolio project opens from My Projects in both the cinematic CRT and the docked shell.
+- [ ] `public/diagrams/portfolio.svg` exists and draws on, per `docs/diagram-authoring.md`.
+- [ ] `/how-i-built/` builds to `out/how-i-built/index.html` and is reachable with JS disabled.
+- [ ] The in-CRT app opens from the desktop icon and from `C:\` in Explorer, reading the same `src/lib/howIBuiltThis.ts`.
+- [ ] The `register52` chunk still splits out of the initial bundle in `out/` (ADR-012 §8).
+- [ ] The link is present on the start screen, the sign-off card, and the footer.
+- [ ] **Confidentiality check:** no client name and no client spend figure anywhere in the essay, the project entry, or the diagram. Parties by role only.
+- [ ] Owner reads the essay before it merges.
+
+### Blocked by
+None.
+
+---
+
+## Verification
+
+**Per slice:** `npm run lint` and `npm run build` green.
+
+**Scene work (slices 5–9)** — `npm run dev` on port **3004**:
+
+| Check | How |
+|---|---|
+| props in isolation | `?scene=room` — orbitable, no choreography |
+| character in isolation | `?scene=character` — the mug is null here by design |
+| the sip, on demand | `window.__sipNow(2.5)` |
+| arm pose state | `window.__armPose` |
+| triangle budget | the `[room] ~N tris` log, before and after |
+| leaks | `experienceState.perf` across ten mount/unmount cycles |
+| headless | the jiti recipe in `docs/qa/headless-qa-notes.md` |
+
+**Entry work (slices 1–4):**
+
+- Slow 3G with cache disabled — no floor flash, no Courier New frame.
+- `?tier=static`, `prefers-reduced-motion: reduce`, JS disabled, WebGL disabled — the loader always yields to the floor.
+- 360 px viewport — the title card holds one line.
+- Tab from load: power button → résumé → how-i-built.
+
+**Whole ride, once at the end:** scrub all six chapters forward and backward on a
+production build served from `out/`. Shut down from the Start menu at chapter 4 and
+confirm the room stays readable. Then walk
+`docs/qa/11.1-opening-and-fit-checklist.md` for regressions.
+
+**New gate doc:** `docs/qa/12.1-entry-room-record-checklist.md`, following the shape of
+the 11.1 checklist, recording what was actually looked at and by whom. Per
+`HANDOFF.md:97-110`, a gate record outranks an ADR on what actually ships.

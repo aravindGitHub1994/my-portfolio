@@ -7,7 +7,7 @@ full agent rules and conventions live in `@AGENTS.md` (imported below). Quick fa
 
 The experience is **The Workstation**
 ([ADR-012](docs/decisions/ADR-012-win98-workstation-cinematic-redesign.md)):
-a cinematic, 100 % runtime-procedural three.js scene of the owner's first
+a cinematic, procedurally-built three.js scene of the owner's first
 computer — a Windows 98 machine at dusk — with the portfolio living *inside*
 it. Scroll scrubs a six-chapter camera journey (POWER ON · THE GLOW · THE MAN ·
 THE ROOM · THE DOCK · SIGN-OFF; ADR-012 §5) around one constant object, the CRT.
@@ -71,6 +71,14 @@ Other standing contracts:
   in the source, and a new photograph needs the same hand. **`painter.ts` must
   never import `pictures.ts`** (it is in the initial bundle; the captions belong to
   the Gallery's chunk).
+- **What the 3D scene may sample (ADR-015, amending ADR-012 §3):** the scene builds
+  all its geometry and all its *surface* textures procedurally — seeded canvas bakes,
+  no DCC imports. **The only raster images it samples are the framed photographs on
+  the wall**, which reuse thumbnails already shipped for the Gallery. No new image
+  file is added to `public/` for the scene, and nothing under `assets-src/` is ever
+  read at runtime. Those textures are **not** made by `createRoomMaterials`, so
+  `materials.ts`'s hand-maintained `dispose()` will not catch them — they need their
+  own disposal path. The frames are **not** a fidelity rung; the ladder stays at nine.
 - **Zero Microsoft IP (ADR-012 §10):** all icons original pixel art, all sounds
   synthesized (`src/lib/audio.ts`; no sample files ship), fonts openly-licensed
   period faces. Never commit raw client screenshots — imagery under

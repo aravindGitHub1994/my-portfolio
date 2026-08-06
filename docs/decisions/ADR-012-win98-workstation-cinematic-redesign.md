@@ -36,6 +36,24 @@ branch and never reached `main`; this document reuses the number cleanly.
 > lazy-app contract (§8), the brightness contract, the touch shell (§9) and the
 > zero-Microsoft-IP rule (§10) — stands exactly as written and binds ADR-013 too.
 
+> **AMENDED IN PART by [ADR-015](ADR-015-photographs-on-the-wall-and-the-loading-screen.md)
+> (2026-08-06, branch `entry-room-and-record`).** Same convention — the content
+> below is **not rewritten**; read it with these two amendments in hand:
+>
+> - **§3 (100 % runtime-procedural) — ADR-015.** The pipeline claim is now
+>   narrower: all geometry and all *surface* textures are still built by seeded
+>   code at runtime, but the scene samples one class of raster — the framed
+>   photographs on the wall, which reuse thumbnails already shipped for the
+>   Gallery. No new image file enters `public/` for the scene, and nothing under
+>   `assets-src/` is read at runtime, so §3's "the reference photos themselves
+>   never enter `public/` or the bundle" is **unchanged**. §10's zero-Microsoft
+>   rule is untouched — these are the owner's own photographs.
+> - **§9 (what a visitor sees before the canvas mounts) — ADR-015.** The
+>   prerendered static floor is no longer the first paint on a capable machine: a
+>   loading screen ships in the prerendered HTML above it and yields to the floor
+>   through explicit escape hatches. The floor's role as SEO surface, no-JS
+>   fallback and reduced-motion/low-power destination is **unchanged**.
+
 ## Date
 2026-07-18
 

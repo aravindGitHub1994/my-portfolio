@@ -51,6 +51,14 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
   - **Props are driven, never re-parented (ADR-013 §6):** `scene/propHandles.ts`
     is a one-way noticeboard — the room publishes, the character consumes, and
     **`RoomScene` must never import from `character/`**.
+  - **What the scene may sample (ADR-015, amending ADR-012 §3):** all geometry and
+    all *surface* textures are built procedurally — seeded canvas bakes, no DCC
+    imports, no GLB. **The only raster images the scene samples are the framed
+    photographs on the wall**, reusing thumbnails already shipped for the Gallery.
+    No new image file goes into `public/` for the scene; nothing under `assets-src/`
+    is ever read at runtime. Those textures do not come from `createRoomMaterials`,
+    so `materials.ts`'s `dispose()` array will not free them — give them their own
+    disposal path. **The frames are not a fidelity rung** (the ladder stays at nine).
   - **Fidelity:** high by default; the FPS watchdog **prompts** before any
     downgrade (`src/lib/gpuTier.ts`, `?tier=high|low|static`). Sustained slow
     frames walk `workstation/fidelity.ts`'s one-way shed ladder — **nine rungs**
