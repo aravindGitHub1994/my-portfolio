@@ -27,6 +27,7 @@ const LOADERS: Record<string, Loader> = {
   wordpad: load52,
   notepad: load52,
   "add-remove": load52,
+  "how-i-built-this": load52,
   outlook: load53,
   "dialup-linkedin": load53,
   "dialup-github": load53,

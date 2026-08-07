@@ -80,6 +80,17 @@ const DEFAULT_ICONS: Win98Icon[] = [
   { id: "linkedin", label: "LinkedIn", glyph: "globe", col: 1, row: 0 },
   { id: "github", label: "GitHub", glyph: "globe", col: 1, row: 1 },
   { id: "minesweeper", label: "Minesweeper", glyph: "mine", col: 1, row: 2 },
+  // Slice 10. Reuses the `document` glyph on purpose: adding a glyph means
+  // editing `pixelIcons.tsx` AND `painter.ts`'s switch, and that switch is
+  // not compile-forced — a missed case silently draws nothing on the CRT
+  // (`painter.ts:177-186`).
+  {
+    id: "how-i-built",
+    label: "how_i_built_this.doc",
+    glyph: "document",
+    col: 1,
+    row: 3,
+  },
   { id: "recycle-bin", label: "Recycle Bin", glyph: "bin", col: 1, row: 5 },
 ];
 

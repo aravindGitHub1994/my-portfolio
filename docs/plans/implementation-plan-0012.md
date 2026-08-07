@@ -579,13 +579,32 @@ Measured by building the real set through `jiti` at both detail levels, from
       973 mm once the carried mug's own body is allowed for. `armPose.ts:118-124`:
       a pose slerp has no arc control, so anything near a pose path is a hazard —
       this is a third of the room away from both.
-- [x] Visible in the chapter 3 wide; not blocking the CRT on the chapter 4 dock
-      approach. Projected through the real `cameraPath` at the real `journeyFov`:
-      **41 × 55 px at 1440×900**, all eight box corners in frame, near the centre
-      (ndc −0.04…0.02), and a camera→plant raycast against the whole world hits
-      `plant` first — unoccluded. Over 201 samples of the ch3→ch4 ride, rays from the
-      camera to the CRT's centre and four corners never meet it. *(How it reads is
-      still the owner's eyes.)*
+- [ ] Visible in the chapter 3 wide; not blocking the CRT on the chapter 4 dock
+      approach. **Half of this is wrong and the tick is withdrawn — see the
+      correction below.** The dock half holds: over 201 samples of the ch3→ch4 ride,
+      rays from the camera to the CRT's centre and four corners never meet the plant.
+
+> **CORRECTED, session 31 — the plant is NOT properly visible at chapter 3, and the
+> measurement that said it was had a hole in it.** The probe assembled the world from
+> `RoomScene`'s placements, which is the room **and nothing else**: `FullScene` mounts
+> `<Figure/>` as an untransformed sibling, and the probe never added it. So the
+> "unoccluded, 41 × 55 px, first hit on the raycast" reading was taken in a room with
+> nobody sitting in it.
+>
+> Re-run with the real `buildBody` rig in the scene: **27 of 49 sampled points on the
+> plant (55 %) are blocked by the figure** — and that is the bare body, before hair,
+> so the true figure is worse. The screenshot in `public/screens/portfolio.jpg` is
+> chapter 3's wide and the plant cannot be picked out in it at all.
+>
+> Nothing is broken — the plant clears every prop, sits on the desk and never blocks
+> the CRT. It is set dressing that landed behind the person. **The lesson is the
+> general one: a probe that builds `RoomScene` alone is measuring an empty room.**
+> Any future visibility claim has to include the figure.
+>
+> The fix, if the owner wants one, is the desk's back-LEFT corner (past the mug at
+> x −0.62, clear of the tower at −0.22), which the chapter-3 camera sees from the
+> left of the figure rather than through it. `PLANT_X`/`PLANT_Z` derive from
+> `PLANT_REACH`, so the move is a sign change and a re-measure, not a retune.
 - [x] Material slot added to `dispose()`. Three of them, and verified the way slice 7
       verified its own: wrapping every slot's `dispose` and running the room's says
       **39/39 disposed, none missed** (36 before this slice).
@@ -767,15 +786,62 @@ The owner writes or approves the prose; the site is first-person and the voice i
 
 ### Acceptance criteria
 
-- [ ] `PROJECTS` has 6 entries; the "projects documented" stat and the BIOS POST line both read 6 with no hand edit.
-- [ ] The portfolio project opens from My Projects in both the cinematic CRT and the docked shell.
-- [ ] `public/diagrams/portfolio.svg` exists and draws on, per `docs/diagram-authoring.md`.
-- [ ] `/how-i-built/` builds to `out/how-i-built/index.html` and is reachable with JS disabled.
-- [ ] The in-CRT app opens from the desktop icon and from `C:\` in Explorer, reading the same `src/lib/howIBuiltThis.ts`.
-- [ ] The `register52` chunk still splits out of the initial bundle in `out/` (ADR-012 §8).
-- [ ] The link is present on the start screen, the sign-off card, and the footer.
-- [ ] **Confidentiality check:** no client name and no client spend figure anywhere in the essay, the project entry, or the diagram. Parties by role only.
-- [ ] Owner reads the essay before it merges.
+- [x] `PROJECTS` has 6 entries; the "projects documented" stat and the BIOS POST line
+      both read 6 with no hand edit. Both confirmed: `out/index.html` renders `6`, and
+      the POST line resolves to `Loading portfolio: 6 projects, 7 capability areas`.
+      (`bootScript.ts`'s `figure(4)` is an **index** into `APPROACH_STATS`, not a
+      literal 4 — it looks hardcoded and is not.)
+- [x] The portfolio project opens from My Projects in the docked shell — driven in a
+      real browser: My Projects → *This Portfolio* opens a window carrying the inlined
+      `data-diagram="portfolio"` and `/screens/portfolio.jpg`. **The cinematic CRT half
+      of this criterion is not testable and never was**: session 22 established that a
+      window body is unreachable on the glass in the shipping journey (undocking needs
+      every window closed or minimized, and `paintDesktop` skips minimized ones).
+- [x] `public/diagrams/portfolio.svg` exists and draws on, per
+      `docs/diagram-authoring.md`. 10 edges all carrying `pathLength="1"`, 10 arrows,
+      10 nodes, 3 labels — 33 elements, every one with a `data-step`; 2 `data-key`
+      nodes; `pf-` id prefix; same 720 × 560 viewBox as its neighbours; no baked
+      `opacity="0"` (rule 10). Confirmed inlined and live in the app.
+- [x] `/how-i-built/` builds to `out/how-i-built/index.html` (42 KB) and is reachable
+      with JS disabled — the essay's prose is in the prerendered HTML, checked by
+      grepping the built file rather than the running page.
+- [x] The in-CRT app opens from the desktop icon and from `C:\` in Explorer, reading
+      the same `src/lib/howIBuiltThis.ts`. Opened from the desktop icon in a real
+      docked shell: the window titles `how_i_built_this.doc - WordPad`, the lazy chunk
+      registers (real content, not the "Insert Disk 2" placeholder), and the essay body
+      and "Open in browser..." control both render.
+- [x] The `register52` chunk still splits out of the initial bundle in `out/`
+      (ADR-012 §8). The chunk carrying `HowIBuiltThis` is lazy-only — not referenced
+      from `out/index.html`.
+- [x] The link is present on the start screen, the sign-off card, and the footer —
+      plus `nav.ts` as its own `NavLink`, **not** a `SOCIAL_LINKS` entry (`DialUp`
+      resolves those to external URLs by label match).
+- [x] **Confidentiality check:** no client name and no client spend figure anywhere in
+      the essay, the project entry, or the diagram. Scanned for currency symbols,
+      spend/revenue/contract wording and money-shaped figures: the only hit is the file
+      header restating the rule itself. Every capitalised token in the essay is a
+      technology, a sentence start, or `CD`/`DOM`.
+- [ ] Owner reads the essay before it merges. **Still open — the prose is an
+      agent-written draft** and `howIBuiltThis.ts`'s header says so.
+- [ ] Owner looks at `public/screens/portfolio.jpg` and agrees it is the shot to ship.
+
+**The screenshot is a genuine capture, which no other card's is.** Driven through the
+real experience at 1440 × 900 — power pressed, boot watched out, scrolled to
+`REST_POINTS[3]` — then encoded to JPEG q84 (49 KB; the PNG was 199 KB and this is a
+photographic render, so JPEG is the right container, at the same quality gate 6.2
+settled for the photographs). Two things had to be handled and are worth recording:
+**the fidelity watchdog had already shed the scene to `low`** before the first capture,
+because headless renders this at 2–6 fps — it needs `?tier=high` pinned; and the
+**Next.js dev-overlay badge** sits in the bottom-left of a dev-server capture and must
+be removed before the shot. `Project.screenshotIsReal` is new, and exists so
+`ProjectWindow` does not label a real capture "(recreation)" — the ban on raw client
+captures is unchanged and absolute; this flag is true for this one card only.
+
+**One thing to set before deploy:** the URL pill on this card derives from `SITE.url`
+via `NEXT_PUBLIC_SITE_URL`, which is unset in the repo, so a local build shows
+`example.com`. That env var already governs `metadataBase`, the canonical URL and
+every OG URL on the site, so it needs setting regardless — this card just makes it
+visible.
 
 ### Blocked by
 None.

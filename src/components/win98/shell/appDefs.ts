@@ -45,6 +45,16 @@ export const APP_DEFS: Record<string, AppDef> = {
     width: 360,
     height: 280,
   },
+  // Slice 10. Sized like resume.doc — same WordPad shape, and the essay is
+  // the longest body of prose in the shell, so it takes the taller of the
+  // document windows.
+  "how-i-built": {
+    appId: "how-i-built-this",
+    title: "how_i_built_this.doc - WordPad",
+    glyph: "document",
+    width: 450,
+    height: 350,
+  },
   // 6.4: wide enough for five 80-unit thumbnails plus a scrollbar inside the
   // window's own padding, and tall enough for four rows of them.
   "my-pictures": {

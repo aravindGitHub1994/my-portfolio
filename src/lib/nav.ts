@@ -15,6 +15,18 @@ export const NAV_LINKS: NavLink[] = [
 /** Resume stays a direct PDF download (no /resume page anymore). */
 export const RESUME_LINK: NavLink = { href: "/resume.pdf", label: "Resume" };
 
+/** The build essay (plan-0012 slice 10), at a real route rather than an
+ *  in-page anchor. It has to work from the sign-off card too, where the
+ *  static floor is `display:none` and an anchor would go nowhere.
+ *
+ *  **Not a `SOCIAL_LINKS` entry**: `DialUp.tsx:36-37` resolves those to
+ *  external URLs by matching an appId against the label, and this is an
+ *  internal page — it would open the dial-up gag and then navigate off-site. */
+export const HOW_I_BUILT_LINK: NavLink = {
+  href: "/how-i-built/",
+  label: "How I built this",
+};
+
 export const SITE = {
   name: "Aravind Krishna Kumar",
   /** The owner's call, session 29. A keyword triad rather than a

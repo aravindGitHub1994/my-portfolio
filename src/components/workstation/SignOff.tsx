@@ -17,7 +17,7 @@
 // or a keyboard visitor in chapter 1 tabs into an unseen contact card.
 
 import { useEffect, useRef } from "react";
-import { RESUME_LINK, SITE, SOCIAL_LINKS } from "@/lib/nav";
+import { HOW_I_BUILT_LINK, RESUME_LINK, SITE, SOCIAL_LINKS } from "@/lib/nav";
 import { experienceState } from "@/lib/experienceState";
 import { REST_POINTS } from "@/lib/chapters";
 
@@ -109,6 +109,16 @@ export function SignOff() {
               download
             >
               {RESUME_LINK.label}
+            </a>
+          </li>
+          {/* A real route, not an anchor: the static floor is `display:none`
+              behind this card, so an in-page link would go nowhere. */}
+          <li>
+            <a
+              className="font-w98-mono text-lg text-ink underline underline-offset-4 hover:text-ink-muted focus-visible:outline-2"
+              href={HOW_I_BUILT_LINK.href}
+            >
+              {HOW_I_BUILT_LINK.label}
             </a>
           </li>
         </ul>

@@ -101,6 +101,12 @@ const VIEWS: Record<ViewId, View> = {
         open: () => launchApp("about-me"),
       },
       {
+        id: "how-i-built",
+        label: "how_i_built_this.doc",
+        glyph: "document",
+        open: () => launchApp("how-i-built"),
+      },
+      {
         id: "system32",
         label: "System32",
         glyph: "folder",

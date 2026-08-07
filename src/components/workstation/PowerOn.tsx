@@ -38,7 +38,7 @@ import { BOOT_TOTAL_MIN_MS, SPLASH_MIN_MS } from "@/lib/bootScript";
 import { unlockAudio } from "@/lib/audio";
 import { experienceState } from "@/lib/experienceState";
 import { REST_POINTS } from "@/lib/chapters";
-import { RESUME_LINK, SITE } from "@/lib/nav";
+import { HOW_I_BUILT_LINK, RESUME_LINK, SITE } from "@/lib/nav";
 import { coarsePointer } from "@/lib/shellLayout";
 import {
   armPowerPress,
@@ -457,13 +457,34 @@ export function PowerOn() {
             on this link downloads the file instead of throwing the opening
             away. The keydown skip at line 309 already exempts Enter/Space on
             an anchor for the same reason. */}
-        <a
-          href={RESUME_LINK.href}
-          download
-          className="pointer-events-auto font-w98-mono text-base text-ink underline underline-offset-4 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] hover:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-bright"
-        >
-          {RESUME_LINK.label}
-        </a>
+        {/* Slice 10 adds the essay beside it, on ONE row rather than a
+            fifth stacked line. Measured against the same 360 px budget the
+            note above uses: "Resume" 38 px + separator + "How I built this"
+            ~128 px is well inside the 312 px `px-6` leaves. Both anchors,
+            so both are exempted from the tap-skip and keydown-skip by the
+            same `closest("button, a, …")` guards. Tab order is unchanged:
+            power button → résumé → essay. */}
+        <div className="flex items-center gap-3">
+          <a
+            href={RESUME_LINK.href}
+            download
+            className="pointer-events-auto font-w98-mono text-base text-ink underline underline-offset-4 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] hover:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-bright"
+          >
+            {RESUME_LINK.label}
+          </a>
+          <span
+            aria-hidden="true"
+            className="font-w98-mono text-base text-ink-subtle [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]"
+          >
+            ·
+          </span>
+          <a
+            href={HOW_I_BUILT_LINK.href}
+            className="pointer-events-auto font-w98-mono text-base text-ink underline underline-offset-4 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] hover:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-bright"
+          >
+            {HOW_I_BUILT_LINK.label}
+          </a>
+        </div>
       </div>
       </div>
     </div>

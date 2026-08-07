@@ -212,7 +212,15 @@ export function ProjectWindow({ win }: { win: Win98Window }) {
 
       {project.screenshot && project.domain && (
         <>
-          <SectionHeading>See it live (recreation)</SectionHeading>
+          {/* "(recreation)" is load-bearing honesty everywhere except this
+              site's own card, where the capture is genuine — labelling a
+              real screenshot a recreation is a lie in the direction nobody
+              thinks to check. */}
+          <SectionHeading>
+            {project.screenshotIsReal
+              ? "See it live"
+              : "See it live (recreation)"}
+          </SectionHeading>
           <IEFrame
             domain={project.domain}
             screenshot={project.screenshot}

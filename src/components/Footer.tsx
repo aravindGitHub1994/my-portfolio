@@ -1,4 +1,10 @@
-import { NAV_LINKS, RESUME_LINK, SOCIAL_LINKS, SITE } from "@/lib/nav";
+import {
+  HOW_I_BUILT_LINK,
+  NAV_LINKS,
+  RESUME_LINK,
+  SOCIAL_LINKS,
+  SITE,
+} from "@/lib/nav";
 
 /** Site footer with act anchors, social links, and copyright. */
 export function Footer() {
@@ -50,6 +56,14 @@ export function Footer() {
                 className="text-sm text-ink-muted transition-colors hover:text-accent-bright"
               >
                 {RESUME_LINK.label}
+              </a>
+            </li>
+            <li>
+              <a
+                href={HOW_I_BUILT_LINK.href}
+                className="text-sm text-ink-muted transition-colors hover:text-accent-bright"
+              >
+                {HOW_I_BUILT_LINK.label}
               </a>
             </li>
           </ul>

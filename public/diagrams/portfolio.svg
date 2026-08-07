@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" width="720" height="560" role="img" aria-labelledby="pf-title" data-diagram="portfolio" font-family="Geist, ui-sans-serif, system-ui, sans-serif">
+  <title id="pf-title">This portfolio's architecture: scroll is owned by one choreographer and scrubs a six-chapter camera path through a procedurally built room, while a single pure Win98 store feeds two renderers — a 2D painter on the CRT's glass and live DOM when docked — which cross-fade at chapter four.</title>
+
+  <g class="dg-edges">
+    <path class="dg-edge" id="pf-e1" data-from="scroll" data-to="choreography" data-step="1" d="M134,84 L134,142" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="1" d="M129,139 L139,139 L134,148 Z" fill="rgba(162,168,180,0.65)"/>
+
+    <path class="dg-edge" id="pf-e2" data-from="choreography" data-to="camera" data-step="3" d="M134,224 L134,282" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="3" d="M129,279 L139,279 L134,288 Z" fill="rgba(162,168,180,0.65)"/>
+    <text class="dg-label" data-step="3" x="148" y="260" font-size="14.5" fill="#6a7080">pure f(progress)</text>
+
+    <path class="dg-edge" id="pf-e3" data-from="camera" data-to="room" data-step="5" d="M134,364 L134,422" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="5" d="M129,419 L139,419 L134,428 Z" fill="rgba(162,168,180,0.65)"/>
+    <text class="dg-label" data-step="5" x="148" y="400" font-size="14.5" fill="#6a7080">moves through</text>
+
+    <path class="dg-edge" id="pf-e4" data-from="camera" data-to="crt" data-step="5" d="M244,332 L294,347" pathLength="1" fill="none" stroke="rgba(162,168,180,0.35)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="5" d="M289,338 L299,338 L294,347 Z" fill="rgba(162,168,180,0.45)" transform="rotate(-73.7,294,347)"/>
+    <text class="dg-label" data-step="5" x="212" y="306" font-size="14.5" fill="#6a7080">frames</text>
+
+    <path class="dg-edge" id="pf-e5" data-from="store" data-to="painter" data-step="1" d="M450,96 L400,154" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="1" d="M395,145 L405,145 L400,154 Z" fill="rgba(162,168,180,0.65)" transform="rotate(40.8,400,154)"/>
+
+    <path class="dg-edge" id="pf-e6" data-from="store" data-to="shell" data-step="1" d="M550,96 L600,154" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="1" d="M595,145 L605,145 L600,154 Z" fill="rgba(162,168,180,0.65)" transform="rotate(-40.8,600,154)"/>
+
+    <path class="dg-edge" id="pf-e7" data-from="painter" data-to="crt" data-step="3" d="M395,246 L395,304" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="3" d="M390,301 L400,301 L395,310 Z" fill="rgba(162,168,180,0.65)"/>
+
+    <path class="dg-edge" id="pf-e8" data-from="shell" data-to="dock" data-step="3" d="M605,246 L605,304" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="3" d="M600,301 L610,301 L605,310 Z" fill="rgba(162,168,180,0.65)"/>
+
+    <path class="dg-edge" id="pf-e9" data-from="crt" data-to="swap" data-step="5" d="M395,386 L450,444" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="5" d="M445,435 L455,435 L450,444 Z" fill="rgba(162,168,180,0.65)" transform="rotate(-43.5,450,444)"/>
+
+    <path class="dg-edge" id="pf-e10" data-from="dock" data-to="swap" data-step="5" d="M605,386 L550,444" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="5" d="M545,435 L555,435 L550,444 Z" fill="rgba(162,168,180,0.65)" transform="rotate(43.5,550,444)"/>
+  </g>
+
+  <g class="dg-nodes">
+    <g class="dg-node" id="pf-n-scroll" data-node="scroll" data-step="0">
+      <rect x="24" y="20" width="220" height="64" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="134" y="48" text-anchor="middle" font-size="20" font-weight="600" fill="#f2f4f8">Scroll</text>
+      <text x="134" y="72" text-anchor="middle" font-size="15" fill="#a2a8b4">the only input</text>
+    </g>
+
+    <g class="dg-node" id="pf-n-choreography" data-node="choreography" data-step="2">
+      <rect x="24" y="148" width="220" height="76" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="134" y="178" text-anchor="middle" font-size="20" font-weight="600" fill="#f2f4f8">Choreography</text>
+      <text x="134" y="202" text-anchor="middle" font-size="15" fill="#a2a8b4">sole owner of scroll</text>
+    </g>
+
+    <g class="dg-node" id="pf-n-camera" data-node="camera" data-step="4">
+      <rect x="24" y="288" width="220" height="76" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="134" y="318" text-anchor="middle" font-size="20" font-weight="600" fill="#f2f4f8">Camera path</text>
+      <text x="134" y="342" text-anchor="middle" font-size="15" fill="#a2a8b4">six chapters</text>
+    </g>
+
+    <g class="dg-node" id="pf-n-room" data-node="room" data-step="6">
+      <rect x="24" y="428" width="220" height="76" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="134" y="458" text-anchor="middle" font-size="20" font-weight="600" fill="#f2f4f8">Procedural room</text>
+      <text x="134" y="482" text-anchor="middle" font-size="15" fill="#a2a8b4">built by code at load</text>
+    </g>
+
+    <g class="dg-node" id="pf-n-store" data-node="store" data-key="true" data-step="0">
+      <rect x="350" y="20" width="300" height="76" rx="10" fill="#0e0e14" stroke="#8fb3ff" stroke-opacity="0.75" stroke-width="2"/>
+      <text x="500" y="50" text-anchor="middle" font-size="20" font-weight="600" fill="#f2f4f8">win98State</text>
+      <text x="500" y="74" text-anchor="middle" font-size="15" fill="#a2a8b4">one pure store — no DOM, no three.js</text>
+    </g>
+
+    <g class="dg-node" id="pf-n-painter" data-node="painter" data-step="2">
+      <rect x="300" y="160" width="190" height="86" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="395" y="188" text-anchor="middle" font-size="20" font-weight="600" fill="#f2f4f8">painter.ts</text>
+      <text x="395" y="210" text-anchor="middle" font-size="15" fill="#a2a8b4">2D canvas</text>
+      <text x="395" y="232" text-anchor="middle" font-size="15" fill="#a2a8b4">event-driven only</text>
+    </g>
+
+    <g class="dg-node" id="pf-n-shell" data-node="shell" data-step="2">
+      <rect x="510" y="160" width="190" height="86" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="605" y="188" text-anchor="middle" font-size="20" font-weight="600" fill="#f2f4f8">win98/shell</text>
+      <text x="605" y="210" text-anchor="middle" font-size="15" fill="#a2a8b4">live DOM</text>
+      <text x="605" y="232" text-anchor="middle" font-size="15" fill="#a2a8b4">640 × 480 units</text>
+    </g>
+
+    <g class="dg-node" id="pf-n-crt" data-node="crt" data-step="4">
+      <rect x="300" y="310" width="190" height="76" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="395" y="340" text-anchor="middle" font-size="20" font-weight="600" fill="#f2f4f8">CRT glass</text>
+      <text x="395" y="364" text-anchor="middle" font-size="15" fill="#a2a8b4">CanvasTexture</text>
+    </g>
+
+    <g class="dg-node" id="pf-n-dock" data-node="dock" data-step="4">
+      <rect x="510" y="310" width="190" height="76" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="605" y="340" text-anchor="middle" font-size="20" font-weight="600" fill="#f2f4f8">Docked view</text>
+      <text x="605" y="364" text-anchor="middle" font-size="15" fill="#a2a8b4">real focus &amp; a11y</text>
+    </g>
+
+    <g class="dg-node" id="pf-n-swap" data-node="swap" data-key="true" data-step="6">
+      <rect x="350" y="450" width="300" height="76" rx="10" fill="#0e0e14" stroke="#8fb3ff" stroke-opacity="0.75" stroke-width="2"/>
+      <text x="500" y="480" text-anchor="middle" font-size="20" font-weight="600" fill="#f2f4f8">Chapter 4 cross-fade</text>
+      <text x="500" y="504" text-anchor="middle" font-size="15" fill="#a2a8b4">a change of view, not of state</text>
+    </g>
+  </g>
+</svg>

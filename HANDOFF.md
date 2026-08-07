@@ -1,25 +1,34 @@
-# HANDOFF — `entry-room-and-record`, slices 0–9 committed (2026-08-07, session 30)
+# HANDOFF — `entry-room-and-record`, ALL TEN SLICES committed (2026-08-07, session 31)
 
 ## Start here next session
 
 Working tree clean; lint + build green. Branch cut from `main` at `e51db04`.
-**Slices 0–9 of [plan-0012](docs/plans/implementation-plan-0012.md) are done and
+**All ten slices of [plan-0012](docs/plans/implementation-plan-0012.md) are built and
 committed**, one commit per slice. Read the plan's slices; their acceptance criteria
-are ticked with the measurements that closed them.
+are ticked with the measurements that closed them, and the ones that are *not* ticked
+say why.
 
-**Next: slice 10, and it is the last one.** It is blocked on the owner for the essay
-prose — 800–1200 words that only they can write. Everything around the prose is
-buildable: the route, the structured-sections module, the in-CRT WordPad view, and
-the seven Win98 wiring touchpoints are all specified in the plan, and the `PROJECTS`
-entry auto-wires the stat and the BIOS POST line from 5 to 6.
+**No build work is left. Two things stand between this branch and a merge, and both
+are the owner's:**
 
-**One owner decision still open:** the essay prose. The tagline and the power-button
-line were settled in session 29; the three photographs were settled in session 30.
-All three are recorded in the plan — don't re-offer any of them.
+1. **Read the essay.** `src/lib/howIBuiltThis.ts` is an **agent-written draft** — the
+   site is first person and the voice is his. Its header says so, the way
+   `aboutMe.ts` did before gate 9.2. Sections 4 and 5 admit to a binned design and to
+   two mistakes; that is deliberate and is the riskiest thing on the branch to ship
+   unread.
+2. **A gate pass on their own hardware**, against the owner-eyes queue below. Slices
+   1–10 have accumulated ten items nothing headless can settle.
+
+**Set `NEXT_PUBLIC_SITE_URL` before deploying.** It already governed `metadataBase`,
+the canonical URL and every OG URL; slice 10's project card now also shows it in a
+URL pill, so an unset value is visible on the page rather than only in the head.
+
+**Nothing about the tagline, the power-button line or the three photographs is open** —
+settled in sessions 29 and 30, all recorded in the plan. Don't re-offer them.
 
 ## The owner-eyes queue
 
-Nothing below is known-broken; it is known-unwitnessed. Accumulated across slices 1–9,
+Nothing below is known-broken; it is known-unwitnessed. Accumulated across slices 1–10,
 and none of it is checkable headlessly:
 
 - the static floor never showing before the scene, at Slow 3G with cache disabled (1)
@@ -38,6 +47,34 @@ and none of it is checkable headlessly:
 - the room's texture count returning to baseline over ten `?scene=room` remounts (9).
   The disposal path is proved mechanically, late arrivals included; the browser is
   where it counts
+- the essay's prose (10) — a draft, and the one item on this list that is *writing*,
+  not looking
+- whether `public/screens/portfolio.jpg` is the shot to ship (10), and whether the
+  hard-edged translucent triangle by the window in it is acceptable. That is the faked
+  window light-shaft billboard (ADR-012 §2), pre-existing and not slice 10's, but this
+  is the first time it has been looked at square-on in a still
+
+## What session 31 found
+
+- **A probe that builds `RoomScene` alone is measuring an empty room, and slice 8's
+  did.** `FullScene` mounts `<Figure/>` as an untransformed sibling of the room; the
+  slice-8 probe never added it, so "the plant is unoccluded at chapter 3, 41 × 55 px,
+  first hit on the raycast" was measured with nobody sitting at the desk. With the
+  real `buildBody` rig in the scene, **55 % of the plant is behind the figure**, and
+  in the shipped screenshot it cannot be picked out at all. The tick is withdrawn in
+  plan-0012 slice 8 with the fix written down. **Any visibility claim about this scene
+  must include the figure.**
+- **The fidelity watchdog silently ruins a headless screenshot.** The first capture of
+  chapter 3 came back at `tier: "low"` — the ladder had shed it, because headless
+  renders this scene at 2–6 fps. Nothing errors and the picture looks plausible. Pin
+  `?tier=high` for any capture meant to show what a real visitor sees, and read
+  `__experienceState.fidelityTier` back before trusting the file.
+- **A dev-server capture carries the Next.js dev-overlay badge** in the bottom-left.
+  `document.querySelectorAll('nextjs-portal').forEach(n => n.remove())` before the
+  shot; nothing else on the page differs for this purpose.
+- **`bootScript.ts`'s `figure(4)` is an index, not a literal.** It reads
+  `APPROACH_STATS[4]`, so the BIOS POST line does track `PROJECTS.length` — it just
+  reads like a hardcoded 4 next to a comment that says "4 projects".
 
 ## What session 30 found
 

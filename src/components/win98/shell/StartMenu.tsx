@@ -13,6 +13,7 @@ const ENTRIES: { label: string; iconId: string }[] = [
   { label: "My Projects", iconId: "my-projects" },
   { label: "resume.doc", iconId: "resume-doc" },
   { label: "ABOUT_ME.txt", iconId: "about-me" },
+  { label: "how_i_built_this.doc", iconId: "how-i-built" },
   { label: "Add/Remove Programs", iconId: "add-remove" },
   { label: "Outlook Express", iconId: "outlook" },
   { label: "Minesweeper", iconId: "minesweeper" },
