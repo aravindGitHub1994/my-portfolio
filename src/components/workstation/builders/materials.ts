@@ -103,6 +103,12 @@ export interface RoomMaterials {
    *  machine's LEDs this one is lit at rest: the amp is not on the boot
    *  machine and nothing animates it. */
   ampLamp: MeshStandardMaterial;
+  /** The desk plant (slice 8). Leaves are `DoubleSide`: they are thin
+   *  extrusions with no back, and at the chapter 3 wide the camera sees the
+   *  underside of half of them. */
+  plantPot: MeshStandardMaterial;
+  plantSoil: MeshStandardMaterial;
+  plantLeaf: MeshStandardMaterial;
   dispose(): void;
 }
 
@@ -475,6 +481,18 @@ export function createRoomMaterials(seed: number): RoomMaterials {
       emissiveIntensity: 0.9,
       roughness: 0.4,
     }),
+    // ---- The desk plant (slice 8, item 9) ----
+    // Unglazed terracotta and damp compost: both near the roughness ceiling,
+    // like the fabric and fur above. The leaf is the one thing in this room
+    // that is actually green, so it is kept muted — a saturated leaf beside
+    // the dusk palette reads as plastic.
+    plantPot: new MeshStandardMaterial({ color: "#a2563a", roughness: 0.92 }),
+    plantSoil: new MeshStandardMaterial({ color: "#2b2119", roughness: 0.98 }),
+    plantLeaf: new MeshStandardMaterial({
+      color: "#4c7346",
+      roughness: 0.7,
+      side: DoubleSide,
+    }),
     dispose() {
       const all = [
         materials.wood,
@@ -512,6 +530,10 @@ export function createRoomMaterials(seed: number): RoomMaterials {
         materials.ampGrille,
         materials.ampPanel,
         materials.ampLamp,
+        // Slice 8.
+        materials.plantPot,
+        materials.plantSoil,
+        materials.plantLeaf,
         ...materials.cdSpines,
       ];
       for (const material of all) {

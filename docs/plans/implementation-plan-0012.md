@@ -556,13 +556,46 @@ Occupied: keyboard 0.03, mouse 0.42, speaker 0.28, CD stack 0.6, mug −0.62, no
 out of the mug's sip arc, and clear of the chapter 4 dock camera, which sits on the
 screen's x of −0.22.
 
+> **Shipped at x 0.757, z −0.902, and neither number is typed.** A prop wedged into
+> a corner has two edges to fall off, so `plant.ts` exports `PLANT_REACH` — an upper
+> bound over the whole seeded range of leaf lengths and lean angles, 72.8 mm — and
+> derives both coordinates from `DESK_SIZE`/`DESK_CENTER_Z` less that reach and a
+> 20 mm clearance. Widening the leaves now backs the pot off the edges by itself.
+> `DESK_CENTER_Z` is new: `RoomScene` carried the desk's z as a literal, and a corner
+> derived from a retyped copy of it is a corner that stays put when the desk moves.
+
 ### Acceptance criteria
 
-- [ ] Does not intersect the CD stack or the desk edge.
-- [ ] Clear of the mouse grip `(0.42, 0.757, -0.46)` and the whole mug-sip path. `armPose.ts:118-124`: a pose slerp has no arc control, so anything near a pose path is a hazard.
-- [ ] Visible in the chapter 3 wide; not blocking the CRT on the chapter 4 dock approach.
-- [ ] Material slot added to `dispose()`.
-- [ ] Seeded randomness only — `mulberry32` from `src/lib/prng.ts`, never `Math.random`.
+Measured by building the real set through `jiti` at both detail levels, from
+`RoomScene`'s placement literals (harness not committed; recipe in
+`docs/qa/headless-qa-notes.md`).
+
+- [x] Does not intersect the CD stack or the desk edge. Box tests clear at both detail
+      levels: **26 mm** of plan-view gap to the CD stack — which also tops out at
+      y 0.764, below every leaf — and **31 mm / 41 mm** to the desk's +x and back
+      edges. Pairwise against all 20 other props: no intersection.
+- [x] Clear of the mouse grip `(0.42, 0.757, -0.46)` and the whole mug-sip path.
+      **486 mm** to the grip; the sip path's nearest approach is **1040 mm**, still
+      973 mm once the carried mug's own body is allowed for. `armPose.ts:118-124`:
+      a pose slerp has no arc control, so anything near a pose path is a hazard —
+      this is a third of the room away from both.
+- [x] Visible in the chapter 3 wide; not blocking the CRT on the chapter 4 dock
+      approach. Projected through the real `cameraPath` at the real `journeyFov`:
+      **41 × 55 px at 1440×900**, all eight box corners in frame, near the centre
+      (ndc −0.04…0.02), and a camera→plant raycast against the whole world hits
+      `plant` first — unoccluded. Over 201 samples of the ch3→ch4 ride, rays from the
+      camera to the CRT's centre and four corners never meet it. *(How it reads is
+      still the owner's eyes.)*
+- [x] Material slot added to `dispose()`. Three of them, and verified the way slice 7
+      verified its own: wrapping every slot's `dispose` and running the room's says
+      **39/39 disposed, none missed** (36 before this slice).
+- [x] Seeded randomness only — `mulberry32` from `src/lib/prng.ts`, never `Math.random`.
+      One stream, `seed ^ 0x504c4e54`, for leaf length, lean, azimuth nudge and roll.
+
+Not an acceptance criterion but worth recording: the plant costs **508 tris at high,
+232 at low**, against the room's 150 k budget. Leaf *count* is deliberately not
+branched on detail — it is the silhouette — so `detail: "low"` drops segment counts
+and keeps the same plant.
 
 ### Blocked by
 Slice 7.

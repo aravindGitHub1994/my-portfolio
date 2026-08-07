@@ -13,7 +13,7 @@ import { publishMug } from "../scene/propHandles";
 import { markLoad } from "@/lib/loadProgress";
 import { createRoomMaterials, type RoomBuilderOptions } from "./materials";
 import { buildRoom } from "./room";
-import { buildDesk, DESK_TOP_Y } from "./desk";
+import { buildDesk, DESK_CENTER_Z, DESK_TOP_Y } from "./desk";
 import { buildTower, TOWER_SIZE } from "./tower";
 import { buildCrt } from "./crt";
 import { buildKeyboard } from "./keyboard";
@@ -39,6 +39,7 @@ import {
   buildGuitarElectric,
   GUITAR_ELECTRIC_POSITION,
 } from "./guitarElectric";
+import { buildPlant, PLANT_X, PLANT_Z } from "./plant";
 import { buildCat } from "./cat";
 import { WINDOW } from "./room";
 
@@ -76,7 +77,7 @@ export function RoomScene({
     // [builder, x, y, z, rotY] — laid out per the concept sheets.
     const placements: [Group, number, number, number, number][] = [
       [buildRoom(opts), 0, 0, 0, 0],
-      [buildDesk(opts), 0, 0, -0.62, 0],
+      [buildDesk(opts), 0, 0, DESK_CENTER_Z, 0],
       [buildTower(opts), -0.22, DESK_TOP_Y, -0.72, 0],
       [buildCrt(opts), -0.22, TOWER_TOP, -0.7, 0],
       [buildKeyboard(opts), 0.03, DESK_TOP_Y, -0.42, 0],
@@ -86,6 +87,13 @@ export function RoomScene({
       [buildMug(opts), -0.62, DESK_TOP_Y, -0.46, -0.5],
       [buildNotebook(opts), -0.42, DESK_TOP_Y, -0.33, 0.18],
       [buildFloppies(opts), -0.36, TOWER_TOP, -0.6, 0.3],
+      // Slice 8, item 9: the desk's back-right corner, by the window wall —
+      // out of the mug's sip arc, well right of the chapter 4 dock approach,
+      // and the one patch of desk nothing else is using. Its x/z are DERIVED
+      // in `plant.ts` off `DESK_SIZE`/`DESK_CENTER_Z` and the plant's own
+      // spread, not chosen here, so a wider plant backs off the edges by
+      // itself rather than hanging leaves over them.
+      [buildPlant(opts), PLANT_X, DESK_TOP_Y, PLANT_Z, 0],
       [buildCables(opts), 0, 0, 0, 0],
       [buildChair(opts), 0, 0, 0.1, 0],
       [buildPoster(opts), 0.35, 1.6, -1.044, 0],

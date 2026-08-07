@@ -6,6 +6,12 @@ import type { RoomBuilderOptions } from "./materials";
 
 export const DESK_TOP_Y = 0.72;
 export const DESK_SIZE = { width: 1.7, depth: 0.75 } as const;
+/** Where `RoomScene` stands the desk on z, and therefore where its front and
+ *  back edges are. Exported because `plant.ts` wedges a pot into the back
+ *  corner and has to know which z it is falling off — a corner prop derived
+ *  from a retyped copy of this number is a corner prop that stays put when
+ *  the desk moves. The desk's x centre is the room's axis, 0. */
+export const DESK_CENTER_Z = -0.62;
 
 export function buildDesk({ materials }: RoomBuilderOptions): Group {
   const group = new Group();
