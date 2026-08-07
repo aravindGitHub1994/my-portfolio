@@ -54,7 +54,8 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
   - **What the scene may sample (ADR-015, amending ADR-012 §3):** all geometry and
     all *surface* textures are built procedurally — seeded canvas bakes, no DCC
     imports, no GLB. **The only raster images the scene samples are the framed
-    photographs on the wall**, reusing thumbnails already shipped for the Gallery.
+    photographs on the wall**, reusing images already shipped for the Gallery — two
+    thumbnails and one viewer copy (ADR-015's slice-9 amendment says why).
     No new image file goes into `public/` for the scene; nothing under `assets-src/`
     is ever read at runtime. Those textures do not come from `createRoomMaterials`,
     so `materials.ts`'s `dispose()` array will not free them — give them their own

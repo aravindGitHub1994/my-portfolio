@@ -74,7 +74,8 @@ Other standing contracts:
 - **What the 3D scene may sample (ADR-015, amending ADR-012 §3):** the scene builds
   all its geometry and all its *surface* textures procedurally — seeded canvas bakes,
   no DCC imports. **The only raster images it samples are the framed photographs on
-  the wall**, which reuse thumbnails already shipped for the Gallery. No new image
+  the wall**, which reuse images already shipped for the Gallery (two thumbnails and
+  one viewer copy — ADR-015's slice-9 amendment says why). No new image
   file is added to `public/` for the scene, and nothing under `assets-src/` is ever
   read at runtime. Those textures are **not** made by `createRoomMaterials`, so
   `materials.ts`'s hand-maintained `dispose()` will not catch them — they need their

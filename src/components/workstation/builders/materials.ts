@@ -4,7 +4,7 @@
 // ssr:false tree, never at module top level.
 //
 // The one raster exception in the scene lives elsewhere by design: the framed
-// wall photographs load Gallery thumbnails in `frame.ts` (ADR-015, amending
+// wall photographs load Gallery images in `frame.ts` (ADR-015, amending
 // ADR-012 §3). They are NOT created here, so `dispose()` below does not free
 // them — `RoomScene` owns their disposal. Keep it that way: this module stays
 // the procedural half, and its dispose() array stays hand-maintained.

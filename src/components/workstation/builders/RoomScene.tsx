@@ -40,8 +40,10 @@ import {
   GUITAR_ELECTRIC_POSITION,
 } from "./guitarElectric";
 import { buildPlant, PLANT_X, PLANT_Z } from "./plant";
+import { buildFrame, disposeFrames } from "./frame";
 import { buildCat } from "./cat";
-import { WINDOW } from "./room";
+import { ROOM, WINDOW } from "./room";
+import { PICTURES, THUMB_H, THUMB_W, pictureSrc, thumbSrc } from "@/lib/pictures";
 
 /**
  * `?scene=room` harness (plan-0009 §2.1): the dressed set, no figure.
@@ -57,6 +59,96 @@ export const ROOM_CAMERA = {
 };
 
 const TOWER_TOP = DESK_TOP_Y + TOWER_SIZE.height + 0.008;
+
+/** How far a wall-hung thing stands off its wall plane — the poster's 6 mm,
+ *  quoted so the frames hang in the same plane as it rather than near it. */
+const WALL_PROUD = 0.006;
+
+/**
+ * The three framed photographs (slice 9, item 10; ADR-015).
+ *
+ * **The ids are the owner's**, the only content decision in this file;
+ * `src/lib/pictures.ts` remains the authority on what may hang, and the
+ * dimensions come from it rather than being typed here — the manifest owns
+ * those, and a hand-typed aspect ratio is a stretched photograph waiting to
+ * happen.
+ *
+ * `portrait-01` is the one frame that samples the **viewer** copy rather
+ * than the thumbnail. Every thumbnail is cover-cropped to a uniform 4:3
+ * (`scripts/build-pictures.mjs`), and that photograph is a 457 × 800
+ * portrait — its thumb is a headless torso, which is fine as a grid teaser
+ * and reads as a mistake at 30 cm on a wall. The viewer copy already ships,
+ * so ADR-015's actual constraint ("no new image file is added to `public/`
+ * for the scene") holds; it is the wording about thumbnails that this bends,
+ * and the ADR carries a note saying so.
+ *
+ * `long` is the photo opening's long edge in metres; the short edge follows
+ * from the picture's own aspect. The mat and moulding are added around it.
+ */
+const HANGINGS: {
+  id: string;
+  /** Sample the full viewer copy instead of the 192 × 144 thumbnail. */
+  viewer?: boolean;
+  long: number;
+  position: [number, number, number];
+  rotY: number;
+}[] = [
+  // Back wall, left of the poster and nearest the desk.
+  {
+    id: "portrait-01",
+    viewer: true,
+    long: 0.28,
+    position: [-0.9, 1.5, ROOM.backZ + WALL_PROUD],
+    rotY: 0,
+  },
+  // Back wall, but on the poster's RIGHT — not its left, where the plan put
+  // it. Chapter 3's wide is composed toward the +X window wall (ADR-014 §3),
+  // and its left edge cuts the back wall at about x -1.05: a second frame
+  // beside the first is off-frame in the one shot that is meant to show the
+  // room. Swept in 5 cm steps to find that edge, then swept the poster's
+  // right, where a frame reads in all three shots that see this wall. It
+  // also spaces the wall better — poster between two photographs rather than
+  // three objects crowded into one corner.
+  {
+    id: "cat-07-both",
+    long: 0.28,
+    position: [1.0, 1.5, ROOM.backZ + WALL_PROUD],
+    rotY: 0,
+  },
+  // The -X wall, above the guitar corner and forward of it, facing +X.
+  //
+  // **This one is not in chapter 3's wide, and cannot be.** The plan asked
+  // for it there; ADR-014 §3 recomposed chapter 3 onto the +X window wall,
+  // so it looks away from this one — the identical correction slice 7 needed
+  // for the guitar corner. Measured at five z positions and two heights: out
+  // of frame at every one. It reads in **chapter 5's pull-back**, where it
+  // lands 88 × 67 px at 1440×900.
+  {
+    id: "ride-03-ladakh",
+    long: 0.28,
+    position: [ROOM.leftX + WALL_PROUD, 1.45, 0.4],
+    rotY: Math.PI / 2,
+  },
+];
+
+/** Photo opening for a hanging, from the shipped pixel dimensions of
+ *  whichever copy it samples. Never from a typed aspect ratio. */
+function openingFor(hanging: (typeof HANGINGS)[number]): {
+  src: string;
+  w: number;
+  h: number;
+} {
+  const picture = PICTURES.find((p) => p.id === hanging.id);
+  const [pxW, pxH] = hanging.viewer
+    ? [picture?.width ?? THUMB_W, picture?.height ?? THUMB_H]
+    : [THUMB_W, THUMB_H];
+  const aspect = pxW / pxH;
+  return {
+    src: hanging.viewer ? pictureSrc(hanging.id) : thumbSrc(hanging.id),
+    w: aspect >= 1 ? hanging.long : hanging.long * aspect,
+    h: aspect >= 1 ? hanging.long / aspect : hanging.long,
+  };
+}
 
 export function RoomScene({
   seed = 1998,
@@ -96,7 +188,18 @@ export function RoomScene({
       [buildPlant(opts), PLANT_X, DESK_TOP_Y, PLANT_Z, 0],
       [buildCables(opts), 0, 0, 0, 0],
       [buildChair(opts), 0, 0, 0.1, 0],
-      [buildPoster(opts), 0.35, 1.6, -1.044, 0],
+      [buildPoster(opts), 0.35, 1.6, ROOM.backZ + WALL_PROUD, 0],
+      // Slice 9, item 10: the framed photographs. Their textures are the
+      // only rasters this scene samples (ADR-015) and they do NOT come from
+      // `createRoomMaterials`, so the teardown below frees them separately.
+      ...HANGINGS.map(
+        (hanging) =>
+          [
+            buildFrame(openingFor(hanging), opts),
+            ...hanging.position,
+            hanging.rotY,
+          ] as [Group, number, number, number, number],
+      ),
       // ADR-014 §5: the back-left corner, the one corner of the three built
       // walls nothing occupies. Its x/z are derived in `lamp.ts` from the
       // room and its baseboards, not chosen here.
@@ -189,6 +292,11 @@ export function RoomScene({
       root.traverse((obj) => {
         if (obj instanceof Mesh) obj.geometry.dispose();
       });
+      // The framed photographs first (ADR-015): their materials and textures
+      // are built in `frame.ts`, not by `createRoomMaterials`, so the call
+      // below cannot see them. This also cancels any load still in flight,
+      // which would otherwise hand a texture to a material nobody holds.
+      disposeFrames(root);
       materials.dispose();
     };
   }, [scene, detail]);

@@ -1,28 +1,25 @@
-# HANDOFF — `entry-room-and-record`, slices 0–8 committed (2026-08-07, session 30)
+# HANDOFF — `entry-room-and-record`, slices 0–9 committed (2026-08-07, session 30)
 
 ## Start here next session
 
 Working tree clean; lint + build green. Branch cut from `main` at `e51db04`.
-**Slices 0–8 of [plan-0012](docs/plans/implementation-plan-0012.md) are done and
+**Slices 0–9 of [plan-0012](docs/plans/implementation-plan-0012.md) are done and
 committed**, one commit per slice. Read the plan's slices; their acceptance criteria
 are ticked with the measurements that closed them.
 
-**Next: slices 9 and 10 — both blocked on the owner, and only on the owner.** Nothing
-AFK is left in this plan.
+**Next: slice 10, and it is the last one.** It is blocked on the owner for the essay
+prose — 800–1200 words that only they can write. Everything around the prose is
+buildable: the route, the structured-sections module, the in-CRT WordPad view, and
+the seven Win98 wiring touchpoints are all specified in the plan, and the `PROJECTS`
+entry auto-wires the stat and the BIOS POST line from 5 to 6.
 
-**Two owner decisions still open:** which three photographs hang on the wall (slice 9)
-and the essay prose (slice 10). The tagline and the power-button line were decided in
-session 29 and are recorded in the plan — don't re-offer them.
-
-Slice 9 is otherwise buildable today: ADR-015 already settles what the scene may
-sample and that the loaded textures need their **own** disposal path, since they do
-not come from `createRoomMaterials`. Starting it against the plan's proposed picture
-set and swapping the three ids when the owner answers is a reasonable order — the
-frames are the work, the photographs are three strings.
+**One owner decision still open:** the essay prose. The tagline and the power-button
+line were settled in session 29; the three photographs were settled in session 30.
+All three are recorded in the plan — don't re-offer any of them.
 
 ## The owner-eyes queue
 
-Nothing below is known-broken; it is known-unwitnessed. Accumulated across slices 1–8,
+Nothing below is known-broken; it is known-unwitnessed. Accumulated across slices 1–9,
 and none of it is checkable headlessly:
 
 - the static floor never showing before the scene, at Slow 3G with cache disabled (1)
@@ -30,13 +27,32 @@ and none of it is checkable headlessly:
 - the scroll cue's legibility over chapter 1's teal desktop (2)
 - the typography taste call across the whole entry and exit (2)
 - the résumé link downloading, and not skipping the intro, on a real touch device (3)
-- **chapter 5's pull-back** — both the shutdown lift (6) and the guitar corner (7)
+- **chapter 5's pull-back** — the shutdown lift (6), the guitar corner (7), and the
+  left wall's framed photograph (9)
 - whether the desk plant *reads* at chapter 3's wide (8). It is provably in frame,
   unoccluded and 41 × 55 px at 1440×900 — which says it is there, not that it looks
   like a plant at that size
+- the three framed photographs at their real sizes (9), and whether 192 × 144 is sharp
+  enough on the two thumbnails. The measured escape hatch if not is a `wall/` crop
+  group in `scripts/build-pictures.mjs` (ADR-015)
+- the room's texture count returning to baseline over ten `?scene=room` remounts (9).
+  The disposal path is proved mechanically, late arrivals included; the browser is
+  where it counts
 
 ## What session 30 found
 
+- **ADR-014 §3 keeps catching this plan out, in the same place.** Slice 7 found chapter
+  3's wide looks away from the −X wall. Slice 9's frames hit it twice more: the
+  left-wall frame is not in that shot either (five z positions × two heights, all
+  out), and **two frames cannot both go left of the poster** — that shot cuts the back
+  wall at about x −1.05. `cat-07-both` moved to the poster's right, x +1.0, where it
+  reads in all three shots that see the wall. **Before placing anything against the −X
+  or back-left wall, project it; do not trust a plan written before ADR-014.**
+- **Look at the image before you frame it.** `portrait-01`'s thumbnail is a headless
+  torso — every thumb is cover-cropped to 4:3 and that photograph is a 457 × 800
+  portrait. No measurement would have caught it; opening the JPEG did. That frame
+  hangs the viewer copy, and ADR-015 carries the amendment (its "thumbnails" wording
+  is now "images", corrected in `CLAUDE.md`/`AGENTS.md` too).
 - **The plant lands at 41 × 55 px in the shot it was specified for.** In frame,
   unoccluded, and near the centre — but small. If the owner wants it to read, the
   lever is `LEAF_LEN`/`LEAF_SCALE_*` in `plant.ts`, and the placement follows by

@@ -101,8 +101,19 @@ The replacement rule:
 
 > The 3D scene builds all its geometry and all its *surface* textures procedurally.
 > The only raster images it samples are the framed photographs on the wall, which
-> reuse thumbnails already shipped for the Gallery. No new image file is added to
+> reuse images already shipped for the Gallery. No new image file is added to
 > `public/` for the scene, and nothing under `assets-src/` is ever read at runtime.
+
+> **Amended at slice 9 (2026-08-07): "thumbnails" is now "images".** This ADR assumed
+> every frame could hang a `*-thumb.jpg`. Two of the three can. The third cannot:
+> `scripts/build-pictures.mjs` cover-crops every thumbnail to a uniform 4:3, and
+> `portrait-01` is a 457 × 800 portrait, so its thumbnail is a headless torso — fine
+> as a grid teaser, and unmistakably wrong at 30 cm on a wall. That frame samples the
+> **viewer** copy instead (36 KB against the thumb's 5 KB). The constraint that
+> actually mattered is untouched: the viewer copies already ship, so **no new image
+> file is added to `public/` for the scene**. The owner chose this over swapping the
+> photograph or building the `wall/` crop set below; that set remains the fallback if
+> more frames hit the same wall.
 
 Other consequences:
 

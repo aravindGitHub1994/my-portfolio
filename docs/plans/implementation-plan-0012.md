@@ -621,6 +621,24 @@ frames to its left at roughly x −0.9 and x −1.4. Hang the third on the left 
 (x = `ROOM.leftX`) above the guitar corner, facing +X. Sit each 6 mm proud of its wall
 plane, matching `poster.ts`.
 
+> **CORRECTED, session 30 — twice, and both times for the same reason as slice 7.**
+> ADR-014 §3 recomposed chapter 3 onto the +X window wall, and this section was
+> written as if it had not been.
+>
+> 1. **Both frames cannot go left of the poster.** Chapter 3's wide cuts the back wall
+>    at about **x −1.05**; a landscape frame swept in 5 cm steps from −1.45 to −1.05 is
+>    clipped at every position until the last. So `portrait-01` keeps x −0.9 and
+>    `cat-07-both` moved to **x +1.0**, the poster's *right*, where a frame reads in
+>    all three shots that see this wall (ch3 wide, ch5 pull-back, the ch2→3 crane). The
+>    wall also composes better for it: the poster between two photographs.
+> 2. **The left-wall frame is not in chapter 3's wide and cannot be** — the criterion
+>    below asked for it there. Five z positions × two heights, all out of frame. It
+>    reads in **chapter 5's pull-back**, exactly like the guitar corner it hangs over.
+>
+> Shipped: `portrait-01` at (−0.9, 1.5), `cat-07-both` at (1.0, 1.5), both on the back
+> wall; `ride-03-ladakh` at (`ROOM.leftX`, 1.45, 0.4) facing +X, 80 mm above the
+> classical's headstock.
+
 **Which photographs.** The owner's call — `src/lib/pictures.ts`'s header is explicit
 that the picture set is the owner's, not an agent's. Proposed starting set, all
 already shipping:
@@ -631,16 +649,53 @@ already shipping:
 | back wall, right | `cat-07-both` | both cats in one frame |
 | left wall | a second `cats` photo | spreads them across two walls, as asked |
 
+**Chosen by the owner, session 30:** `portrait-01`, `cat-07-both`, `ride-03-ladakh`.
+The third is a bike photograph rather than a second cat — over the guitars, the corner
+becomes the things done away from the desk.
+
+> **`portrait-01` hangs its viewer copy, not its thumbnail.** Every thumbnail is
+> cover-cropped to a uniform 4:3 and that photograph is a 457 × 800 portrait, so its
+> thumb is a headless torso — fine in the grid, wrong in a frame. Looked at before
+> shipping it, which is the only way this was ever going to be caught. The owner chose
+> the viewer copy over swapping the photograph or building the `wall/` crop set;
+> ADR-015 carries the amendment.
+
 ### Acceptance criteria
 
-- [ ] Three frames on two different walls, each 6 mm proud, facing into the room.
-- [ ] Textures load asynchronously. The scene renders complete with empty mats while they are in flight and never blocks on them.
-- [ ] A deliberately broken `src` leaves an empty frame and logs once. No throw, no `ExperienceBoundary` trip.
-- [ ] `colorSpace = SRGBColorSpace` on every loaded texture, or they render washed out beside the canvas bakes.
-- [ ] Textures disposed on room teardown. Mount/unmount `?scene=room` ten times; `experienceState.perf.textures` returns to baseline.
-- [ ] Legible at chapter 3's wide from `(-1.45, 1.95, 1.7)`. If 192 × 144 is too soft at that distance, the fallback is a `wall/` group in `scripts/build-pictures.mjs` (ADR-015).
-- [ ] **Not** added to `SHED_ORDER`. The ladder stays at nine rungs.
-- [ ] Owner picks the three photographs.
+Measured through `jiti` — geometry and cameras against the real modules, and the async
+path driven through a stubbed `<img>` so load, error and teardown are real code paths.
+
+- [x] Three frames on two different walls, each 6 mm proud, facing into the room.
+      Back faces land at exactly `ROOM.backZ + 0.006` and `ROOM.leftX + 0.006`; no
+      frame reaches into its wall, and none touches the poster, the lamp, the
+      classical, its stand or the hung electric.
+- [x] Textures load asynchronously. The scene renders complete with empty mats while
+      they are in flight and never blocks on them. One request per frame; every frame
+      builds with no `map` and the mat's own colour, never black.
+- [x] A deliberately broken `src` leaves an empty frame and logs once. No throw, no
+      `ExperienceBoundary` trip. Two consecutive failures on one source log **once**.
+- [x] `colorSpace = SRGBColorSpace` on every loaded texture, or they render washed out
+      beside the canvas bakes. Asserted on the texture the material actually holds.
+- [x] Textures disposed on room teardown. 3/3 materials and 1/1 loaded texture freed,
+      **and a load arriving after teardown is dropped rather than assigned** — an
+      in-flight request cannot be cancelled, so `frame.ts` flags it and disposes the
+      late texture instead. The browser-side mount/unmount × 10 against
+      `experienceState.perf.textures` is still the owner's confirmation.
+- [x] Legible at chapter 3's wide from `(-1.45, 1.95, 1.7)` — for the two frames that
+      shot can see: **144 × 164 px** and **82 × 93 px** at 1440×900, both unoccluded on
+      a raycast against the whole world. The left-wall frame is **118 × 93 px at
+      chapter 5's pull-back**; see the correction above for why it is not in chapter 3.
+      No `wall/` crop set needed for softness — the one crop problem was framing, not
+      resolution.
+- [x] **Not** added to `SHED_ORDER`. The ladder stays at nine rungs.
+- [x] Owner picks the three photographs. Done, session 30.
+- [ ] The owner looks at all three and says they read right. *(Owner's eyes.)*
+
+`RoomScene` now imports `src/lib/pictures.ts` for the ids and the shipped pixel
+dimensions — never a typed aspect ratio, which is a stretched photograph waiting to
+happen. That puts the captions in a **16 KB lazy chunk shared with the Gallery, not in
+the initial bundle**, checked in `out/`. The standing rule it must not break is
+`painter.ts`'s, and `painter.ts` is untouched.
 
 ### Blocked by
 Slice 0.
