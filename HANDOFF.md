@@ -16,8 +16,10 @@ are the owner's:**
    `aboutMe.ts` did before gate 9.2. Sections 4 and 5 admit to a binned design and to
    two mistakes; that is deliberate and is the riskiest thing on the branch to ship
    unread.
-2. **A gate pass on their own hardware**, against the owner-eyes queue below. Slices
-   1–10 have accumulated ten items nothing headless can settle.
+2. **A gate pass on their own hardware**, against
+   **[gate 12.1](docs/qa/12.1-entry-room-record-checklist.md)**. Slices 1–10 have
+   accumulated ten items nothing headless can settle, and that document is now where
+   they live.
 
 **Set `NEXT_PUBLIC_SITE_URL` before deploying.** It already governed `metadataBase`,
 the canonical URL and every OG URL; slice 10's project card now also shows it in a
@@ -26,33 +28,31 @@ URL pill, so an unset value is visible on the page rather than only in the head.
 **Nothing about the tagline, the power-button line or the three photographs is open** —
 settled in sessions 29 and 30, all recorded in the plan. Don't re-offer them.
 
-## The owner-eyes queue
+## The owner-eyes queue → gate 12.1
 
-Nothing below is known-broken; it is known-unwitnessed. Accumulated across slices 1–10,
-and none of it is checkable headlessly:
+**The queue this file used to carry as prose is now
+[`docs/qa/12.1-entry-room-record-checklist.md`](docs/qa/12.1-entry-room-record-checklist.md).**
+Nothing in it is known-broken; it is known-unwitnessed. Walk the document, not this
+section — it carries the steps, the numbers already proved offline (§0, so the gate does
+not re-run them), and the lever to reach for where one exists.
 
-- the static floor never showing before the scene, at Slow 3G with cache disabled (1)
-- no Courier New frame on a cold load (2)
-- the scroll cue's legibility over chapter 1's teal desktop (2)
-- the typography taste call across the whole entry and exit (2)
-- the résumé link downloading, and not skipping the intro, on a real touch device (3)
-- **chapter 5's pull-back** — the shutdown lift (6), the guitar corner (7), and the
-  left wall's framed photograph (9)
-- whether the desk plant *reads* at chapter 3's wide (8). It is provably in frame,
-  unoccluded and 41 × 55 px at 1440×900 — which says it is there, not that it looks
-  like a plant at that size
-- the three framed photographs at their real sizes (9), and whether 192 × 144 is sharp
-  enough on the two thumbnails. The measured escape hatch if not is a `wall/` crop
-  group in `scripts/build-pictures.mjs` (ADR-015)
-- the room's texture count returning to baseline over ten `?scene=room` remounts (9).
-  The disposal path is proved mechanically, late arrivals included; the browser is
-  where it counts
-- the essay's prose (10) — a draft, and the one item on this list that is *writing*,
-  not looking
-- whether `public/screens/portfolio.jpg` is the shot to ship (10), and whether the
-  hard-edged translucent triangle by the window in it is acceptable. That is the faked
-  window light-shaft billboard (ADR-012 §2), pre-existing and not slice 10's, but this
-  is the first time it has been looked at square-on in a still
+| § | needs eyes on |
+|---|---|
+| §1 | the cold load — no floor flash, no Courier New frame, at Slow 3G |
+| §2 | the typeface across entry and exit, and the scroll cue over the teal desktop |
+| §3 | the résumé link on a real touch device |
+| §4 | **chapter 5's pull-back** — the shutdown lift, the guitar corner, the left-wall frame |
+| §5 | whether the desk plant *reads* at chapter 3 — **tick withdrawn**, 55 % of it is behind the figure |
+| §6 | the three photographs at real size, and whether 192 × 144 is sharp enough |
+| §7 | texture count over ten `?scene=room` remounts |
+| §8 | the whole ride, then a walk of gate 11.1 for regressions |
+| §9 | **the essay** (the one item that is *writing*), and whether `portfolio.jpg` ships |
+
+Two things the gate doc adds that were not written down anywhere before: **plan-0012's
+checkboxes are unmaintained for slices 0, 1, 3 and 6** (27 unticked boxes, several with
+a full account of what shipped attached), and **slice 9's frame-occlusion measurement
+predates session 31's empty-room finding** — its "against the whole world" wording is
+ambiguous about whether the figure was in that scene, so §6 does not lean on it.
 
 ## What session 31 found
 
