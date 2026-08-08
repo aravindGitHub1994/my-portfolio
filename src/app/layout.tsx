@@ -84,9 +84,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
+    // `suppressHydrationWarning` is here for ONE attribute and one only:
+    // `data-loader`, which BOOT_LOADER_OPT_IN below puts on <html> before the
+    // parser reaches <body> — so by the time React hydrates, the client's
+    // <html> deliberately carries an attribute the server's HTML does not.
+    // That is the mechanism working, not a bug, but React cannot tell the
+    // difference and logs a hydration mismatch (and never patches attribute
+    // mismatches up, so the loader kept working while the console did not).
+    //
+    // The suppression is ONE LEVEL DEEP by design — it covers this element's
+    // own attributes and nothing inside <body>, so a real mismatch anywhere
+    // that matters is still loud. Moving the opt-in off <html> would mean
+    // giving up the pre-paint guarantee, which is the whole point of it.
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <head>
         {/* VT323 carries the entry screen, the loading screen and the
