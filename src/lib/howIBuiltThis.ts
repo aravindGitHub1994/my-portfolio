@@ -1,11 +1,5 @@
 // The "how I built this" essay (plan-0012 slice 10, item 14).
 //
-// **DRAFT COPY — agent-written, awaiting the owner.** Same status
-// `aboutMe.ts` carried before gate 9.2: the site is first person and the
-// voice is the owner's, so every sentence below is a proposal, not a fact
-// about how he talks. Rewrite freely; the structure is the part worth
-// keeping.
-//
 // Structured sections rather than one blob, for the reason the plan gives:
 // 800–1200 words in a `<pre>` inside a 640 × 480 window is unreadable.
 // `WordPad.tsx` is the precedent for rendering typed sections richly, and
