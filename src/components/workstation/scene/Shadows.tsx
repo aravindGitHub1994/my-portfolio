@@ -182,6 +182,9 @@ function ContactShadows() {
       last[i].copy(at);
       // A foot below the floor belongs to somebody who has left.
       if (contact.ground && at.y > 0) at.y = 0;
+      // A cat in the air says what is under it.
+      const surface: unknown = object?.userData.surfaceY;
+      if (typeof surface === "number") at.y = surface;
       at.y += LIFT;
       size.set(contact.width, 1, contact.depth);
       target.setMatrixAt(i, matrix.compose(at, turn, size));

@@ -35,8 +35,8 @@ const ORDER: EndingPhase[] = [
 ];
 
 /** Seconds per beat; `character/walk.ts` performs `stands` to `lampOff` to these
- *  lengths. Zero passes straight through: nobody performs the cats' yet
- *  (plan-0013 slice 13). `card` lasts until the visitor acts. */
+ *  lengths, and `builders/catLeave.ts` the two after it. Zero would pass
+ *  straight through. `card` lasts until the visitor acts. */
 const LENGTH: Record<EndingPhase, number> = {
   idle: Infinity,
   screenDies: 1.7,
@@ -45,8 +45,10 @@ const LENGTH: Record<EndingPhase, number> = {
   walks: 4.5,
   // He goes out through it in the dark.
   lampOff: 4.2,
-  catOne: 0,
-  catTwo: 0,
+  // Both cats are already on the move by now; this is only what is left of it.
+  // It ends with Ivy out of SIGHT; she covers the last of the hall in `empty`.
+  catOne: 0.4,
+  catTwo: 1,
   empty: 1.4,
   card: Infinity,
 };
@@ -107,6 +109,26 @@ export function endingProgress(phase: EndingPhase): number {
 export function endingSeconds(phase: EndingPhase): number {
   const length = LENGTH[phase];
   return Number.isFinite(length) ? endingProgress(phase) * length : 0;
+}
+
+/** Into `walks`: the first cat stirs as he is about to reach the lamp. They
+ *  have seen him going. Waiting until he was out made the scene drag (the
+ *  owner's note, 2026-12-23). */
+const CATS_STIR_AT_S = 2.9;
+
+/** Seconds since the first cat stirred, across the beats that spans. */
+export function catsLeavingSeconds(): number {
+  // On the card everybody is long gone, however it was reached.
+  if (endingState.phase === "card") return Infinity;
+  return Math.max(
+    endingSeconds("walks") -
+      CATS_STIR_AT_S +
+      endingSeconds("lampOff") +
+      endingSeconds("catOne") +
+      endingSeconds("catTwo") +
+      endingSeconds("empty"),
+    0,
+  );
 }
 
 export function tickEnding(delta: number): void {

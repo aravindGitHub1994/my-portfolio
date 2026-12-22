@@ -22,8 +22,11 @@ import { useFrame } from "@react-three/fiber";
 import type { Group, Object3D } from "three";
 import { effectsState } from "../scene/sheddable";
 import { stopProgress } from "@/lib/chapters";
+import { catsLeavingSeconds, endingActive, endingSeconds } from "@/lib/ending";
 import { experienceState } from "@/lib/experienceState";
+import { propHandles } from "../scene/propHandles";
 import { createCatIdle, type CatIdleUpdate, type CatRig } from "./catIdle";
+import { createCatLeave, type CatLeave } from "./catLeave";
 import {
   createCatPlay,
   type CatBody,
@@ -52,6 +55,9 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
   const update = useRef<CatIdleUpdate | null>(null);
   const play = useRef<CatPlay | null>(null);
   const watched = useRef(false);
+  const leaveRigs = useRef<(() => CatLeave[]) | null>(null);
+  const leaving = useRef<CatLeave[] | null>(null);
+  const gone = useRef(false);
   const oddFrame = useRef(false);
 
   useEffect(() => {
@@ -116,12 +122,49 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
         idle.flick,
         seed,
       );
+      // Built on the way out rather than here: the door is published by an
+      // effect of the room's, and most visits never need any of this.
+      leaveRigs.current = () => {
+        const door = propHandles.wayOut?.door;
+        if (!door) return [];
+        return CAT_INDICES.flatMap((i) => {
+          const who = i === 0 ? ("ivy" as const) : ("nimbus" as const);
+          const cat = find(`cat_${who}`);
+          const tail = find(`tail${i}`);
+          if (!cat || !tail) return [];
+          const legs = ["FR", "FL", "BR", "BL"].flatMap((leg) => {
+            const hip = find(`catHip${i}${leg}`);
+            const knee = find(`catKnee${i}${leg}`);
+            const paw = find(`catPaw${i}${leg}`);
+            return hip && knee && paw ? [{ hip, knee, paw }] : [];
+          });
+          if (legs.length < 4) return [];
+          const hidden: Object3D[] = [];
+          cat.traverse((o) => {
+            if (o.name.startsWith("catLimb") || o.name.startsWith(`catPaw${i}B`))
+              hidden.push(o);
+          });
+          const { neck, body, chest } = bodies[i];
+          return [
+            createCatLeave(
+              { root: cat, neck, body, chest, tail, legs, hidden },
+              who,
+              door,
+              () => idle.flick(i, 0),
+            ),
+          ];
+        });
+      };
     } else {
       console.error("[cats] a neck, body or front leg is missing — they only wag");
     }
 
     return () => {
       update.current = null;
+      if (gone.current) for (const cat of leaving.current ?? []) cat.reset();
+      gone.current = false;
+      leaving.current = null;
+      leaveRigs.current = null;
       play.current = null;
       // Put every rotation back exactly as authored. The driver only ever
       // writes rest + offset, so this is a real restore rather than a guess
@@ -135,6 +178,8 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
     const near = away < ARRIVED;
     if (near && !watched.current) play.current?.cue();
     if (!near && away < APPROACH) play.current?.wait();
+    // Once he is on his feet nobody starts a wash or a swipe: they are off soon.
+    if (endingActive() && endingSeconds("stands") > 0) play.current?.wait();
     watched.current = near;
 
     // Half-rate when the ladder has shed `idleDensity`, exactly as `Figure`
@@ -147,6 +192,15 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
     if (effectsState.idleDensity || oddFrame.current) {
       update.current?.(clock.elapsedTime);
       play.current?.update(clock.elapsedTime);
+      const seconds = endingActive() ? catsLeavingSeconds() : 0;
+      if (seconds > 0) {
+        leaving.current ??= leaveRigs.current?.() ?? [];
+        gone.current = true;
+        for (const cat of leaving.current) cat.apply(seconds);
+      } else if (gone.current) {
+        gone.current = false;
+        for (const cat of leaving.current ?? []) cat.reset();
+      }
     }
   });
 

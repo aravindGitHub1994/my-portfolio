@@ -79,3 +79,53 @@ export function solveLimb(
   const knee = new Quaternion().setFromUnitVectors(lowerRest.normalize(), lower);
   return { hip, knee };
 }
+
+/** A limb's rest shape, from its joints: what `aimLimb` turns away from. */
+export interface LimbRest {
+  upper: number;
+  lower: number;
+  upperDir: Vector3;
+  lowerDir: Vector3;
+}
+
+export function limbRest(root: Vector3, elbow: Vector3, end: Vector3): LimbRest {
+  const upperDir = new Vector3().subVectors(elbow, root);
+  const lowerDir = new Vector3().subVectors(end, elbow);
+  return {
+    upper: upperDir.length(),
+    lower: lowerDir.length(),
+    upperDir: upperDir.clone().normalize(),
+    lowerDir: lowerDir.clone().normalize(),
+  };
+}
+
+const along = new Vector3();
+const side = new Vector3();
+const first = new Vector3();
+const second = new Vector3();
+const undo = new Quaternion();
+
+/** The frame-loop version of `solveLimb`: writes the two joints and allocates
+ *  nothing. `reach` is from the limb's root to where its end should be. */
+export function aimLimb(
+  rest: LimbRest,
+  reach: Vector3,
+  bend: Vector3,
+  hip: Quaternion,
+  knee: Quaternion,
+): void {
+  const { upper, lower } = rest;
+  const length = Math.min(
+    Math.max(reach.length(), Math.abs(upper - lower) + 1e-4),
+    upper + lower - 1e-4,
+  );
+  along.copy(reach).normalize();
+  const x = (upper * upper - lower * lower + length * length) / (2 * length);
+  const y = Math.sqrt(Math.max(upper * upper - x * x, 0));
+  side.copy(bend).addScaledVector(along, -bend.dot(along)).normalize();
+  first.copy(along).multiplyScalar(x).addScaledVector(side, y);
+  second.copy(along).multiplyScalar(length).sub(first).normalize();
+  hip.setFromUnitVectors(rest.upperDir, first.normalize());
+  second.applyQuaternion(undo.copy(hip).invert());
+  knee.setFromUnitVectors(rest.lowerDir, second);
+}

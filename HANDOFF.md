@@ -1,9 +1,9 @@
-# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 12 built except the owner's gates (2026-12-22)
+# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 13 built, phones next (2026-12-22)
 
 ## Start here next session
 
-**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 8 and 10
-are committed locally (last `bf2b336`), not pushed. Slices 11 and 12 are built and uncommitted. Check `git status` first.
+**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 8 and 10 to 13
+are committed locally, not pushed. Check `git status` first.
 
 **Waiting on the owner:**
 
@@ -15,7 +15,8 @@ Slice 3's scroll feel **passed**: the owner tried it and said it feels good.
 fixed, then said to start on the ending. Their questions still stand in
 `docs/qa/13.1-figure-speaks-checklist.md`.
 
-**Waiting on the owner:** slice 12, the walk, on real hardware. Then slice 13 (the cats follow him).
+The owner **passed the walk**. **Next:** slice 14 (phones get their own shots), then slice 15, the
+release gate.
 
 **Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It carries the owner's phone number and
 is now gitignored. `graphify-out/` is untracked and the owner said to leave it alone.
@@ -39,7 +40,9 @@ is now gitignored. `graphify-out/` is untracked and the owner said to leave it a
 - **The door is on the BACK wall** at x -1.355 (`builders/door.ts`), not the left one: see the plan.
   It opens away from the room on `doorLeaf`, hinged on the lamp's side. His lane is between the desk's
   left end (x -0.85) and the amp (x -1.8).
-- **Beats nobody performs have length 0** in `ending.ts`. Slice 13 gives the cats theirs.
+- **The cats leave in `builders/catLeave.ts`**, pure in time like `walk.ts`, starting as he nears the
+  lamp (`CATS_STIR_AT_S`). She is still in the hall when the card
+  arrives, out of sight.
 - **`walk.ts` is pure in time**: give it the seconds of each beat and it writes the whole body. To
   change the walk, change the route's curves, `STEP_S` or the step counts, then re-measure foot slide,
   sole height and clearances over the whole run.
