@@ -113,6 +113,11 @@ frame loops read mutable module state, never React state.
 | 4 | THE DOCK | Push in until the screen fills frame | Texture→DOM cross-fade; **scroll suspends**; the visitor explores Windows |
 | 5 | SIGN-OFF | Pull back to the closing wide; full night | Contact links and a Shut down button |
 
+**Upright screens have their own film** (ADR-016 §3): the same stops at the same progress with
+separate camera positions, picked by `setViewportAspect` when the viewport is taller than wide. Only
+there does the ending hold a different frame from the opening, because a phone cannot show him large
+and the door and cats at once.
+
 A chapter is a stretch of scroll; a **stop** is a composed frame where the page may
 rest, with at most one bubble ([ADR-016](decisions/ADR-016-the-figure-speaks-and-the-room-empties.md)
 §2). The camera eases only at stops and passes steering keys without slowing.

@@ -54,10 +54,16 @@ const DOCK_SHOT: Shot = {
  * Re-solve the dock shot for a viewport aspect. Called from the journey
  * camera's resize effect, never from a frame loop — `sampleCameraPath` stays
  * a pure function of progress and this is the only write into the path in the
- * module's life.
+ * module's life. It also picks the film: an upright screen has its own shots.
  */
 export function setViewportAspect(aspect: number): void {
   DOCK_SHOT.position.z = SCREEN_WORLD.z + dockDistance(aspect);
+  film = aspect < 1 ? PORTRAIT : LANDSCAPE;
+  // The narrower the slot, the further back the wide has to stand to keep the
+  // door at one side and the cats at the other.
+  const roomier = Math.min(Math.max((aspect - 0.46) / 0.36, 0), 1);
+  PORTRAIT_WIDE.position.lerpVectors(WIDE_NARROW, WIDE_ROOMY, roomier);
+  PORTRAIT_WIDE.target.lerpVectors(WIDE_NARROW_AT, WIDE_ROOMY_AT, roomier);
 }
 
 /** The figure's head centre — the reveal's subject, and the point 6.2
@@ -67,8 +73,11 @@ export const HEAD_FOCUS = new Vector3(0, 1.22, -0.06);
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
-/** The composed frame at each stop. */
-const SHOTS: Record<StopId, Shot> = {
+type Shots = Record<StopId, Shot>;
+type Steer = Partial<Record<StopId, [Vector3, Vector3]>>;
+
+/** The composed frame at each stop, on a screen at least as wide as it is tall. */
+const SHOTS: Shots = {
   // High and wide from BEHIND AND TO THE RIGHT of the figure (ADR-014 §1):
   // the whole seated figure small in frame with the desk, the tower, the CRT
   // and the room around it, the machine still off.
@@ -126,7 +135,7 @@ const SHOTS: Record<StopId, Shot> = {
  * through somebody. They pull the curve; the camera never visits them. A stop
  * with no entry is approached in a straight line.
  */
-const STEER: Partial<Record<StopId, [Vector3, Vector3]>> = {
+const STEER: Steer = {
   // Behind the chair, then in on his left.
   monitor: [v(-0.1, 1.95, 1.9), v(-0.8, 1.25, 0.75)],
   // Out past the desk's edge, then round to his face.
@@ -139,6 +148,52 @@ const STEER: Partial<Record<StopId, [Vector3, Vector3]>> = {
   "sign-off": [v(0.35, 1.2, -0.42), v(1.35, 1.6, 0.4)],
 };
 
+// The closing wide, and the frame the ending is held from. On a phone that is
+// outside the room, past the edge of its right wall, which is one-sided and so
+// not there from behind: the only place that holds the door, the lamp, him and
+// both cats at once.
+const WIDE_NARROW = v(2.8, 2.45, 2.95);
+const WIDE_NARROW_AT = v(0.48, 1.25, -0.4);
+const WIDE_ROOMY = v(1.9, 2.2, 2.25);
+const WIDE_ROOMY_AT = v(0.1, 1.05, -0.4);
+const PORTRAIT_WIDE: Shot = {
+  position: WIDE_NARROW.clone(),
+  target: WIDE_NARROW_AT.clone(),
+};
+
+/**
+ * The same stops on an upright screen (ADR-016 §3). Same order, same progress,
+ * same lines: turning a tablet changes the framing and never the visitor's place.
+ *
+ * A phone sees a slot 39° wide and 75° tall, so each subject sits in the lower
+ * half and the air above it is where the bubble goes.
+ */
+const PORTRAIT_SHOTS: Shots = {
+  // Closer than the wide, which made him a speck behind the power ring.
+  opening: { position: v(1.6, 2.15, 1.8), target: v(0, 1.12, -0.45) },
+  monitor: {
+    position: v(-0.48, 1.1, 0.05),
+    target: v(SCREEN_WORLD.x, 1.19, SCREEN_WORLD.z),
+  },
+  "reveal-1": { position: v(-0.8, 1.38, -0.66), target: v(0.05, 1.42, -0.1) },
+  "reveal-2": { position: v(-0.66, 1.38, -0.6), target: v(0.05, 1.42, -0.08) },
+  "reveal-3": { position: v(-0.62, 1.3, -0.5), target: v(0.06, 1.39, -0.09) },
+  keyboard: { position: v(-0.5, 1.3, -0.45), target: v(0.04, 0.8, -0.42) },
+  mug: { position: v(-0.86, 0.98, -0.14), target: v(-0.56, 0.92, -0.5) },
+  cat: { position: v(0.85, 1.25, 0.75), target: v(1.62, 1.08, -0.18) },
+  shoulder: { position: v(0.7, 1.75, 0.4), target: v(-0.28, 1.25, -0.45) },
+  dock: DOCK_SHOT,
+  "sign-off": PORTRAIT_WIDE,
+};
+
+/** A phone docks further from the glass, beside his head and not in front of
+ *  it, so the way in and out is over his left shoulder. */
+const PORTRAIT_STEER: Steer = {
+  ...STEER,
+  dock: [v(0.35, 2.15, 0.55), v(-0.5, 1.75, 0.35)],
+  "sign-off": [v(-0.62, 1.7, 0.4), v(0.5, 2.5, 1.9)],
+};
+
 interface Leg {
   from: number;
   to: number;
@@ -147,21 +202,49 @@ interface Leg {
   steer: [Vector3, Vector3] | null;
 }
 
-const LEGS: Leg[] = STOPS.slice(1).map((stop, i) => ({
-  from: STOPS[i].p,
-  to: stop.p,
-  a: SHOTS[STOPS[i].id],
-  b: SHOTS[stop.id],
-  steer: STEER[stop.id] ?? null,
-}));
+interface Film {
+  shots: Shots;
+  legs: Leg[];
+  /** The frame the ending comes back to and holds. In landscape it is the
+   *  opening itself, so starting again needs no cut. */
+  held: Shot;
+  /** …and the way there from the glass. */
+  back: [Vector3, Vector3];
+}
 
-const smooth = (t: number) => t * t * (3 - 2 * t);
+const cut = (
+  shots: Shots,
+  steer: Steer,
+  held: Shot,
+  back: [Vector3, Vector3],
+): Film => ({
+  shots,
+  held,
+  back,
+  legs: STOPS.slice(1).map((stop, i) => ({
+    from: STOPS[i].p,
+    to: stop.p,
+    a: shots[STOPS[i].id],
+    b: shots[stop.id],
+    steer: steer[stop.id] ?? null,
+  })),
+});
 
 /** From the glass to the opening wide, round his right side. */
 const RETURN_STEER: [Vector3, Vector3] = [
   v(0.75, 1.24, -0.5),
   v(1.35, 1.75, 0.3),
 ];
+
+const LANDSCAPE = cut(SHOTS, STEER, SHOTS.opening, RETURN_STEER);
+const PORTRAIT = cut(PORTRAIT_SHOTS, PORTRAIT_STEER, PORTRAIT_WIDE, [
+  v(-0.62, 1.7, 0.4),
+  v(0.5, 2.5, 1.9),
+]);
+/** Which one is showing. Written by `setViewportAspect` alone. */
+let film: Film = LANDSCAPE;
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
 
 function bezier(
   a: Vector3,
@@ -182,9 +265,7 @@ function bezier(
 
 /**
  * The ending's one camera move (ADR-016 §5): from wherever the visitor shut
- * down to the opening wide, which it then holds. `t` is 0..1 and unmoving at
- * both ends. It finishes exactly on the opening shot, so restarting the film
- * from there needs no cut.
+ * down to the film's held wide. `t` is 0..1 and unmoving at both ends.
  */
 export function sampleReturnPath(
   fromDock: boolean,
@@ -192,14 +273,15 @@ export function sampleReturnPath(
   outPosition: Vector3,
   outTarget: Vector3,
 ): void {
-  const from = fromDock ? SHOTS.dock : SHOTS["sign-off"];
-  const to = SHOTS.opening;
+  const { shots, held, back } = film;
+  const from = fromDock ? shots.dock : shots["sign-off"];
+  const to = held;
   const k = smooth(Math.min(Math.max(t, 0), 1));
   if (fromDock) {
     bezier(
       from.position,
-      RETURN_STEER[0],
-      RETURN_STEER[1],
+      back[0],
+      back[1],
       to.position,
       k,
       outPosition,
@@ -221,8 +303,9 @@ export function sampleCameraPath(
 ): void {
   const p = Math.min(Math.max(progress, 0), 1);
   let i = 0;
-  while (i < LEGS.length - 1 && p > LEGS[i].to) i++;
-  const { from, to, a, b, steer } = LEGS[i];
+  const { legs } = film;
+  while (i < legs.length - 1 && p > legs[i].to) i++;
+  const { from, to, a, b, steer } = legs[i];
   const t = smooth((p - from) / (to - from));
   if (steer) {
     // Cubic Bézier: through both stops, bent by the two handles.

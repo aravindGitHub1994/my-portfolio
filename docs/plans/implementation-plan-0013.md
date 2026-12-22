@@ -3,7 +3,7 @@
 Implements [ADR-016](../decisions/ADR-016-the-figure-speaks-and-the-room-empties.md) and
 brings the site's content in line with the owner's new resume.
 
-**Status:** approved by the owner on 2026-12-22. In progress. Slices 0 to 8 and 10 to 13 are
+**Status:** approved by the owner on 2026-12-22. In progress. Slices 0 to 8 and 10 to 14 are
 built. The owner passed the walk ("rest is fine", with the card a second sooner). Ivy looks back just
 short of the door, not in it: the desk hides the doorway's foot from the held shot.
 The owner tried slice 3's scroll and passed it ("scrolling feels good"), then found that a hard

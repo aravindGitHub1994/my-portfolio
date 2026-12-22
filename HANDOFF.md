@@ -1,8 +1,8 @@
-# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 13 built, phones next (2026-12-22)
+# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 14 built, release gate next (2026-12-22)
 
 ## Start here next session
 
-**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 8 and 10 to 13
+**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 8 and 10 to 14
 are committed locally, not pushed. Check `git status` first.
 
 **Waiting on the owner:**
@@ -15,8 +15,8 @@ Slice 3's scroll feel **passed**: the owner tried it and said it feels good.
 fixed, then said to start on the ending. Their questions still stand in
 `docs/qa/13.1-figure-speaks-checklist.md`.
 
-The owner **passed the walk**. **Next:** slice 14 (phones get their own shots), then slice 15, the
-release gate.
+The owner **passed the walk**. **Next:** slice 15, the
+release gate: the owner on a computer AND a real phone, then the documents.
 
 **Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It carries the owner's phone number and
 is now gitignored. `graphify-out/` is untracked and the owner said to leave it alone.
@@ -40,6 +40,8 @@ is now gitignored. `graphify-out/` is untracked and the owner said to leave it a
 - **The door is on the BACK wall** at x -1.355 (`builders/door.ts`), not the left one: see the plan.
   It opens away from the room on `doorLeaf`, hinged on the lamp's side. His lane is between the desk's
   left end (x -0.85) and the amp (x -1.8).
+- **A camera change has two films to make it in**: `SHOTS` and `PORTRAIT_SHOTS`. Check clearance with
+  `setViewportAspect` below 1 as well.
 - **The cats leave in `builders/catLeave.ts`**, pure in time like `walk.ts`, starting as he nears the
   lamp (`CATS_STIR_AT_S`). She is still in the hall when the card
   arrives, out of sight.
