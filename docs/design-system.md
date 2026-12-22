@@ -157,6 +157,13 @@ the sky, the moonlight and the light shafts all read it, so scrolling back resto
 exactly. Before power-on the room's fills drop to 45 %: the jump to screen light is made bigger
 by lowering the room, never by raising the screen.
 
+**Shadows (ADR-016 §4), `scene/Shadows.tsx`.** Soft contact patches under him, the furniture
+and the cats on every tier, in one draw call, each following its object; and one real shadow
+from the window light on the high tier only. Fixed furniture casts through a single merged copy,
+because this scene is bound by draw calls. Neither is a rung on the shed ladder. Measured at the
+opening wide: 306 → 351 draw calls, 66 k → 88 k triangles, no new textures beyond the shadow
+map; the pass costs about 2 ms of a 40 ms frame in a dev build.
+
 ### Shell surfaces
 
 | Surface | Notes |

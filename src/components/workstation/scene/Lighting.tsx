@@ -99,7 +99,10 @@ const LIFT_RATE = 2.5;
 
 export function Lighting({
   screenPosition = [-0.22, 1.06, -0.5] as [number, number, number],
+  moonShadow = false,
 }: {
+  /** High tier only: the window light casts a real shadow (ADR-016 §4). */
+  moonShadow?: boolean;
   screenPosition?: [number, number, number];
 }) {
   const cast = useRef<PointLight>(null);
@@ -201,7 +204,18 @@ export function Lighting({
         color="#7a9bd8"
         position={[2.5, 2.2, 0.6]}
         intensity={0.85}
-      />
+        castShadow={moonShadow}
+        shadow-mapSize={[1024, 1024]}
+        shadow-radius={5}
+        shadow-bias={-0.0008}
+        shadow-normalBias={0.025}
+      >
+        {/* Fitted to the room as the light sees it. */}
+        <orthographicCamera
+          attach="shadow-camera"
+          args={[-2.4, 2.4, 2.2, -2.2, 0.3, 6.5]}
+        />
+      </directionalLight>
       {/* Faint bounce so the room's dark side never clips to black. */}
       <directionalLight
         ref={bounce}

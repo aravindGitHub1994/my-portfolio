@@ -303,7 +303,10 @@ export function RoomScene({
 
   return (
     <>
-      <Lighting screenPosition={[-0.22, TOWER_TOP + 0.19, -0.5]} />
+      <Lighting
+        screenPosition={[-0.22, TOWER_TOP + 0.19, -0.5]}
+        moonShadow={detail === "high"}
+      />
       <Atmosphere root={scene.root} />
       {/* 4.3: steam off the mug. Reads `propHandles.mug` lazily each frame,
           so it does not care that the publish happens in an effect below —

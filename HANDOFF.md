@@ -1,9 +1,9 @@
-# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 6 built (2026-12-22)
+# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 7 built (2026-12-22)
 
 ## Start here next session
 
-**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 5
-are committed locally (`95fdd1f`, `a1a7ad2`), not pushed. Slice 6 is built and uncommitted. Check `git status` first.
+**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 6
+are committed locally (last `014821f`), not pushed. Slice 7 is built and uncommitted. Check `git status` first.
 
 **Waiting on the owner:**
 
@@ -11,7 +11,7 @@ are committed locally (`95fdd1f`, `a1a7ad2`), not pushed. Slice 6 is built and u
 
 Slice 3's scroll feel **passed**: the owner tried it and said it feels good.
 
-**Next, in any order:** slices 7 (shadows), 8 (cats) and 11 (leg joints). Then
+**Next, in any order:** slices 8 (cats) and 11 (leg joints). Then
 slice 9, the owner's gate on the whole film.
 
 **Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It carries the owner's phone number and
@@ -29,6 +29,10 @@ is now gitignored. `graphify-out/` is untracked and the owner said to leave it a
 - **One scroll reaches one stop at most** (`gestureLimit` in `settle.ts`), because the owner found
   that a hard scroll skipped lines. A wheel is refused through `attachScrollGate`; touch is clamped.
   Tested headless with real touch events, not yet on a real phone.
+- **A new object that moves** needs a line in `CONTACTS` and `MOVING_CASTERS` in `scene/Shadows.tsx`.
+  The moonlight shadow redraws every other frame; revisit that if a walking foot looks late.
+- **Compare speed inside one page, switching the feature on and off.** Separate runs of the same
+  code here have differed by 2x.
 - **Where each bubble goes** is `PLACEMENTS` in `SpeechBubble.tsx`. Line 11 waits for the ending.
 - **Skipping only moves the page**; `DockSwap` does the docking. `src/lib/openingSkip.ts` ends the boot.
 - **The dev server can serve stale CSS** after a new `@theme` token. Judge colour on a build.

@@ -231,6 +231,8 @@ export function WorkstationCanvas({
           // aspect on mount and on every resize (ADR-014 §3).
           camera={{ fov: REF_FOV_DEG }}
           dpr={tier === "low" ? 1 : [1, 2]}
+          // The low tier never runs a shadow pass (ADR-016 §4).
+          shadows={tier === "high" ? "percentage" : false}
           onCreated={watchContext}
         >
           {/* §7.2's low-tier pass: the builders have taken a `detail`

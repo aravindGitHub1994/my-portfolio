@@ -2,6 +2,7 @@
 
 import { Figure } from "../character/Figure";
 import type { DetailLevel } from "../character/buildBody";
+import { Shadows } from "../scene/Shadows";
 import { RoomScene } from "./RoomScene";
 
 /**
@@ -29,6 +30,8 @@ export function FullScene({
     <>
       <RoomScene autoBoot={autoBoot} detail={detail} />
       <Figure detail={detail} />
+      {/* After both: it follows and marks what they built. */}
+      <Shadows moonlight={detail === "high"} />
     </>
   );
 }
