@@ -13,6 +13,8 @@
 //    thunk (which `attachShellCues` fires off the same phase change) can
 //    never drift apart, because there is no second timeline to keep in
 //    sync. In a harness that auto-boots, the LED lights correctly for free.
+//    The ring round the button (ADR-017 §2) turns from amber to green on the
+//    same signal.
 
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -24,6 +26,7 @@ import {
   tickPowerPress,
 } from "@/lib/powerPress";
 import { subscribeWin98, win98State } from "@/lib/win98State";
+import { POWER_RING_OFF, POWER_RING_ON } from "./materials";
 
 /** Button travel, metres (plan-0010 §2.3: "~2 mm"). The button protrudes
  *  ~7 mm from the case front, so it sinks without ever passing through. */
@@ -78,12 +81,17 @@ export function TowerPower({ root }: { root: Group }) {
   // only when the boot machine changes phase; the frame loop just walks
   // toward it.
   useEffect(() => {
+    const ring = root.getObjectByName("towerPowerRing") as Mesh | null;
     const sync = () => {
-      ledTarget.current = win98State.phase === "off" ? 0 : 1;
+      const off = win98State.phase === "off";
+      ledTarget.current = off ? 0 : 1;
+      if (ring?.material instanceof MeshStandardMaterial) {
+        ring.material.emissive.set(off ? POWER_RING_OFF : POWER_RING_ON);
+      }
     };
     sync();
     return subscribeWin98(sync);
-  }, []);
+  }, [root]);
 
   // Give the press machine an arm. Registered here rather than in `Figure`
   // because the sequence belongs to the switch, not to the person — and

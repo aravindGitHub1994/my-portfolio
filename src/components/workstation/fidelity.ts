@@ -71,7 +71,7 @@ const GRACE_FRAMES = 90;
  *
  *  It is a separate deadline rather than a faster ladder because the walk
  *  cannot be compressed to 30 s without gutting the two protections above
- *  it: MOUNT_GRACE_FRAMES is 12 s at 20 fps and the nine EMA re-crossings
+ *  it: MOUNT_GRACE_FRAMES is 12 s at 20 fps and the EMA re-crossings
  *  are another 15.75 s, so the walk costs 27.75 s with GRACE_FRAMES at ZERO.
  *  (Ten and 17.5 s before ADR-014 §5 deleted the `dust` rung. The deadline
  *  is in MILLISECONDS and does not depend on the ladder's length, so the
@@ -90,7 +90,7 @@ const GRACE_FRAMES = 90;
  *  in milliseconds does not care how many frames the device drew.
  *
  *  Note what the visitor gets on slow hardware: at 10 and 27 fps **one**
- *  garnish rung walks before the deadline and the other eight land at once
+ *  garnish rung walks before the deadline and the rest land at once
  *  (three walk at 20 fps). That is the intended trade — the owner asked to
  *  stop making people wait, and on the slowest hardware that means less
  *  gradual shedding, not more.

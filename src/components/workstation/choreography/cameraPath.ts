@@ -66,11 +66,6 @@ export function setViewportAspect(aspect: number): void {
   PORTRAIT_WIDE.target.lerpVectors(WIDE_NARROW_AT, WIDE_ROOMY_AT, roomier);
 }
 
-/** The figure's head centre — the reveal's subject, and the point 6.2
- *  measures camera distance to for the earbud leak. Shared so the shot and
- *  the sound can never disagree about where the head is. */
-export const HEAD_FOCUS = new Vector3(0, 1.22, -0.06);
-
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
 type Shots = Record<StopId, Shot>;

@@ -8,6 +8,9 @@
     "start": "next start -p 3004",
     "lint": "eslint",
     "pictures": "node scripts/build-pictures.mjs",
+    "cursors": "node scripts/build-cursors.mjs",
+    "sounds": "node scripts/build-sounds.mjs",
+    "cover": "node scripts/build-cover.mjs",
     "resume": "node scripts/build-resume.mjs"
   },
   "dependencies": {

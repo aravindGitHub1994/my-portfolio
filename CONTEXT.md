@@ -13,3 +13,6 @@ The words this project uses with one fixed meaning. The decisions behind them ar
 | **Ending** | What plays after Shut Down: he and the cats leave, then the contact card. Runs on time, not scroll. | Sign-off, which is the last chapter and is scrolled to. |
 | **Dock** | The point where the camera fills the frame with the screen and the painted desktop becomes live page elements. Scroll is suspended while docked. | The Win98 taskbar. |
 | **Static floor** | The plain, complete, 2D page under the experience, for search engines, reduced motion and machines that decline the 3D. | The room's floor. |
+| **Power button** | The round, lit button the visitor clicks to start. A page element drawn over the small 3D switch on the tower, which his finger presses. | The taskbar's Start button. |
+| **Record card** | The small album cover (BROKEN PIPELINE, *Nine Lives*) beside his head while the track is audible. A page element. | A bubble, which carries his words. |
+| **Track** | The metal music from his headphones, heard only near his head. | The startup and shutdown tunes, which the machine plays. |

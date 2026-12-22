@@ -24,15 +24,12 @@ const SECTIONS = [
  *
  * <dialog> gives the a11y contract for free: focus trap, Esc→close, and
  * focus restored to the trigger on close. On top of that we stop Lenis (and
- * native scroll under reduced-motion, where Lenis doesn't exist) while open,
- * and park the custom cursor — its fixed layer can't render above the top
- * layer, so the native cursor comes back for the dialog's lifetime.
+ * native scroll under reduced-motion, where Lenis doesn't exist) while open.
  * Entry motion is a CSS @starting-style fade/rise, which the global
  * prefers-reduced-motion rule zeroes out.
  */
 export function ReadTheBuild({ project }: { project: Project }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const hadCustomCursor = useRef(false);
   const lenisRef = useLenisRef();
   const titleId = `${project.slug}-build-title`;
 
@@ -42,20 +39,12 @@ export function ReadTheBuild({ project }: { project: Project }) {
     d.showModal();
     lenisRef?.current?.stop();
     document.documentElement.style.overflow = "hidden";
-    hadCustomCursor.current =
-      document.documentElement.classList.contains("has-custom-cursor");
-    if (hadCustomCursor.current) {
-      document.documentElement.classList.remove("has-custom-cursor");
-    }
   }, [lenisRef]);
 
   // Fires for every close path (Esc/cancel, close button, backdrop).
   const handleClose = useCallback(() => {
     lenisRef?.current?.start();
     document.documentElement.style.overflow = "";
-    if (hadCustomCursor.current) {
-      document.documentElement.classList.add("has-custom-cursor");
-    }
   }, [lenisRef]);
 
   // The content div covers the dialog entirely (p-0), so a click whose

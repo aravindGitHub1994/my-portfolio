@@ -1,28 +1,104 @@
-# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): merged to `main` 2026-12-23 (2026-12-22)
+# HANDOFF — `sound-and-switch` (ADR-017 + plan-0014): slices 0 to 7 built (2026-12-23)
 
 ## Start here next session
 
-**State:** all of plan-0013 is merged to `main` and pushed, on the owner's word (2026-12-23). Check
-`git log` before trusting this.
+**State:** the owner approved ADR-017 and plan-0014 on 2026-12-23. Branch `sound-and-switch` is cut
+from `main` at `cef51c2`. Slices 0 to 7 are built, committed and pushed. Check `git status` first.
 
-**Waiting on the owner:**
+**Next step:** the owner tries it on a laptop and a real phone (iPhone too, for the track), then gives
+the word to commit and merge. The full run passes twice round, and muting the music, record and notes
+made no measurable difference to speed (medians 37.1 and 37.6 ms a frame, headless, five each way).
 
-- Reading `public/resume.pdf` (slice 1) and the two project write-ups (slice 2).
+**Local files, gitignored, on this machine only:**
 
-Slice 3's scroll feel **passed**: the owner tried it and said it feels good.
+- `assets-src/audio/`: the owner's 14 original sound files.
+- `assets-src/reference/headphones.png`: the headphone reference. It shows a real person; use it
+  for the headphones only and never ship it.
+- `assets-src/personal/cat-0*.jpg`: the cats, for the album cover. `cat-07-both` shows both.
 
-**Gate A (slice 9) was never formally answered.** The owner gave notes on the cats, which were
-fixed, then said to start on the ending. Their questions still stand in
-`docs/qa/13.1-figure-speaks-checklist.md`.
+`graphify-out/` is untracked and the owner said to leave it alone. Never commit
+`docs/Aravind Krishna Kumar Resume.pdf`: it carries their phone number and is gitignored.
 
-The owner **passed the walk**. **Still open after the merge:** the owner's look on a real phone, two stale passages in the essay
-("Dusk, not night" and "Scrolling doesn't scroll": they said later, and the words are theirs), and
-whether `NEXT_PUBLIC_SITE_URL` is set in Vercel.
+## Settled with the owner — do not re-ask
 
-**Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It carries the owner's phone number and
-is now gitignored. `graphify-out/` is untracked and the owner said to leave it alone.
+- **3D on every visit.** The slow-device offer stays but lasts one visit. "View in 3D" on the plain
+  page. Reduced motion still starts on the plain page.
+- **Power button:** about 80 px, round, beige rim, domed centre, outer edge melting into the scene.
+  Amber pulse while off, green once pressed. The camera does not move closer.
+- **Pointers:** arrow, hand and hourglass, original pixel art, everywhere.
+- **Sounds:** recorded keys, click, power switch, drive, steps, door and cat. The tunes, beep,
+  error, window sounds, voice blips, hum and fan stay synthesized.
+- **Headphones** replace the earbuds, worn all the time, detailed like the reference, no brand mark.
+- **Track:** random start, fades in and out with the camera, muffled far away and clear by his head.
+- **Record card:** BROKEN PIPELINE, *Nine Lives*. A cartoon of Ivy (a dilute calico Persian, the
+  bigger one) and Nimbus (an orange Persian) fighting. No blood. It pops up with the music and
+  collapses with it, with pixel notes from the headphones.
+- **From plan-0013, still binding:** the bubble script is final, no mouth on the figure, and the
+  resume facts are in that plan.
 
-**Learned while building:**
+## About the sound files
+
+Lengths and gaps were measured with ffmpeg. **Nobody but the owner has listened to them**, and an
+agent cannot.
+
+| File | Use | Licence |
+|---|---|---|
+| `766639` | Main key press; the only regular key | CC0 |
+| `380144`, `841435`, `867745` | Space bars, for variety | CC0 |
+| `166691` | Space bar; optional | Attribution 4.0 |
+| `45645`, `45646` | Mouse clicks, several per file | Attribution 3.0 |
+| `432147` | Power switch (first 0.17 s, the owner confirmed), then the drive from 0.73 s | CC0 |
+| `459970` | Footsteps, 27 s of them | CC0 |
+| `418215` | Door | CC0 |
+| `863213` | Chair pushed back (from 2.15 s; added by the owner in slice 4) | Attribution 4.0 |
+| `177615` | Cat, 9 s | CC0 |
+| `866038` | **Does not ship** | NonCommercial |
+| `metalTrack-289729` | The track, 4 min; ship about 2 | Pixabay Content License |
+
+- The door's Freesound page calls it a lift door with a spoken voice. The owner says it is a normal
+  door, mislabelled. Use it, and have them listen for a voice in the trimmed clip.
+- The track is https://pixabay.com/music/metal-metallica-289729/ by Metalica_Senthil, labelled AI
+  generated. Never show its title on the card; credit it in the sound credits.
+
+## Found in the code
+
+- **The static floor no longer remembers.** "View in 3D" (`ViewIn3D.tsx`) reloads, adding `?view=3d`
+  only under reduced motion. Without Lenis there, the boot pan is skipped and the film jumps
+  between stops, as `?tier=high` always did under reduced motion.
+- **Clips** come from `scripts/build-sounds.mjs` (`npm run sounds`); levels are in `audio.ts`. The
+  cat recording has ticks that look like meows in a level meter: the real ones are at 0.2, 2.7, 4.7,
+  6.7 and 8.2 s. The door clip stops at 1.75 s, before a murmur that may be the voice.
+- **The pause after the press is the browser opening its sound system** (about 450 of 480 ms,
+  headless). It cannot move earlier: ADR-017 allows no audio context before the press.
+- **A stale stylesheet on the dev server** survives a restart. Any small edit to `globals.css`
+  clears it.
+- **The record card** is `RecordCard.tsx`: thrown from the ear cup (`headAnchor.earX`), tilted in 3D,
+  pulsing with `trackBeat`. It opens only once his head holds still, or the arriving bubble would cut
+  it off and it would start twice. The cover is the owner's own, original in gitignored
+  `assets-src/cover/nine-lives.png`; the cartoon drawn first is beside it, unused. At 360x640 there is
+  room for the card at the first reveal stop only, and it hides at the other two.
+- **The track** is `setTrackLevel` in `audio.ts`, fed every frame by `AudioTextures`. It rests while
+  silent and its position is worked out from the clock. The record card follows `trackAudible`. Not yet tried on an iPhone. **`?tier=high` switches the watchdog off, so a test with it
+  cannot see what the shed ladder does**: that is how the music being shed on the owner's computer was
+  missed. Test at least once without it. Sound is no longer on the ladder (ADR-017 §5a).
+- **The headphones** are `buildHeadphones.ts`; `combForHeadphones` moves or flattens the curls round
+  them. Measured clearance to his arms, mug and shoulders is 99 mm or more in every movement.
+- **The pointers** are generated: edit the grids in `scripts/build-cursors.mjs`, `npm run cursors`.
+- **Global `::focus-visible` in `globals.css` is unlayered**, so it beats Tailwind's focus utilities.
+- **Key sounds follow `typingState.taps`** in `AudioTextures.tsx`, with a 90 ms minimum gap.
+- **Footfalls** come from `STEP_S` (0.58) in `walk.ts`; the door from `DOOR_OPEN` there.
+- **The reveal camera sits about 0.7 m from his head**, on his left. The bubble picks its own side,
+  so the record card must read where the bubble went.
+- **The content security policy** in `vercel.json` allows audio from the site itself, not `blob:`.
+
+## Working with the owner
+
+- **They often answer by voice.** Ask one question at a time, in plain text, with a recommendation.
+- They are not a programmer. Explain choices in everyday words.
+- They look at the power button, headphones and album cover, and listen to the effects and track,
+  as plan-0014 marks.
+
+## Learned building the film
 
 - **The page settles itself** (`choreography/settle.ts`), not through `lenis/snap`: that picks the
   nearest stop, and never hears a dragged scrollbar or a phone's momentum.
@@ -36,7 +112,7 @@ is now gitignored. `graphify-out/` is untracked and the owner said to leave it a
   Tested headless with real touch events, not yet on a real phone.
 - **A new object that moves** needs a line in `CONTACTS` and `MOVING_CASTERS` in `scene/Shadows.tsx`.
   The moonlight shadow redraws every other frame; revisit that if a walking foot looks late.
-- **For slice 13:** a cat's body is a capsule lying ACROSS it, which is right for a loaf and wrong
+- **A cat's body is a capsule lying ACROSS it**, which is right for a loaf and wrong
   for walking. Morph `catBody{n}` by scale. Back legs exist, solved and hidden, and are not driven.
 - **The door is on the BACK wall** at x -1.355 (`builders/door.ts`), not the left one: see the plan.
   It opens away from the room on `doorLeaf`, hinged on the lamp's side. His lane is between the desk's
@@ -62,68 +138,6 @@ is now gitignored. `graphify-out/` is untracked and the owner said to leave it a
   --ignore-gpu-blocklist`, driven by `playwright-core` from outside the repo, gave 25 to 37 fps.
 - The website PDF comes from `docs/resume.md` through `npm run resume`.
 
-## What is being built
-
-The 3D figure introduces himself in comic speech bubbles across a six-shot film; the camera and
-scene are improved; shutting the computer down plays an ending in which he and the cats leave;
-and the content is brought in line with a new resume.
-
-**Sources, in order of authority:** the settled answers below, then plan-0013, then ADR-016, then
-the owner's creative brief at https://claude.ai/artifact/PndmF8JjTrXRnxkW2S7pnh (a Claude Doc:
-read it with the Claude Docs connector, not a web fetch).
-
-## Settled with the owner — do not re-ask
-
-- **Bubbles** run through all shots, one per scroll stop. No mouth is added; the tail points at
-  the beard. Hand-lettered comic font, openly licensed, not Comic Sans.
-- **The script** is final and is in plan-0013. Lines 6 and 7 replace the brief's versions.
-- **One release**, including the full walk-out ending. Shipping the ending later was offered and
-  declined. A door goes on a wall the wide shot can see.
-- **Sky** goes from dusk to night with the scroll, and back.
-- **Phones** and upright tablets get their own camera positions, with the same story and lines.
-- **Current job:** Stagwell Media, "Data Manager, Analytics", May 2024 to present. Bubble 4 says
-  "Data Manager".
-- **Stats:** 200+ consultants, 200+ websites "across my career", 600+ client accounts, 44
-  Merchant Center accounts.
-- **Merchant Center project:** rewritten around the daily report on the resume. Describe only the
-  current report, on the site and in repo docs.
-- **Personas project:** "Synthetic Campaign A/B Testing", personal, still in progress. Works end
-  to end, no evals run. The tax-display experiment may be told as a sanity check, without
-  invented numbers.
-- **Resume PDF:** we generate a website version with no phone number.
-
-**Added by the agent, told to the owner, not objected to:** shadows, contact links staying on the
-closing wide, and a skippable ending.
-
-## Working with the owner
-
-- **They often answer by voice.** They closed a multiple-choice dialog because it blocked that.
-  Ask one question at a time, in plain text, with a recommendation.
-- They are not a programmer. Explain choices in everyday words.
-- They have said before that they would rather check visuals once a branch is complete. Plan-0013
-  stops for them at slices 3, 9, 12 and 15. **Confirm those early stops suit them** when asking
-  for approval; slice 3 (scroll feel) and slice 12 (the walk) are the two worth keeping.
-
-## What this session found in the code
-
-- *(fixed in slice 3)* **The camera stutters because every key has a full stop**, including keys that only steer round
-  the figure (`cameraPath.ts`, `sampleCameraPath`). The fix is to the motion, not the route.
-- *(replaced in slice 3)* **Snapping is `proximity` at 20 %**, so the page can rest between shots. Lenis's snap also has
-  `mandatory` and `lock` types.
-- **Six chapters survive and the dock is still index 4**, so `DOCK_REST_INDEX` keeps its meaning.
-  Stops become a separate list.
-- **He cannot stand and the cats cannot walk.** His legs are fixed capsules; the cats are loaves
-  with two paws. Both need joints, with the resting pose unchanged.
-- **Nothing in the scene casts a shadow**, and the room has **no door and no front wall**.
-- **"Any key skips" only ends the boot.** It does work during the opening; after the boot no key
-  skips, which is what the brief noticed.
-- **Plan-0012 slice 6 gets reversed.** The shutdown lift in `Lighting.tsx` exists so he can be
-  seen still typing after a shutdown. In the new ending he leaves.
-- **The phone number is also in** `public/resume.pdf`, `docs/resume.pdf` and `docs/resume.md`.
-  Slice 1 replaced all three. Clearing git history is out of scope.
-- **`stats.ts` disagrees with its own comments.** `bootScript.ts` reads that list by position, so
-  keep the order.
-
 ## Traps that still apply
 
 - **The opening shot is forced, not chosen.** Behind-right and high is what keeps the figure from
@@ -144,26 +158,21 @@ closing wide, and a skippable ending.
 
 Read `docs/qa/headless-qa-notes.md` before writing any probe. Harnesses are never committed.
 
-## Where `main` stands
+## Still open from earlier work, none of it blocking
 
-`main` carries ADR-012 to ADR-015. **Gate 12.1 passed on 2026-08-10**, closing plan-0012.
-
-Still open, none of it blocking:
-
-- **Set `NEXT_PUBLIC_SITE_URL` before deploying.** Unset, a project card visibly shows
-  `example.com`.
-- **The essay** (`src/lib/howIBuiltThis.ts`) was accepted as it stands but is agent-written. A
-  rewrite in the owner's own voice is theirs to do. Plan-0013 changes some facts it describes.
-- **Tablets have never been checked by eye** (gate 11.1 §1 was not run), and iOS Safari's moving
-  toolbar is unhandled. Plan-0013 slice 14 is the natural time to look.
+- The owner has not said they have read `public/resume.pdf` or the two project write-ups.
+- Gate A's questions in `docs/qa/13.1-figure-speaks-checklist.md` were never formally answered.
+- The film has not been checked on a real phone or tablet. Plan-0014 slice 8 is a natural time.
+- Two stale essay passages ("Dusk, not night" and "Scrolling doesn't scroll"). The words are theirs.
+- Whether `NEXT_PUBLIC_SITE_URL` is set in Vercel. Unset, a project card shows `example.com`.
 
 ## Standing rules, in precedence order
 
 1. Root `CLAUDE.md` / `AGENTS.md`.
 2. **A gate record outranks an ADR on what actually ships.** `docs/qa/6.2-picture-review.md` is
    the authority on the picture set.
-3. ADR-016 once accepted, then ADR-015, 014, 013, 012.
-4. Plan-0013. The unattended gate is always lint and build green; there is no test script.
+3. ADR-017, then ADR-016, 015, 014, 013, 012.
+4. Plan-0014. The unattended gate is always lint and build green; there is no test script.
 
 Commit only when asked. The committer identity resolves to the owner's work email; that is
 deliberate, so do not raise it.

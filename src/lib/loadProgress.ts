@@ -68,8 +68,8 @@ export function markLoad(mark: LoadMark): void {
  * router declining to mount (static/none/failed), a `?scene=` harness, and
  * the hard timeout.
  *
- * The synchronous pre-paint checks — `?tier=static`, reduced motion, a
- * remembered floor choice — do NOT come through here. They run in the inline
+ * The synchronous pre-paint checks — `?tier=static`, reduced motion, no
+ * WebGL — do NOT come through here. They run in the inline
  * script in layout.tsx, before this module has even been fetched, because a
  * loader that appears and then vanishes is worse than the flash it replaces.
  */

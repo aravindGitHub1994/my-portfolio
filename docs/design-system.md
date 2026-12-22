@@ -185,7 +185,7 @@ point: two knobs aimed at the same target oscillate against each other.
 
 | Mechanism | Where | Target | Reversible? |
 |---|---|---|---|
-| **Tier** (`high`/`low`/`static`/`none`) | `src/lib/gpuTier.ts` | Device capability at load | Per load; a confirmed downgrade persists |
+| **Tier** (`high`/`low`/`static`/`none`) | `src/lib/gpuTier.ts` | Device capability at load | Per load; an accepted downgrade lasts that visit only (ADR-017 §1) |
 | **DRS** (dynamic resolution) | `workstation/` render loop | Chases the **60 fps aspiration** | Yes — it is the reversible knob by design |
 | **Shed ladder** | `workstation/fidelity.ts` | Defends the **30 fps floor** | No — one-way ratchet within a session |
 
@@ -196,8 +196,12 @@ default** for any capable WebGL context; a runtime **FPS watchdog** **asks
 first** before any downgrade (ADR-010 §2 survives as a process rule): "Switch to
 basic" hot-swaps to `low` in place, "Keep full quality" stays `high`. Floors:
 `prefers-reduced-motion → static`, no-WebGL → `none`, software renderers →
-`low`. `?tier=high|low|static` overrides everything, **including a stored
-choice**, so nobody is locked out of the full experience.
+`low`. `?tier=high|low|static` overrides everything and switches the watchdog off.
+
+**Every visit starts in 3D** (ADR-017 §1). Nothing is stored when a visitor accepts
+the static floor, so a reload returns to the scene. The floor carries a "View in 3D"
+button wherever WebGL works; under reduced motion it adds `?view=3d`, which skips
+only the reduced-motion check and leaves the watchdog on.
 
 The tier also threads into every builder's `detail` parameter — low-detail bakes
 are what the tier actually buys.
@@ -206,24 +210,22 @@ are what the tier actually buys.
 
 `fidelity.ts` samples frame time into an EMA and walks `LADDER` one rung at a
 time whenever the average sits above the 30 fps floor. **Only the last rung
-speaks**: the seven garnish rungs shed silently, and only the static-floor offer
+speaks**: the five garnish rungs shed silently, and only the static-floor offer
 asks the visitor anything. Declining ends it for the session.
 
-**The ladder is nine rungs.** ADR-013 §7 made it ten by adding `steam`;
-ADR-014 §5 brought it back to nine by deleting `dust` — the mote cloud the
-owner asked to replace with a corner lamp, so the flag lost its subject.
+**The ladder is seven rungs.** ADR-013 §7 made it ten by adding `steam`; ADR-014 §5
+deleted `dust` with the motes; ADR-017 §5a took off the two sound rungs. Sound is
+mixed off the frame loop, so silencing it bought no frames, and the music went first.
 
 | # | Rung | What goes | Reasoning |
 |---|---|---|---|
-| 1 | `audioMusic` | Tier-3 earbud music leak | Audio garnish sheds *before* the visuals it pairs with — silence costs the visitor less than a dimmer room |
-| 2 | `shafts` | Window light shafts | Pure atmosphere |
-| 3 | `audioTexture` | Clacks, drive chatter, fan bed | Tier-1 cues are never sheddable, by construction |
-| 4 | `castFlicker` | Screen-light flicker (smoothed instead) | The room stays lit, just steadier |
-| 5 | `bloomRich` | Full-richness bloom → cheap bloom | Remounts postprocessing |
-| 6 | `steam` | Mug steam wisps | Pure atmosphere, but shed late — it is the only thing in the room that says the coffee is hot (ADR-013 §7) |
-| 7 | `idleDensity` | Idle animation at half rate — figure **and** cat tails together | Last visual rung — a stiller figure is the first thing that reads as "the scene broke" |
-| 8 | `drsFloor` | DRS floor drops | Resolution, not content |
-| 9 | `staticFloor` | **Offers** the static floor | The only rung that speaks |
+| 1 | `shafts` | Window light shafts | Pure atmosphere |
+| 2 | `castFlicker` | Screen-light flicker (smoothed instead) | The room stays lit, just steadier |
+| 3 | `bloomRich` | Full-richness bloom → cheap bloom | Remounts postprocessing |
+| 4 | `steam` | Mug steam wisps | Pure atmosphere, but shed late — it is the only thing in the room that says the coffee is hot (ADR-013 §7) |
+| 5 | `idleDensity` | Idle animation at half rate — figure **and** cat tails together | Last visual rung — a stiller figure is the first thing that reads as "the scene broke" |
+| 6 | `drsFloor` | DRS floor drops | Resolution, not content |
+| 7 | `staticFloor` | **Offers** the static floor | The only rung that speaks |
 
 **The corner lamp is not a rung** (ADR-014 §5). No light in `Lighting.tsx` is
 one — `castFlicker` sheds the *flicker*, not the light — and a corner going
@@ -266,11 +268,11 @@ with `GRACE_FRAMES` at *zero*. Two consequences worth knowing:
   not care how many frames the device drew. The inversion the owner accepted at
   gate 3.3 is no longer worth the paragraph it used to need.
 - **On the slowest hardware the shedding is less gradual, not more.** At 10 and
-  27 fps **one** garnish rung walks before the deadline and the other eight land
+  27 fps **one** garnish rung walks before the deadline and the rest land
   together (three walk at 20 fps). That is the trade the 30 s asks for.
   ADR-013 §7a says "two" here and was already wrong when written — simulated
   against `main`'s own ten-rung module it is one. The offer times below are
-  bit-identical at nine rungs and ten, which is the point: `OFFER_AFTER_MS` is
+  bit-identical whatever the number of rungs, which is the point: `OFFER_AFTER_MS` is
   a millisecond deadline and does not depend on the ladder's length.
 
 The deadline is consulted **only at a shed decision point** — proof the device is
@@ -326,16 +328,19 @@ fallback are complete diagrams.
 | Component | Purpose |
 |---|---|
 | `WorkstationRoot` → `WorkstationExperience` → `WorkstationCanvas` | Mount chain: boundary, tier resolution, then the client-only canvas |
-| `choreography/` | Scroll → 6-chapter camera scrub (`cameraPath.ts` keyframes; `HEAD_FOCUS` is the one head point the reveal shot and the audio leak both measure against) |
+| `choreography/` | Scroll → 6-chapter camera scrub (`cameraPath.ts` keyframes) |
 | `builders/` | Pure seeded geometry — room, desk, tower, CRT, props; `detail` param driven by tier |
 | `character/walk.ts` | He stands, stretches, says line 11, puts out the lamp and leaves. A pure function of the ending's clocks; footprints are laid once and the legs solved down to them, so a planted foot does not slide. The only thing that moves the figure's root |
+| `character/buildHeadphones.ts` | His headphones (ADR-017 §5), on the head pivot. `buildHair` asks it where the curls have to give way |
 | `character/` | Parametric figure + idle-animation driver (faces **−Z**; `DESK_TOP_Y` 0.72) |
 | `crt/CrtScreen` | Canvas → `CanvasTexture` → CRT shader; writes `screenLight` per frame |
 | `crt/DockSwap` · `crt/dockAlignment` | Texture ⇄ DOM cross-fade and pixel alignment |
 | `PowerOn` · `SignOff` | Entry gesture **and the title card** (ADR-014 §9 folded `TitleBeats` into `PowerOn`, so chapter 1 has no overlay), sign-off layer. `PowerOn`'s root no longer carries one fade for the whole overlay — the controls and the title have their own |
 | `Ending` · `SignOff` | What Shut Down plays, on a clock (`src/lib/ending.ts` is the order of events; readers ask `endingProgress`, so a skip lands them all at the end), and the contact card it finishes on. Power on returns to the exact first frame |
 | `SpeechBubble` · `SkipIntro` | What the figure says, one line per stop (`choreography/HeadAnchor` tells it where his head is and what not to cover), and the one way to skip to the desktop (ADR-016 §1, §7) |
+| `RecordCard` | The record he is playing, thrown out of his ear cup, and the notes off his headphones (ADR-017 §5). Pulses with `trackBeat()`. Shown only while `trackAudible()` says so, in the first of six spots that is clear of the bubble, his head and the controls |
 | `FidelityWatchdog` · `FidelityPrompt` · `DynamicResolution` | The three fidelity mechanisms above |
+| `ViewIn3D` | The static floor's way back to the scene; client-only, absent without WebGL (ADR-017 §1) |
 | `AudioTextures` · `MuteToggle` | One frame reader driving every cue off existing rig state; mute at the experience root (boot audio precedes the dock) |
 | `PerfCounter` | **Dev-only** frame/draw/texture readout |
 
@@ -356,7 +361,7 @@ fallback are complete diagrams.
 | `acts/Hero` · `Approach` · `Work`→`ProjectPin` · `ReadTheBuild` · `Trajectory` · `Skills` | The crawlable floor: full semantic DOM for every heading, figure and string |
 | `InlineDiagram` | Fetches + inlines a diagram SVG for animation (CSP-safe, own asset) |
 | `SectionHeader` · `Button`/`ButtonLink` · `Tag`/`CapabilityTag` | Shared UI in the Electric Dark set |
-| `ui/Cursor`, `ui/Magnetic` | Fine-pointer custom cursor + magnetic CTAs |
+| `ui/Cursor`, `ui/Magnetic` | The label beside the pointer ("Reveal") + magnetic CTAs. The pointers are native CSS cursors: `app/cursors.css`, drawn in `scripts/build-cursors.mjs` (ADR-017 §3) |
 | `LenisProvider` | Smooth scroll + ScrollTrigger sync |
 | `Reveal` | Generic scroll-reveal wrapper |
 

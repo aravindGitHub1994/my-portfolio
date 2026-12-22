@@ -48,9 +48,15 @@ export const experienceState = {
     y: 0.5,
     mouthX: 0.5,
     mouthY: 0.5,
+    /** The headphone cup nearer the camera. */
+    earX: 0.5,
+    earY: 0.5,
     radius: 0,
     onScreen: false,
   },
+  /** Where the speech bubble is, in px (`SpeechBubble`), for the record card to
+   *  keep out of its way. */
+  bubble: { shown: false, left: 0, top: 0, right: 0, bottom: 0 },
   /** Things a bubble may not cover, as projected rectangles in the same
    *  coordinates (`HeadAnchor`): the CRT's glass, its whole case, and the cats. */
   keepClear: {

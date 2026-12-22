@@ -21,7 +21,7 @@ import {
   coarsePointer,
   desktopLayout,
 } from "@/lib/shellLayout";
-import { playClick } from "@/lib/audio";
+import { mouseSound } from "./mouseSound";
 import { ShellLayoutProvider } from "./layoutContext";
 import { useWin98Version } from "./useWin98";
 import { Boot } from "../apps/Boot";
@@ -102,13 +102,10 @@ export function Desktop({ scale = 1 }: { scale?: number }) {
         ref={stage}
         className="relative overflow-hidden bg-w98-desktop"
         style={{ width: layout.width, height: layout.height }}
+        // One listener for the whole shell (6.1). Pointerdown, not click, so
+        // it lands with the press.
+        onPointerDownCapture={mouseSound}
         onPointerDown={(e) => {
-          // Delegated UI click (6.1) — one listener for the whole shell
-          // beats an onClick audio call in every button. Pointerdown, not
-          // click, so the tick lands with the press like the era's did.
-          if (e.target instanceof Element && e.target.closest("button")) {
-            playClick();
-          }
           if (e.target === stage.current) {
             setSelectedIcon(null);
             setMenu(null);

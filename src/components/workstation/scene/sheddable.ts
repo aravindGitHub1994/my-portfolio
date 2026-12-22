@@ -10,11 +10,6 @@ export const effectsState = {
   /** Full-richness bloom (off = cheaper, dimmer bloom). Mount-time read —
    *  7.2 remounts postprocessing when it sheds this tier. */
   bloomRich: true,
-  /** 6.2 tier-3 earbud music leak (audio "music" bus). */
-  audioMusic: true,
-  /** 6.2 tier-2 texture sounds — clacks, drive chatter, fan bed
-   *  (audio "texture" bus). Tier-1 cues are never sheddable. */
-  audioTexture: true,
   /** Mug steam (4.3). Sheds late, immediately before `idleDensity`.
    *
    *  ADR-013 §7 argued this against folding steam into `dust`, which would
@@ -22,7 +17,7 @@ export const effectsState = {
    *  asked for by name and is what makes the desk read as occupied rather
    *  than staged, so losing it second would be shedding the wrong thing
    *  cheaply. **`dust` has since been deleted outright (ADR-014 §5)** and
-   *  the ladder is nine rungs, but the conclusion is unchanged and so is
+   *  the ladder is shorter, but the conclusion is unchanged and so is
    *  steam's position — last visual rung before `idleDensity`. */
   steam: true,
   /** Full-rate idle animation (off = the figure's breath/sway/blink driver
@@ -32,14 +27,13 @@ export const effectsState = {
   idleDensity: true,
 };
 
-// Cheapest-first. The audio garnish sheds before the visual tiers it is
-// paired with: silence costs the visitor less than a dimmer room does.
+// Cheapest-first. **No sound is on it** (ADR-017 §5a): sound is mixed off the
+// frame loop, so silence buys no frames, and the music used to go first, for the
+// whole visit, seconds after it had started.
 // `fidelity.ts` is the consumer — it walks this array and then continues
 // past it to the two rungs that are not flags (DRS floor, static offer).
 export const SHED_ORDER = [
-  "audioMusic",
   "shafts",
-  "audioTexture",
   "castFlicker",
   "bloomRich",
   "steam",

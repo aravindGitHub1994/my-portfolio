@@ -49,7 +49,9 @@ const LENGTH: Record<EndingPhase, number> = {
   // It ends with Ivy out of SIGHT; she covers the last of the hall in `empty`.
   catOne: 0.4,
   catTwo: 1,
-  empty: 1.4,
+  // A breath of the empty room, then the card. It was a second longer; the owner
+  // asked for the card sooner (2026-12-23).
+  empty: 0.4,
   card: Infinity,
 };
 

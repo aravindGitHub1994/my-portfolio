@@ -73,6 +73,8 @@ const STANCE = 0.095;
  *  chair, which rolls to `CHAIR_Z`. */
 const STAND_Z = 0.27;
 const ROLL_BACK = 0.32;
+/** Into `stands`: he pushes off, and the sound of it starts. */
+export const PUSH_BACK_AT_S = 0.3;
 const CHAIR_SEAT_Z = 0.1;
 const CHAIR_Z = 0.86;
 /** He stops this far short of the doorway, beside the lamp. */
@@ -233,6 +235,23 @@ function travelled(stretch: Stretch, q: number): number {
   );
 }
 
+/** How near its footfall a moving foot is already down: the end of `stride`'s
+ *  swing, both feet being on the floor for a moment either side. */
+const TOUCHDOWN = 0.09;
+
+/** Footfalls so far, for the sound of them. Same clocks as `Walk.apply`. */
+export function footfalls(walks: number, leaves: number): number {
+  const landed = (seconds: number, steps: number) =>
+    Math.min(Math.max(Math.floor(seconds / STEP_S + TOUCHDOWN), 0), steps);
+  return (
+    landed(walks, STEPS_TO_DOOR) + landed(leaves - LEAVE_AT, STEPS_OUT)
+  );
+}
+/** The ones inside the room; the rest are down the hall. */
+export const FOOTFALLS_IN_ROOM = STEPS_TO_DOOR;
+/** Into `leaves`: his hand is on the handle, just before the leaf moves. */
+export const DOOR_SOUND_AT_S = 0.4;
+
 export function createWalk(rig: WalkRig): Walk {
   const { root, torso, legs, arms } = rig;
   const identity = new Quaternion();
@@ -385,7 +404,7 @@ export function createWalk(rig: WalkRig): Walk {
   };
 
   const stand = (t: number) => {
-    const back = ramp(t, 0.3, 1);
+    const back = ramp(t, PUSH_BACK_AT_S, 1);
     const up = ramp(t, 1.5, 2.6);
     const z = mix(ROLL_BACK * back, STAND_Z, up);
     root.position.set(0, mix(SEAT_HIP_Y, STAND_HIP_Y, up) - SEAT_HIP_Y, z);
@@ -451,7 +470,7 @@ export function createWalk(rig: WalkRig): Walk {
     const step = Math.min(Math.floor(q) + 1, steps);
     const moving = (step & 1) === 1 ? first : 1 - first;
     // Both feet are down for a moment either side of a footfall.
-    const u = Math.min(Math.max((q - step + 1 - 0.09) / 0.82, 0), 1);
+    const u = Math.min(Math.max((q - step + 1 - TOUCHDOWN) / (1 - 2 * TOUCHDOWN), 0), 1);
     const from = prints[step - 1];
     const to = prints[step + 1];
     const held = prints[step];

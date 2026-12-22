@@ -10,6 +10,9 @@
 // can fire during ch. 0 boot, before a Win98 desktop exists to host a
 // dialog. Same register as MuteToggle, which is chrome for the same reason.
 //
+// Accepting lasts for this visit and is not stored (ADR-017 §1): a reload, or
+// "View in 3D" on the floor, brings the scene back.
+//
 // It steals focus, because a message that fires while the visitor is
 // scrolling and cannot be reached by keyboard is not an offer.
 
@@ -20,7 +23,6 @@ import {
   getFidelityVersion,
   subscribeFidelity,
 } from "./fidelity";
-import { rememberFloorChoice } from "@/lib/gpuTier";
 
 export function FidelityPrompt({ onAccept }: { onAccept: () => void }) {
   useSyncExternalStore(subscribeFidelity, getFidelityVersion, () => 0);
@@ -43,11 +45,6 @@ export function FidelityPrompt({ onAccept }: { onAccept: () => void }) {
 
   if (!offering) return null;
 
-  const accept = () => {
-    rememberFloorChoice();
-    onAccept();
-  };
-
   return (
     <div
       role="alertdialog"
@@ -66,7 +63,7 @@ export function FidelityPrompt({ onAccept }: { onAccept: () => void }) {
       <div className="mt-3 flex gap-2">
         <button
           type="button"
-          onClick={accept}
+          onClick={onAccept}
           className="rounded-sm border border-line px-3 py-1.5 text-sm hover:bg-surface-2 focus-visible:bg-surface-2"
         >
           Switch to plain

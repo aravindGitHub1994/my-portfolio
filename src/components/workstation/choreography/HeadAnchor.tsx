@@ -23,6 +23,11 @@ import { experienceState } from "@/lib/experienceState";
  *  the beard where a mouth would be. */
 const HEAD_LOCAL = new Vector3(0, 0.12, 0);
 const MOUTH_LOCAL = new Vector3(0, 0.05, -0.11);
+/** The headphone cups: left, then right. */
+const EARS_LOCAL = [
+  new Vector3(-0.136, 0.109, 0.012),
+  new Vector3(0.136, 0.109, 0.012),
+] as const;
 /** Skull plus hair, in metres. */
 const HEAD_RADIUS = 0.175;
 
@@ -109,6 +114,14 @@ export function HeadAnchor() {
     head.current.localToWorld(p.copy(MOUTH_LOCAL)).project(camera);
     anchor.mouthX = (p.x + 1) / 2;
     anchor.mouthY = (1 - p.y) / 2;
+    head.current.localToWorld(p.copy(EARS_LOCAL[0]));
+    const left = p.distanceToSquared(camera.position);
+    head.current.localToWorld(p.copy(EARS_LOCAL[1]));
+    if (left < p.distanceToSquared(camera.position))
+      head.current.localToWorld(p.copy(EARS_LOCAL[0]));
+    p.project(camera);
+    anchor.earX = (p.x + 1) / 2;
+    anchor.earY = (1 - p.y) / 2;
   });
 
   return null;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HOW_I_BUILT } from "@/lib/howIBuiltThis";
+import { SOUND_CREDITS } from "@/lib/sounds";
 import { SITE } from "@/lib/nav";
 
 /**
@@ -54,6 +55,38 @@ export default function HowIBuiltPage() {
           </section>
         ))}
       </div>
+
+      <section id="sound-credits" className="mt-20 scroll-mt-24">
+        <h2 className="text-xl text-ink sm:text-2xl">Sound credits</h2>
+        <p className="mt-4 text-sm text-ink-muted">
+          Trimmed and levelled from the originals. Every other sound is
+          generated in code.
+        </p>
+        <ul className="mt-4 space-y-2 text-sm text-ink-muted">
+          {SOUND_CREDITS.map((credit) => (
+            <li key={credit.href}>
+              {credit.used}:{" "}
+              <a
+                href={credit.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-ink underline underline-offset-4 hover:text-accent-bright"
+              >
+                {credit.title}
+              </a>{" "}
+              by {credit.by},{" "}
+              <a
+                href={credit.licenceHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-4 hover:text-accent-bright"
+              >
+                {credit.licence}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <p className="mt-20 border-t border-line pt-8 text-sm text-ink-subtle">
         <Link

@@ -13,8 +13,7 @@
 //
 // The `detail` prop went with the motes: it only ever chose between 260
 // and 90 of them, and a prop that does nothing is worse than no prop.
-// **The shed ladder is nine rungs now**, not ten — `dust` was rung 2 and
-// its subject no longer exists.
+// `dust` is not on the shed ladder any more either: its subject is gone.
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";

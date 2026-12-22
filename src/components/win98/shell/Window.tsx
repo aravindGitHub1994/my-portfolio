@@ -202,8 +202,8 @@ export function Window({
         ) : hasAppLoader(win.appId) ? (
           // Chunk in flight — the §8 period-appropriate hourglass.
           <p
-            className="font-w98 text-[9px] text-w98-ink"
-            style={{ cursor: "wait" }}
+            className="h-full font-w98 text-[9px] text-w98-ink"
+            style={{ cursor: "var(--cursor-wait)" }}
             aria-live="polite"
           >
             ⌛ Loading, please wait...

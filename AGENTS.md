@@ -65,11 +65,11 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
     No new image file goes into `public/` for the scene; nothing under `assets-src/`
     is ever read at runtime. Those textures do not come from `createRoomMaterials`,
     so `materials.ts`'s `dispose()` array will not free them — give them their own
-    disposal path. **The frames are not a fidelity rung** (the ladder stays at nine).
+    disposal path. **The frames are not a fidelity rung.**
   - **Fidelity:** high by default; the FPS watchdog **prompts** before any
     downgrade (`src/lib/gpuTier.ts`, `?tier=high|low|static`). Sustained slow
-    frames walk `workstation/fidelity.ts`'s one-way shed ladder — **nine rungs**
-    since ADR-014 §5 deleted `dust` with the motes; `steam` still sheds before
+    frames walk `workstation/fidelity.ts`'s one-way shed ladder — **seven rungs**,
+    none of them a sound (ADR-017 §5a: silence buys no frames); `steam` still sheds before
     `idleDensity` (see `docs/design-system.md`). DRS chases 60 fps, the ladder
     defends the 30 fps floor.
   - **Lazy apps (§8):** `win98/apps/lazyApps.ts` maps appIds → a dynamic import
@@ -87,9 +87,19 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
   - Strict React-compiler lint rules apply — no `Math.random` in render/memo
     (seeded `mulberry32` from `src/lib/prng.ts`), frame-time uniform writes via
     material refs.
-- **Zero Microsoft IP (ADR-012 §10)** — original pixel-art icons, synthesized
-  audio only (no sample files ship; `public/audio/LICENSES.md`), openly-licensed
-  period fonts (`public/fonts/LICENSES.md`). Minesweeper and every gag string are
+  - **3D on every visit (ADR-017 §1):** an accepted static-floor offer lasts for
+    that visit and is never stored. The floor's "View in 3D" button reloads into the
+    scene; `?view=3d` is how it gets past reduced motion. `detectTier` and the inline
+    script in `layout.tsx` mirror each other and change together.
+  - **Sound (ADR-017 §4):** tunes, beep, error, window sounds, voice blips, hum and
+    fan are synthesized in `src/lib/audio.ts`; keys, clicks, power switch, drive,
+    steps, door, cat and the metal track are recordings. Clips in `public/audio/` are
+    built from an explicit list out of gitignored `assets-src/audio/`, each with a
+    row in `LICENSES.md`; NonCommercial sources never ship. Nothing downloads before
+    the power press. The record card's cover, `public/record/nine-lives.webp`, is a
+    page element from `npm run cover`; the 3D scene never samples it.
+- **Zero Microsoft IP (ADR-012 §10)** — original pixel-art icons, no Microsoft sound
+  recorded or imitated, openly-licensed period fonts (`public/fonts/LICENSES.md`). Minesweeper and every gag string are
   original.
 - **Never commit raw client screenshots** — imagery under `public/screens/` must be
   fabricated dummy-data recreations.

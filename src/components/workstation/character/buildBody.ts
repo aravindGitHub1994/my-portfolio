@@ -29,7 +29,13 @@ export interface CharacterPalette {
   watch: Material;
   watchStrap: Material;
   earring: Material;
-  earbud: Material;
+  /** The headphones: padded band, silver cups, cushions, and the clear cover
+   *  with what is under it. */
+  headband: Material;
+  cup: Material;
+  cushion: Material;
+  cupWorks: Material;
+  cupCover: Material;
 }
 
 export interface BuilderOptions {

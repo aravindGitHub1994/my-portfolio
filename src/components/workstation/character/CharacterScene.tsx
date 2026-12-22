@@ -7,7 +7,7 @@ import { Figure } from "./Figure";
  * the figure on a stool proxy under a preview of the dusk rig — cool
  * blue-hour fill from the window side, warm key from the screen direction
  * (the real rig lands in 2.2). The default camera is chapter 2's mid-shot
- * orbit frame, from the figure's left so earring + earbud read in profile.
+ * orbit frame, from the figure's left so earring + headphones read in profile.
  */
 export const CHARACTER_CAMERA = {
   position: [-1.55, 1.25, -0.55] as [number, number, number],

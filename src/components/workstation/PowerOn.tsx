@@ -3,7 +3,7 @@
 // Chapter 0 entry (plan-0009 §4.1, ADR-012 §5; recomposed by ADR-013 §3
 // and again by ADR-014 §1). The film opens high and wide from behind the
 // figure's right, on a dark room with the machine still off — the button
-// is a small thing across the room, not a macro, and the ring below is
+// is a small thing across the room, not a macro, and the button below is
 // what makes it findable.
 // Pressing it is the visitor's one deliberate gesture — it unlocks audio
 // (6.1) and starts the boot sequencer. Scroll stays parked (Lenis stopped)
@@ -102,7 +102,7 @@ const PAN_DURATION_S = (POST_MS * 0.44) / 1000;
 //
 // ADR-014 §9 moved the name and role off chapter 1 (where `TitleBeats`
 // played them across a scrub) onto the entry frame, and made the name
-// outlive the controls: the ring and the copy go with the overlay's
+// outlive the controls: the button and the links go with the overlay's
 // existing 700 ms fade, the card holds a beat and dissolves over the first
 // POST lines.
 //
@@ -130,7 +130,7 @@ export function PowerOn() {
   const lenisRef = useLenisRef();
   const [stage, setStage] = useState<"idle" | "booting" | "done">("idle");
   const boot = useRef<BootController | null>(null);
-  const ring = useRef<HTMLButtonElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const watchdog = useRef(0);
   const pan = useRef(0);
 
@@ -149,15 +149,27 @@ export function PowerOn() {
     };
   }, [lenisRef, stage]);
 
+  // Focused from the start, so Enter works at once. The pulse already says
+  // where to press, so the keyboard's outline waits until a key has been used.
+  // A browser that does not know the option shows it straight away.
+  useEffect(() => {
+    // Newer than TypeScript's own list of options.
+    const options: FocusOptions & { focusVisible: boolean } = {
+      focusVisible: false,
+      preventScroll: true,
+    };
+    button.current?.focus(options);
+  }, []);
+
   // Follow the projected button. A rAF writing `transform` straight to the
   // element, the TitleBeats/ScrollHint pattern — the anchor changes every
-  // frame the camera moves, and re-rendering to place a ring would be
+  // frame the camera moves, and re-rendering to place a button would be
   // sixty renders a second for one CSS property.
   useEffect(() => {
     if (stage === "done") return;
     let raf = 0;
     const tick = () => {
-      const node = ring.current;
+      const node = button.current;
       if (node) {
         const anchor = experienceState.powerAnchor;
         node.style.transform = `translate(${anchor.x * window.innerWidth}px, ${
@@ -268,7 +280,7 @@ export function PowerOn() {
     // needs. Anything reading this element's computed opacity to decide
     // whether the entry is up is now wrong; read `stage` or the children.
     <div className="pointer-events-none fixed inset-0 z-40">
-      {/* The title card. Top of frame because the ring does NOT sit still:
+      {/* The title card. Top of frame because the button does NOT sit still:
           it tracks the projected 3D button, which after ADR-014 §1's
           recomposition lands mid-frame (NDC y -0.085 landscape, -0.052
           portrait — i.e. 53-54 % down). Top is the one band no framing puts
@@ -308,27 +320,36 @@ export function PowerOn() {
 
       {/* The controls keep the overlay's original 700 ms fade. */}
       <div
-        className={`absolute inset-0 transition-opacity duration-700 ${
+        // 700 ms in all, the first 250 with the button down and green.
+        className={`absolute inset-0 transition-opacity delay-250 duration-450 ${
           fading ? "opacity-0" : "opacity-100"
         }`}
       >
       <button
-        ref={ring}
+        ref={button}
         type="button"
-        autoFocus
         onClick={press}
         aria-label="Press power"
         disabled={fading}
         // `left-0 top-0` + a transform is what lets the rAF place it
-        // without touching layout. 96 px keeps the touch target well over
-        // the 44 px floor even though the ring reads smaller.
-        className="group pointer-events-auto absolute top-0 left-0 flex h-24 w-24 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-bright"
+        // without touching layout.
+        data-on={fading ? "" : undefined}
+        className="power-button pointer-events-auto absolute top-0 left-0 h-20 w-20 rounded-full"
       >
-        {/* The ring itself — a halo over the 3D button, not a panel. */}
-        <span
-          aria-hidden="true"
-          className="power-ring block h-14 w-14 rounded-full border-2 border-accent-bright/80"
-        />
+        <span aria-hidden="true" className="power-button__spill" />
+        <span aria-hidden="true" className="power-button__rim" />
+        <span aria-hidden="true" className="power-button__well" />
+        <span aria-hidden="true" className="power-button__dome">
+          <svg viewBox="0 0 24 24" width="24" height="24">
+            <path
+              d="M12 3.5v8M7.2 6.6a7.6 7.6 0 1 0 9.6 0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+          </svg>
+        </span>
       </button>
 
       {/* The links stay parked at the bottom of the frame. The invitation

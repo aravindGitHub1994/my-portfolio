@@ -17,6 +17,7 @@ import {
 import { mulberry32 } from "@/lib/prng";
 import type { BuilderOptions } from "./buildBody";
 import { SKULL_CENTER, SKULL_RADIUS } from "./buildHead";
+import { combForHeadphones } from "./buildHeadphones";
 
 const UP = new Vector3(0, 1, 0);
 
@@ -117,6 +118,7 @@ export function buildHair(options: BuilderOptions): Group {
       guard++;
       const dir = scalpDirection(rnd);
       if (!dir) continue;
+      const height = combForHeadphones(dir);
       dummy.position
         .copy(SKULL_CENTER)
         .addScaledVector(dir, SKULL_RADIUS * 0.99);
@@ -124,7 +126,7 @@ export function buildHair(options: BuilderOptions): Group {
       dummy.quaternion.copy(quat);
       dummy.rotateY(rnd() * Math.PI * 2);
       const s = 0.8 + rnd() * 0.5;
-      dummy.scale.set(s, s, s);
+      dummy.scale.set(s, s * height, s);
       dummy.updateMatrix();
       instanced.setMatrixAt(placed, dummy.matrix);
       placed++;

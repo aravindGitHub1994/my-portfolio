@@ -54,7 +54,7 @@ interface Placement {
   clear?: Clear[];
 }
 const PLACEMENTS: Record<number, Placement> = {
-  // Left, because the power ring is on his right.
+  // Left, because the power button is on his right.
   1: { side: "left" },
   2: { side: "left" },
   3: { edge: "right", y: 0.5, clear: ["glass", "monitor"] },
@@ -278,6 +278,11 @@ export function SpeechBubble() {
       node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${scale.toFixed(3)})`;
       node.style.transformOrigin = `${tipX.toFixed(0)}px ${tipY.toFixed(0)}px`;
       path.current?.setAttribute("d", outline(w, h, drawSide, tipX, tipY));
+      const { bubble } = experienceState;
+      bubble.left = x;
+      bubble.top = y;
+      bubble.right = x + w;
+      bubble.bottom = y + h;
     };
 
     const place = () => {
@@ -348,7 +353,9 @@ export function SpeechBubble() {
         const t = Math.min(elapsed / POP_MS, 1);
         scale = 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
       }
-      node.style.opacity = place() ? "1" : "0";
+      const shows = place();
+      node.style.opacity = shows ? "1" : "0";
+      experienceState.bubble.shown = shows;
       if (still) return;
 
       const due = Math.min(
@@ -368,7 +375,10 @@ export function SpeechBubble() {
     };
     place();
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      experienceState.bubble.shown = false;
+    };
   }, [line]);
 
   return (

@@ -14,7 +14,7 @@
 // parity is untouched. That is the precedent the "keep scrolling" hint in
 // DockSwap already set.
 
-import { playClick } from "@/lib/audio";
+import { mouseSound } from "@/components/win98/shell/mouseSound";
 import type { ShellLayout } from "@/lib/shellLayout";
 
 /** Desktop dialog width in virtual units — wide enough for the icon names
@@ -62,11 +62,7 @@ export function DockHint({
       // Desktop's delegated UI tick (6.1) is bound to the shell stage, and
       // this dialog is that stage's sibling — without this its buttons
       // would be the only silent ones in the shell.
-      onPointerDown={(e) => {
-        if (e.target instanceof Element && e.target.closest("button")) {
-          playClick();
-        }
-      }}
+      onPointerDownCapture={mouseSound}
     >
       <header
         className="w98-titlebar flex shrink-0 items-center gap-1 px-0.5"

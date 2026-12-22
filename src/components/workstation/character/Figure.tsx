@@ -16,6 +16,7 @@ import {
   type DetailLevel,
 } from "./buildBody";
 import { buildHead } from "./buildHead";
+import { buildHeadphones } from "./buildHeadphones";
 import { buildHair } from "./buildHair";
 import { buildBeard } from "./buildBeard";
 import { buildWardrobe } from "./buildWardrobe";
@@ -32,7 +33,7 @@ import { markLoad } from "@/lib/loadProgress";
 /**
  * The figure (plan-0009 §1.1 + 1.3): seeded parametric builders under a
  * color-zoned palette — skin (canvas albedo, tattooed right forearm),
- * black tee, jeans, sneakers, smartwatch, gold hoops (ADR-012 §2/§3).
+ * black tee, jeans, sneakers, smartwatch, gold hoops (ADR-012 §2/§3), headphones (ADR-017 §5).
  * The idle + typing drivers write to object refs from useFrame; frame
  * loops never touch React state.
  */
@@ -83,7 +84,21 @@ export function Figure({
         roughness: 0.35,
         metalness: 0.8,
       }),
-      earbud: new MeshStandardMaterial({ color: "#e8e4da", roughness: 0.5 }),
+      headband: new MeshStandardMaterial({ color: "#e9e7e1", roughness: 0.62 }),
+      cup: new MeshStandardMaterial({
+        color: "#b4b6b8",
+        roughness: 0.42,
+        metalness: 0.35,
+      }),
+      cushion: new MeshStandardMaterial({ color: "#1d1d20", roughness: 0.85 }),
+      cupWorks: new MeshStandardMaterial({ color: "#d3d4d2", roughness: 0.7 }),
+      cupCover: new MeshStandardMaterial({
+        color: "#ffffff",
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.16,
+        depthWrite: false,
+      }),
     };
     const opts = { seed, detail, material: palette.skin, palette };
     const hairOpts = { seed, detail, material: hairMaterial, palette };
@@ -97,7 +112,12 @@ export function Figure({
     headPivot.name = "headPivot";
     headPivot.position.copy(NECK_PIVOT);
     headPivot.rotation.x = -0.06; // slight tilt toward the screen
-    headPivot.add(buildHead(opts), buildHair(hairOpts), buildBeard(hairOpts));
+    headPivot.add(
+      buildHead(opts),
+      buildHair(hairOpts),
+      buildBeard(hairOpts),
+      buildHeadphones(opts),
+    );
 
     // The smartwatch hangs off the left elbow pivot (ADR-013 §1) so it
     // rides the forearm through every pose. `buildWardrobe` returns

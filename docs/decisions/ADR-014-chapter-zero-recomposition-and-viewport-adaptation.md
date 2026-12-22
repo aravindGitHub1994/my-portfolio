@@ -9,6 +9,11 @@ renderers (ADR-012 §4), the brightness contract (gate 2.3), the arm rig and its
 pivots (ADR-013 §1), props are driven never re-parented (ADR-013 §6), zero Microsoft
 IP (ADR-012 §10), and the confidentiality rules.
 
+> **AMENDED IN PART by [ADR-017](ADR-017-recorded-sounds-headphones-and-always-3d.md)
+> (2026-12-23, branch `sound-and-switch`).** §9's power ring becomes a drawn, round,
+> lit button. The content below is **not rewritten**. §1's camera is **unchanged**:
+> it does not move closer to the button.
+
 ## Date
 2026-07-30
 

@@ -1,7 +1,13 @@
 // Desktop case (plan-0009 §2.1): horizontal tower the CRT sits on. Local
 // origin at the bottom centre; front (drive bays) faces +Z.
 
-import { BoxGeometry, Group, Mesh } from "three";
+import {
+  BoxGeometry,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  TorusGeometry,
+} from "three";
 import type { RoomBuilderOptions } from "./materials";
 
 export const TOWER_SIZE = { width: 0.46, height: 0.15, depth: 0.4 } as const;
@@ -50,13 +56,23 @@ export function buildTower({ materials }: RoomBuilderOptions): Group {
   group.add(floppyBay, bigBay);
 
   // Power button + badge.
-  const power = new Mesh(new BoxGeometry(0.03, 0.03, 0.01), materials.plasticDark);
+  const power = new Mesh(
+    new CylinderGeometry(0.0145, 0.016, 0.01, 24).rotateX(Math.PI / 2),
+    materials.plastic,
+  );
   power.name = "towerPower";
   power.position.set(
     POWER_BUTTON_LOCAL.x,
     POWER_BUTTON_LOCAL.y,
     POWER_BUTTON_LOCAL.z,
   );
+  // Its light, a ring on the case that stays put when the button sinks.
+  const powerRing = new Mesh(
+    new TorusGeometry(0.019, 0.0022, 8, 28),
+    materials.powerRing,
+  );
+  powerRing.name = "towerPowerRing";
+  powerRing.position.set(POWER_BUTTON_LOCAL.x, POWER_BUTTON_LOCAL.y, frontZ);
   const badge = new Mesh(new BoxGeometry(0.035, 0.018, 0.003), materials.metal);
   badge.position.set(-0.17, height * 0.32, frontZ);
 
@@ -71,7 +87,7 @@ export function buildTower({ materials }: RoomBuilderOptions): Group {
   led.name = "towerLed";
   led.position.set(POWER_BUTTON_LOCAL.x - 0.035, POWER_BUTTON_LOCAL.y, frontZ);
 
-  group.add(power, badge, led);
+  group.add(power, powerRing, badge, led);
 
   return group;
 }

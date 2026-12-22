@@ -1,12 +1,11 @@
 // Audio engine (plan-0009 §6.1, ADR-012 §7 / §10).
 //
-// Every sound is SYNTHESIZED in WebAudio — the palette ships zero sample
-// files. That is the IP posture, not a shortcut: there is no clip to
-// mis-source, so "evocations, not Microsoft samples" holds by construction
-// and the audio payload is 0 bytes against the slice's 1.5 MB budget. The
-// startup chime is an original composition in the era's spirit (a rising
-// major-ninth figure on FM bells), deliberately not a transcription of any
-// shipped operating-system sound.
+// Recordings where realism matters, synthesis where character does (ADR-017
+// §4). Keys, clicks, the power switch, the drive, footsteps, the door and the
+// cats are short clips from `public/audio/`; everything else is generated here.
+// No clip is a Microsoft sound, and the startup chime is an original
+// composition in the era's spirit (a rising major-ninth figure on FM bells),
+// deliberately not a transcription of any shipped operating-system sound.
 //
 // Contracts this module keeps:
 //  - **No context before the gesture.** The AudioContext is constructed
@@ -16,6 +15,9 @@
 //  - **No engine at all for static-floor visitors.** Guaranteed upstream:
 //    the only `unlockAudio()` caller lives under WorkstationExperience,
 //    which returns null for tier "static"/"none" before mounting anything.
+//  - **No download before the gesture either.** `unlockAudio()` starts the
+//    clips loading. One that is late or fails plays its synthesized version
+//    where there is one, and nothing where there is not.
 //  - **Mute persists** in localStorage and is applied to the master bus
 //    the moment the context exists.
 //  - This module may import `win98State` but never the reverse — the store
@@ -29,10 +31,8 @@ const MUTE_KEY = "w98-muted";
 /** Bus trims — the room bed sits far under the UI so it never masks speech-
  *  adjacent cues, and machine noise sits between them.
  *
- *  `texture` (6.2 tier-2: key clacks, drive chatter, fan bed) and `music`
- *  (6.2 tier-3: the earbud leak) are the SHEDDABLE pair — 7.2's watchdog
- *  drops them via `setBusShed` before anything touches the tier-1 cues,
- *  mirroring how effectsState sheds visual garnish first. */
+ *  `texture` is keys, drive and fan bed; `music` is the track in his headphones.
+ *  A slow device keeps all of them (ADR-017 §5a). */
 const BUS_GAIN = {
   ui: 0.5,
   machine: 0.42,
@@ -47,8 +47,6 @@ const HUM_DUCKED = 0.35;
 const HUM_DUCK_RAMP = 0.5;
 
 type Bus = keyof typeof BUS_GAIN;
-/** Only these may be shed by 7.2 — tier-1 cues are never optional. */
-export type SheddableBus = "texture" | "music";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -56,13 +54,70 @@ let buses: Record<Bus, GainNode> | null = null;
 let humGain: GainNode | null = null;
 let humTone: BiquadFilterNode | null = null;
 let fanGain: GainNode | null = null;
-let leakGain: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let detachCues: (() => void) | null = null;
 
-/** Next earbud note time, in ctx time. The frame reader schedules ahead. */
-let leakNextAt = 0;
-let leakStep = 0;
+/** The recordings, by file. Cut and levelled to one peak by
+ *  `scripts/build-sounds.mjs`; credited in `sounds.ts`. */
+const CLIP_FILES = {
+  power: "power.wav",
+  key1: "key-1.wav",
+  key2: "key-2.wav",
+  key3: "key-3.wav",
+  key4: "key-4.wav",
+  drive: "drive.mp3",
+  click1: "click-1.wav",
+  click2: "click-2.wav",
+  click3: "click-3.wav",
+  click4: "click-4.wav",
+  release1: "release-1.wav",
+  release2: "release-2.wav",
+  release3: "release-3.wav",
+  release4: "release-4.wav",
+  chair: "chair.mp3",
+  step1: "step-1.mp3",
+  step2: "step-2.mp3",
+  step3: "step-3.mp3",
+  step4: "step-4.mp3",
+  step5: "step-5.mp3",
+  step6: "step-6.mp3",
+  door: "door.mp3",
+  cat1: "cat-1.mp3",
+  cat2: "cat-2.mp3",
+} as const;
+type Clip = keyof typeof CLIP_FILES;
+const clips = new Map<Clip, AudioBuffer>();
+/** Called once each when a clip that was wanted too early arrives. */
+const waiting = new Map<Clip, () => void>();
+/** The drive while it is running, so a skipped boot can stop it. */
+let drive: ClipVoice | null = null;
+/** What the ending has playing, so skipping to the card can end it. */
+let endingVoices: ClipVoice[] = [];
+
+/** What his headphones are playing (ADR-017 §5). */
+interface Track {
+  el: HTMLAudioElement;
+  /** How much of the top end gets out of the cups. */
+  tone: BiquadFilterNode;
+  gain: GainNode;
+  /** Dips under his voice. */
+  duck: GainNode;
+  /** Listens to the bass, before any muffling, for `trackBeat`. */
+  ear: AnalyserNode;
+  bins: Uint8Array<ArrayBuffer>;
+  /** Running average of the bass, and the pulse on top of it. */
+  bass: number;
+  beat: number;
+  /** Where in the track he was, and when: he never stops listening, so its
+   *  position runs on whether or not anything can be heard. */
+  from: number;
+  since: number;
+  /** When it was last wanted, for the fade before it is paused. */
+  wantedAt: number;
+  onHide: () => void;
+}
+let track: Track | null = null;
+let trackLevel = 0;
 
 let muted = false;
 const muteListeners = new Set<() => void>();
@@ -148,9 +203,11 @@ export function unlockAudio(): void {
     buses[name] = gain;
   }
 
+  loadClips(ctx);
   noiseBuffer = makeNoiseBuffer(ctx);
   startHum();
   startTextureBeds();
+  startTrack();
   // Context can start "suspended" even from a gesture on some browsers.
   void ctx.resume();
 }
@@ -162,14 +219,78 @@ export function disposeAudio(): void {
   humGain = null;
   humTone = null;
   fanGain = null;
-  leakGain = null;
-  leakNextAt = 0;
-  leakStep = 0;
+  stopTrack();
   buses = null;
   master = null;
   noiseBuffer = null;
+  clips.clear();
+  waiting.clear();
+  clickedAt = -Infinity;
+  drive = null;
+  endingVoices = [];
   void ctx?.close();
   ctx = null;
+}
+
+// ------------------------------------------------------------ recordings
+
+function loadClips(context: AudioContext): void {
+  for (const [name, file] of Object.entries(CLIP_FILES) as [Clip, string][]) {
+    fetch(`/audio/${file}`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`${file}: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((bytes) => context.decodeAudioData(bytes))
+      .then((buffer) => {
+        // The experience may have been torn down while this was on its way.
+        if (ctx !== context) return;
+        clips.set(name, buffer);
+        waiting.get(name)?.();
+        waiting.delete(name);
+      })
+      .catch(() => {
+        // Missing is a supported state: see `playClip`.
+      });
+  }
+}
+
+interface ClipVoice {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+}
+
+/** Play a recording, or return null if it is not here, so that the caller can
+ *  fall back. `rate` moves pitch and length together. */
+function playClip(
+  name: Clip,
+  bus: Bus,
+  level: number,
+  { rate = 1, delay = 0 } = {},
+): ClipVoice | null {
+  const buffer = clips.get(name);
+  if (!ctx || !buses || !buffer) return null;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  const gain = ctx.createGain();
+  gain.gain.value = level;
+  source.connect(gain).connect(buses[bus]);
+  source.start(ctx.currentTime + delay);
+  return { source, gain };
+}
+
+/** Fade a recording out and end it. Harmless if it has already finished. */
+function stopClip(voice: ClipVoice, seconds: number): void {
+  if (!ctx) return;
+  voice.gain.gain.setTargetAtTime(0, ctx.currentTime, seconds / 4);
+  voice.source.stop(ctx.currentTime + seconds * 1.5);
+}
+
+/** One of several takes, never the same one twice running. */
+function pickTake(count: number, last: number): number {
+  const next = Math.floor(textureRand() * (count - 1));
+  return next >= last ? next + 1 : next;
 }
 
 // ------------------------------------------------------------- synthesis
@@ -334,16 +455,39 @@ export function playStartupChime(): void {
   bell(783.99, 0.38, 0.5, 2.0); // G5 — the ninth, left ringing
 }
 
-/** UI click — the shell's mouse tick. */
+const CLICKS: Clip[] = ["click1", "click2", "click3", "click4"];
+const RELEASES: Clip[] = ["release1", "release2", "release3", "release4"];
+let lastClick = -1;
+/** When a mouse button last moved, in ctx time. */
+let clickedAt = -Infinity;
+/** A window that opens or closes this soon after a click was clicked. */
+const CLICKED_S = 0.3;
+
+/** UI click — the shell's mouse button. */
 export function playClick(): void {
+  if (ctx) clickedAt = ctx.currentTime;
+  lastClick = pickTake(CLICKS.length, lastClick);
+  if (playClip(CLICKS[lastClick], "ui", 0.6)) return;
   noise({ bus: "ui", peak: 0.22, attack: 0.001, decay: 0.014, filter: "bandpass", freq: 2600, q: 0.8 });
 }
 
+/** The button coming back up: the same take, quieter. */
+export function playClickRelease(): void {
+  if (ctx) clickedAt = ctx.currentTime;
+  if (lastClick >= 0) playClip(RELEASES[lastClick], "ui", 0.35);
+}
+
+/** The click is the sound of a click. The glides are for windows opened and
+ *  closed from the keyboard, which would otherwise be silent. */
+const justClicked = () => !!ctx && ctx.currentTime - clickedAt < CLICKED_S;
+
 export function playWindowOpen(): void {
+  if (justClicked()) return;
   tone({ bus: "ui", freq: 420, toFreq: 660, type: "triangle", peak: 0.18, decay: 0.1 });
 }
 
 export function playWindowClose(): void {
+  if (justClicked()) return;
   tone({ bus: "ui", freq: 620, toFreq: 380, type: "triangle", peak: 0.16, decay: 0.09 });
 }
 
@@ -401,7 +545,7 @@ function startHum(): void {
   }
 }
 
-/** Tier-2/3 continuous beds (6.2). Both live on sheddable buses. */
+/** The continuous fan bed (6.2). */
 function startTextureBeds(): void {
   if (!ctx || !buses || !noiseBuffer) return;
 
@@ -419,16 +563,6 @@ function startTextureBeds(): void {
   fanTrim.gain.value = 0.35;
   fan.connect(fanFilter).connect(fanTrim).connect(fanGain);
   fan.start();
-
-  // Earbud leak — everything the scheduler plays goes through a hard
-  // lowpass, which is what makes it read as sound escaping someone else's
-  // earbuds rather than music in the room.
-  leakGain = ctx.createGain();
-  leakGain.gain.value = 0;
-  const leakFilter = ctx.createBiquadFilter();
-  leakFilter.type = "lowpass";
-  leakFilter.frequency.value = 900;
-  leakGain.connect(leakFilter).connect(buses.music);
 }
 
 /** Duck the room bed while docked (§6.1) — reading music, not cinema. */
@@ -461,22 +595,12 @@ export function playLampSwitch(): void {
 
 // -------------------------------------------------- tier-2/3 texture (6.2)
 
-/**
- * Shed or restore a garnish bus (7.2's watchdog). Tier-1 cues have no
- * equivalent — they are never optional, which is why only `texture` and
- * `music` are typed as sheddable.
- */
-export function setBusShed(bus: SheddableBus, shed: boolean): void {
-  if (!ctx || !buses) return;
-  buses[bus].gain.setTargetAtTime(
-    shed ? 0 : BUS_GAIN[bus],
-    ctx.currentTime,
-    0.25,
-  );
-}
-
 /** Seeded variation so repeated cues aren't machine-identical. */
 const textureRand = mulberry32(0x6c1a);
+
+/** Share of presses that are the regular key; the rest are space bars. */
+const MAIN_KEY = 0.82;
+const SPACE_BARS: Clip[] = ["key2", "key3", "key4"];
 
 /**
  * One key clack. Called on the typing rig's tap events (never a parallel
@@ -485,6 +609,13 @@ const textureRand = mulberry32(0x6c1a);
  */
 export function playClack(): void {
   const r = textureRand();
+  const key =
+    textureRand() < MAIN_KEY
+      ? "key1"
+      : SPACE_BARS[Math.floor(textureRand() * SPACE_BARS.length)];
+  // Every finger and every key a little different.
+  const level = 0.42 + textureRand() * 0.2;
+  if (playClip(key, "texture", level, { rate: 0.94 + r * 0.13 })) return;
   // Two layers: the keycap's plastic knock and the switch's click.
   tone({
     bus: "texture",
@@ -509,16 +640,19 @@ export function playClack(): void {
 /**
  * One syllable of the figure's voice (ADR-016 §1): a soft rounded blip, a few
  * to a line, wandering in pitch so a sentence does not read as a beep. On the
- * `ui` bus because it is a cue and not garnish, so the ladder never sheds it.
+ * `ui` bus because it is a cue and not garnish.
  */
 export function playVoiceBlip(): void {
   const r = textureRand();
+  // Over the track he speaks up a little, and the track makes way.
+  const over = trackLevel > 0;
+  if (over) duckTrack();
   tone({
     bus: "ui",
     freq: 165 + r * 55,
     toFreq: 140 + r * 40,
     type: "triangle",
-    peak: 0.1,
+    peak: over ? 0.17 : 0.1,
     attack: 0.008,
     decay: 0.055,
   });
@@ -532,10 +666,11 @@ export function playVoiceBlip(): void {
  * This is what fills the POST: nine bursts across ~2.7 s, and the only
  * continuous sound the phase has. It was voiced at 0.041 of output — 2.5×
  * quieter than a key clack, in 20–50 ms grains, under the hum bed — which
- * is to say not voiced at all. `texture` is a sheddable bus and its trim
+ * is to say not voiced at all. `texture` is a whole tier's bus and its trim
  * belongs to the whole tier, so the level is corrected per cue.
  */
 export function playHddSeek(): void {
+  if (drive) return; // the recording is already running through the POST
   const bursts = 3 + Math.floor(textureRand() * 3);
   for (let i = 0; i < bursts; i++) {
     noise({
@@ -549,6 +684,77 @@ export function playHddSeek(): void {
       q: 2.5,
     });
   }
+}
+
+/** The switch under his finger, and the drive spinning up behind it. The drive
+ *  runs through the POST and the splash; `stopDrive` ends it at the desktop. */
+function playPowerSwitch(): void {
+  const pressed = performance.now();
+  const since = () => (performance.now() - pressed) / 1000;
+  // The finger lands about half a second after loading begins, so these two
+  // may still be on their way. Late is fine for a moment; after that the switch
+  // is dropped, and the seeks carry on in place of the drive.
+  whenLoaded("power", () => {
+    if (since() < 0.35) playClip("power", "machine", 1);
+  });
+  whenLoaded("drive", () => {
+    if (since() > 2) return;
+    drive = playClip("drive", "texture", 0.8, {
+      delay: Math.max(0.25 - since(), 0),
+    });
+  });
+}
+
+function whenLoaded(name: Clip, play: () => void): void {
+  if (clips.has(name)) play();
+  else waiting.set(name, play);
+}
+
+function stopDrive(): void {
+  waiting.delete("power");
+  waiting.delete("drive");
+  if (drive) stopClip(drive, 0.8);
+  drive = null;
+}
+
+// ---------------------------------------------------------------- ending
+//
+// On the `ui` bus, like the lamp's switch: they tell the story, like it.
+// `AudioTextures` and `CatMotion` call them off the figures'
+// own clocks.
+
+const STEPS: Clip[] = ["step1", "step2", "step3", "step4", "step5", "step6"];
+let lastStep = -1;
+
+function playInEnding(name: Clip, level: number, rate = 1): void {
+  const voice = playClip(name, "ui", level, { rate });
+  if (voice) endingVoices.push(voice);
+}
+
+/** A foot coming down. `level` falls as he goes off down the hall. */
+export function playFootstep(level: number): void {
+  lastStep = pickTake(STEPS.length, lastStep);
+  playInEnding(STEPS[lastStep], 0.5 * level, 0.96 + textureRand() * 0.08);
+}
+
+/** The chair pushed back from the desk, and rolling on as he gets up. */
+export function playChair(): void {
+  playInEnding("chair", 0.55);
+}
+
+export function playDoor(): void {
+  playInEnding("door", 0.55);
+}
+
+/** Nimbus as he stirs, Ivy at her look back. */
+export function playMeow(cat: "nimbus" | "ivy"): void {
+  playInEnding(cat === "nimbus" ? "cat1" : "cat2", 0.32);
+}
+
+/** Skipped to the card: whatever the ending had playing goes with it. */
+export function stopEndingSounds(): void {
+  for (const voice of endingVoices) stopClip(voice, 0.25);
+  endingVoices = [];
 }
 
 /**
@@ -581,53 +787,151 @@ export function setDuskTone(deepen: number): void {
   fanGain.gain.setTargetAtTime(0.25 + k * 0.55, ctx.currentTime, 0.6);
 }
 
-/** The earbud leak's carrier level — 0 silences it (and stops scheduling). */
-export function setEarbudLeak(level: number): void {
-  if (!ctx || !leakGain) return;
-  leakGain.gain.setTargetAtTime(
-    Math.min(Math.max(level, 0), 1),
-    ctx.currentTime,
-    0.4,
+// ----------------------------------------------------------------- track
+
+/** Full level beside his head. Comfortable, not loud (ADR-017 §5). */
+const TRACK_GAIN = 1.2;
+/** Low-pass at the edge of hearing, and beside his head. */
+const TRACK_MUFFLED_HZ = 350;
+const TRACK_CLEAR_HZ = 14000;
+/** Length of `track.mp3`, until the file itself says. */
+const TRACK_S = 120;
+/** Kept clear of when joining, since the file fades at both ends. */
+const TRACK_EDGE_S = 6;
+/** Long enough after silence for the fade to have finished. */
+const TRACK_REST_S = 1.2;
+
+/**
+ * Streamed through a media element, so two minutes of music are never held
+ * decoded. It has to be played once inside the visitor's own press, or an
+ * iPhone refuses to start it later from the frame loop; `setTrackLevel` pauses
+ * it again until the camera is near.
+ */
+function startTrack(): void {
+  if (!ctx || !buses) return;
+  const el = new Audio("/audio/track.mp3");
+  el.loop = true;
+  el.preload = "auto";
+  const tone = ctx.createBiquadFilter();
+  tone.type = "lowpass";
+  tone.frequency.value = TRACK_MUFFLED_HZ;
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  const duck = ctx.createGain();
+  const source = ctx.createMediaElementSource(el);
+  const ear = ctx.createAnalyser();
+  ear.fftSize = 512;
+  ear.smoothingTimeConstant = 0.3;
+  source.connect(ear);
+  source
+    .connect(tone)
+    .connect(gain)
+    .connect(duck)
+    .connect(buses.music);
+  // The frame loop stops with the tab; the music must not play on without it.
+  const onHide = () => {
+    if (document.hidden) el.pause();
+  };
+  document.addEventListener("visibilitychange", onHide);
+  track = {
+    el,
+    tone,
+    gain,
+    duck,
+    ear,
+    bins: new Uint8Array(ear.frequencyBinCount),
+    bass: 0,
+    beat: 0,
+    // Somewhere different every visit, which nothing else here should be.
+    from: Math.random() * TRACK_S,
+    since: performance.now(),
+    wantedAt: ctx.currentTime,
+    onHide,
+  };
+  el.currentTime = trackPosition(track);
+  // A refusal or a missing file leaves the headphones silent, nothing more.
+  el.play().catch(() => {});
+}
+
+function stopTrack(): void {
+  if (track) {
+    document.removeEventListener("visibilitychange", track.onHide);
+    track.el.pause();
+    track.el.removeAttribute("src");
+    track.el.load();
+  }
+  track = null;
+  trackLevel = 0;
+}
+
+/** Where he has got to by now. */
+function trackPosition({ el, from, since }: Track): number {
+  const length = Number.isFinite(el.duration) ? el.duration : TRACK_S;
+  const at = (from + (performance.now() - since) / 1000) % length;
+  return Math.min(Math.max(at, TRACK_EDGE_S / 6), length - TRACK_EDGE_S);
+}
+
+/**
+ * How near the camera is to his head, 0 to 1, every frame. It gets louder and
+ * clearer together: a murmur from across the desk, all of it beside his ear.
+ */
+export function setTrackLevel(nearness: number): void {
+  if (!ctx || !track) return;
+  // A page at rest can sit a fraction of a pixel into the next move.
+  const level = nearness < 0.02 ? 0 : nearness;
+  const { el, tone, gain } = track;
+  const now = ctx.currentTime;
+  const wanted = level > 0 && !muted;
+  if (wanted) {
+    track.wantedAt = now;
+    if (el.paused) {
+      el.currentTime = trackPosition(track);
+      el.play().catch(() => {});
+    }
+  } else if (!el.paused && now - track.wantedAt > TRACK_REST_S) {
+    el.pause();
+  }
+  if (Math.abs(level - trackLevel) < 0.005 && (level > 0 || trackLevel === 0))
+    return;
+  trackLevel = level;
+  gain.gain.setTargetAtTime(level * TRACK_GAIN, now, 0.15);
+  tone.frequency.setTargetAtTime(
+    TRACK_MUFFLED_HZ * (TRACK_CLEAR_HZ / TRACK_MUFFLED_HZ) ** (level * level),
+    now,
+    0.15,
   );
 }
 
-/** An original minor figure — what leaks out of someone else's earbuds is
- *  a contour, not a tune, so this is deliberately sparse and heavily
- *  filtered by the graph it plays into. */
-const LEAK_NOTES = [220, 261.63, 329.63, 261.63, 246.94, 329.63, 392, 329.63];
-const LEAK_STEP_S = 0.42;
+/** The track's level as far as a visitor can tell: 0 while muted, still
+ *  loading, or refused by the browser. */
+export function trackAudible(): number {
+  if (!track || muted || ctx?.state !== "running") return 0;
+  const { el } = track;
+  return el.paused || el.readyState < 3 ? 0 : trackLevel;
+}
 
-/**
- * Lookahead scheduler for the leak, ticked from the scene frame loop. Rides
- * the frame clock rather than a `setInterval` so it cannot run on while the
- * tab is throttled and the visuals are frozen.
- */
-export function tickEarbudMusic(audible: boolean): void {
-  if (!ctx || !leakGain) return;
+/** How hard the track is hitting right now, 0 to 1: a quick rise on each kick
+ *  and a slower fall. Call it once a frame; `ms` is the time since the last. */
+export function trackBeat(ms: number): number {
+  if (!track || trackAudible() === 0) return 0;
+  const { ear, bins } = track;
+  ear.getByteFrequencyData(bins);
+  // The lowest bins, about 90 to 260 Hz: kick drum and bass.
+  const bass = (bins[1] + bins[2] + bins[3]) / (3 * 255);
+  const hit = Math.min(Math.max((bass - track.bass) * 7, 0), 1);
+  track.bass += (bass - track.bass) * Math.min(ms / 350, 1);
+  track.beat = Math.max(hit, track.beat * Math.exp(-ms / 130));
+  return track.beat;
+}
+
+/** Out of the way of a syllable, and back once he has finished talking. */
+function duckTrack(): void {
+  if (!ctx || !track) return;
+  const { gain } = track.duck;
   const now = ctx.currentTime;
-  if (!audible) {
-    // Re-anchor so an inaudible stretch doesn't burst-schedule on return.
-    leakNextAt = now;
-    return;
-  }
-  if (leakNextAt < now) leakNextAt = now;
-  // Schedule at most ~1 s ahead.
-  while (leakNextAt < now + 1) {
-    const freq = LEAK_NOTES[leakStep % LEAK_NOTES.length];
-    const start = leakNextAt;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(0.5, start + 0.02);
-    gain.gain.setTargetAtTime(0.0001, start + 0.02, 0.09);
-    const osc = ctx.createOscillator();
-    osc.type = "triangle";
-    osc.frequency.value = freq;
-    osc.connect(gain).connect(leakGain);
-    osc.start(start);
-    osc.stop(start + 0.6);
-    leakStep++;
-    leakNextAt += LEAK_STEP_S;
-  }
+  gain.cancelScheduledValues(now);
+  gain.setTargetAtTime(0.35, now, 0.04);
+  gain.setTargetAtTime(1, now + 0.45, 0.3);
 }
 
 // ------------------------------------------------------------- shell cues
@@ -650,6 +954,7 @@ export function attachShellCues(): () => void {
       // POST begins with the tube waking: thunk, then the BIOS beep on the
       // first line's beat (bootSequencer pushes it immediately after).
       if (phase === "post") {
+        playPowerSwitch();
         playDegauss();
         window.setTimeout(playBiosBeep, 220);
       } else if (phase === "splash") {
@@ -661,6 +966,8 @@ export function attachShellCues(): () => void {
       }
       // A dead tube does not hum, and waking it brings the hum back.
       if (phase === "off" || phase === "post") setHumOff(phase === "off");
+      // However the desktop was reached, a skip included.
+      if (phase === "desktop" || phase === "off") stopDrive();
       lastPhase = phase;
     }
 

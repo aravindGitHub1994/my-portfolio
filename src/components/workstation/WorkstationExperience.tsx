@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useLenisRef } from "@/components/LenisProvider";
 import { detectTier } from "@/lib/gpuTier";
 import { experienceState } from "@/lib/experienceState";
 import { dismissLoad, markLoad } from "@/lib/loadProgress";
@@ -12,11 +14,13 @@ import { PowerOn } from "./PowerOn";
 import { ScrollHint } from "./ScrollHint";
 import { Ending } from "./Ending";
 import { SignOff } from "./SignOff";
+import { RecordCard } from "./RecordCard";
 import { SkipIntro } from "./SkipIntro";
 import { SpeechBubble } from "./SpeechBubble";
 import { DockSwap } from "./crt/DockSwap";
 import { MuteToggle } from "./MuteToggle";
 import { FidelityPrompt } from "./FidelityPrompt";
+import { ViewIn3D } from "./ViewIn3D";
 import { attachShellCues, disposeAudio, loadMutePreference } from "@/lib/audio";
 import { ShellHarness } from "@/components/win98/shell/Desktop";
 
@@ -27,11 +31,12 @@ import { ShellHarness } from "@/components/win98/shell/Desktop";
  * only, never in the prerender — the retired LensRoot's pattern.
  *
  * Routing (ADR-012 §9): `?tier=` override, prefers-reduced-motion (tier
- * "static"), and WebGL failure ("none") all return null — the canvas never
- * mounts and the visitor keeps the 0.1 static floor, which the prerender
- * always ships. Only high/low tiers mount the experience; the floor then
- * leaves the flow (html[data-experience] in globals.css) so the runway owns
- * the page's scroll height.
+ * "static"), and WebGL failure ("none") never mount the canvas, and the
+ * visitor keeps the 0.1 static floor, which the prerender always ships. All
+ * that is added to it is "View in 3D", where the scene could run (ADR-017 §1).
+ * Only high/low tiers mount the experience; the floor then leaves the flow
+ * (html[data-experience] in globals.css) so the runway owns the page's scroll
+ * height.
  *
  * `?scene=<name>` mounts the isolated dev/QA harness (orbitable camera, no
  * choreography) instead of the journey — URL-gated, not build-gated, so the
@@ -53,6 +58,7 @@ export default function WorkstationExperience() {
   // parallel demotion paths would.
   const [failed, setFailed] = useState(false);
   const runway = useRef<HTMLDivElement>(null);
+  const lenisRef = useLenisRef();
   /** How many times the film has started. The opening is a component that ends
    *  itself, so starting again means a new one. */
   const [run, setRun] = useState(0);
@@ -74,12 +80,11 @@ export default function WorkstationExperience() {
   }, []);
 
   // Every reason the scene is not coming, folded into one dismissal. The
-  // pre-paint cases (?tier=static, reduced motion, a remembered floor) never
-  // get here — the inline script in layout.tsx already declined to show the
-  // panel. What is left is what only hydration can know: WebGL missing,
-  // `?tier=` forcing the floor, a scene throw, and the watchdog's accepted
-  // offer. A `?scene=` harness dismisses too: the loader belongs to the
-  // journey, and `?scene=shell` never builds a canvas to draw a first frame.
+  // pre-paint cases (?tier=static, reduced motion, WebGL missing) never show
+  // the panel — the inline script in layout.tsx already declined it. What is
+  // left is what only hydration can know: a scene throw, and the watchdog's
+  // accepted offer. A `?scene=` harness dismisses too: the loader belongs to
+  // the journey, and `?scene=shell` never builds a canvas to draw a first frame.
   useEffect(() => {
     if (!mounts || scene !== null) dismissLoad();
   }, [mounts, scene]);
@@ -109,7 +114,18 @@ export default function WorkstationExperience() {
     };
   }, [mounts]);
 
-  if (!mounts) return null;
+  // The floor has just taken the runway's place under the same scroll position,
+  // and its scroll effects were measured while it was hidden. Start it at its
+  // top, where "View in 3D" is.
+  useEffect(() => {
+    if (!failed) return;
+    const lenis = lenisRef?.current;
+    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo(0, 0);
+    ScrollTrigger.refresh();
+  }, [failed, lenisRef]);
+
+  if (!mounts) return detection.webgl ? <ViewIn3D /> : null;
 
   if (scene !== null) {
     return (
@@ -142,6 +158,8 @@ export default function WorkstationExperience() {
       <PowerOn key={run} />
       {/* What he says at each stop (ADR-016 §1). */}
       <SpeechBubble />
+      {/* What he is listening to, while it can be heard (ADR-017 §5). */}
+      <RecordCard />
       {/* Straight to the desktop, from anywhere before it (ADR-016 §7). */}
       <SkipIntro />
       {/* Says "scroll" wherever the journey has come to a stop (9.2). */}

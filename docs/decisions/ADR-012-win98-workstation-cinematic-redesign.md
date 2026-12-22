@@ -67,6 +67,17 @@ branch and never reached `main`; this document reuses the number cleanly.
 >   settles on one, and the soft proximity snap is replaced. Shutting down plays a
 >   timed ending that is not a chapter and is not scrubbed.
 
+> **AMENDED IN PART by [ADR-017](ADR-017-recorded-sounds-headphones-and-always-3d.md)
+> (2026-12-23, branch `sound-and-switch`).** Same convention — the content below is
+> **not rewritten**; read it with these amendments in hand:
+>
+> - **§2 (the figure) — ADR-017 §5.** The earbuds become over-ear headphones.
+> - **§7 and §10 (sound) — ADR-017 §4.** Some sounds become openly licensed
+>   recordings. The startup and shutdown tunes, beep, error, window sounds, voice
+>   blips, hum and fan stay synthesized. Zero Microsoft IP is **unchanged**.
+> - **§8 and §9 (the static floor) — ADR-017 §1.** Accepting the slow-device offer
+>   lasts one visit and is no longer remembered. The floor has a "View in 3D" button.
+
 ## Date
 2026-07-18
 

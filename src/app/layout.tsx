@@ -60,21 +60,23 @@ export const metadata: Metadata = {
  * JS being off, this script throwing, or the bundle never arriving all leave
  * the floor visible. See BootLoader.tsx.
  *
- * The three checks and their ORDER mirror `detectTier` in `lib/gpuTier.ts`
- * exactly — an explicit ?tier= override, then a remembered floor choice, then
- * reduced motion. If that function's routing changes, this has to change with
- * it, or the loader will cover a visitor who is about to be handed the floor.
- * Only "static" is checked because only high|low|static are honoured there.
- *
- * The localStorage read has its own try/catch: Safari private mode throws on
- * access, and `floorRemembered()` treats that as "not remembered" rather than
- * as a reason to change route.
+ * The checks and their ORDER mirror `detectTier` in `lib/gpuTier.ts` — an
+ * explicit ?tier= override, then reduced motion unless ?view=3d asked for the
+ * scene, then WebGL. If that function's routing changes, this has to change
+ * with it, or the loader will cover a visitor who is about to be handed the
+ * floor. A forced high or low mounts the scene whatever the other checks say.
+ * Nothing is read from storage: every visit starts in 3D (ADR-017 §1).
  */
 const BOOT_LOADER_OPT_IN = `(function(){try{
 var d=document.documentElement;
-if(new URLSearchParams(location.search).get('tier')==='static')return;
-try{if(localStorage.getItem('w98-fidelity-floor')==='1')return;}catch(e){}
-if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var q=new URLSearchParams(location.search),t=q.get('tier');
+if(t==='static')return;
+if(t!=='high'&&t!=='low'){
+if(q.get('view')!=='3d'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');
+if(!g)return;
+var x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();
+}
 d.setAttribute('data-loader','');
 }catch(e){}})();`;
 

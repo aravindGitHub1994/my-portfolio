@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./cursors.css";
 
 /*
   Design system: "Electric Dark" (ADR-005, object updated by ADR-006/008)
@@ -57,6 +58,19 @@
   --color-w98-select: #1a2e6e;
   --color-w98-amber: #ffb347;
   --color-w98-crash: #0000aa;
+
+  /* The power button (ADR-017 §2): aged beige plastic at dusk, and the green
+     of the machine's own lamps (`materials.led`). */
+  --color-case-shine: #e6dcc2;
+  --color-case-light: #b8ac90;
+  --color-case: #8d8269;
+  --color-case-dark: #4a4335;
+  --color-case-ink: #3a3327;
+  --color-power-on: #4bff9b;
+
+  /* The record he is playing (ADR-017 §5). */
+  --color-sleeve-edge: #3a1512;
+  --color-sleeve-glow: #b3261b;
 
   /* Speech bubbles (ADR-016 §1): ink on paper, in the scene and nowhere else. */
   --color-bubble: #ffffff;
@@ -171,36 +185,299 @@
   text-shadow: 0 1px 3px color-mix(in srgb, var(--color-bg) 88%, transparent);
 }
 
-/* ---- Power-button hotspot (ADR-013 §3) ----
-   The entry affordance, pinned by PowerOn over the projected 3D button.
-   It has to read as "press this" against a dark room WITHOUT becoming a
-   UI panel sitting on the shot — the frame is a macro of a real button,
-   and a chrome widget over it would break the one thing the opening is
-   trying to say. So: a thin accent ring with a soft outward glow, breathing
-   slowly. No fill, no label, no plate. */
-.power-ring {
+/* ---- Power button (ADR-017 §2) ----
+   The entry affordance, pinned by PowerOn over the projected 3D button: a
+   chunky beige button off a period case. Every light in it is `currentColor`,
+   so amber (off) turning green (pressed) is one change of colour. Its beige is
+   the room's plastic at dusk, not in daylight, and its rim is masked away at
+   the outside, so there is no edge where the button stops and the room starts. */
+.power-button {
+  color: var(--color-w98-amber);
+}
+.power-button[data-on] {
+  color: var(--color-power-on);
+}
+
+.power-button:focus-visible {
+  outline: 3px solid var(--color-accent-bright);
+  outline-offset: 7px;
+  border-radius: 50%;
+}
+
+/* Shadow under it, then its own light spilling past the rim. */
+.power-button__spill {
+  position: absolute;
+  inset: -60%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      closest-side,
+      transparent 34%,
+      color-mix(in srgb, currentColor 34%, transparent) 42%,
+      color-mix(in srgb, currentColor 11%, transparent) 62%,
+      transparent 100%
+    ),
+    radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-bg) 85%, transparent) 40%,
+      transparent 78%
+    );
+  animation: power-pulse 2.4s ease-in-out infinite;
+}
+
+.power-button__rim {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: linear-gradient(
+    150deg,
+    var(--color-case-light),
+    var(--color-case) 45%,
+    var(--color-case-dark)
+  );
+  mask-image: radial-gradient(closest-side, #000 80%, transparent 100%);
+}
+
+/* The well the dome sits in. The lamp is behind the gap round the dome. */
+.power-button__well {
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 60%, var(--color-bg));
   box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--color-accent-bright) 12%, transparent),
-    0 0 22px 4px var(--color-glow),
-    inset 0 0 12px color-mix(in srgb, var(--color-accent-bright) 35%, transparent);
-  animation: power-ring-breathe 2.6s ease-in-out infinite;
+    inset 0 2px 4px color-mix(in srgb, var(--color-bg) 80%, transparent),
+    0 0 9px 1px color-mix(in srgb, currentColor 55%, transparent);
+  animation: power-pulse 2.4s ease-in-out infinite;
 }
 
-/* Slower and shallower than a notification pulse: this is a light left on
-   in a dark room, not an alert. */
-@keyframes power-ring-breathe {
-  0%, 100% { opacity: 0.7; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.06); }
+.power-button__dome {
+  position: absolute;
+  inset: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 26%,
+    var(--color-case-shine),
+    var(--color-case-light) 26%,
+    var(--color-case) 62%,
+    var(--color-case-dark) 100%
+  );
+  box-shadow:
+    0 4px 5px color-mix(in srgb, var(--color-bg) 65%, transparent),
+    inset 0 -3px 5px color-mix(in srgb, var(--color-bg) 35%, transparent);
+  transition:
+    transform 0.09s ease-out,
+    box-shadow 0.09s ease-out,
+    filter 0.09s ease-out;
+}
+/* The symbol is moulded into the plastic, with the lamp showing through. */
+.power-button__dome svg {
+  color: var(--color-case-ink);
+}
+.power-button[data-on] .power-button__dome svg {
+  color: var(--color-power-on);
+  filter: drop-shadow(0 0 3px var(--color-power-on));
 }
 
-.group:hover .power-ring,
-.group:focus-visible .power-ring {
-  animation-duration: 1.3s;
-  border-color: var(--color-accent-bright);
+/* Down: smaller, darker, and its shadow gone, because it no longer stands
+   proud of the rim. */
+.power-button:active .power-button__dome,
+.power-button[data-on] .power-button__dome {
+  transform: translateY(2px) scale(0.93);
+  filter: brightness(0.78);
+  box-shadow: inset 0 3px 6px
+    color-mix(in srgb, var(--color-bg) 60%, transparent);
 }
 
+.power-button:hover .power-button__dome {
+  filter: brightness(1.1);
+}
+.power-button[data-on]:hover .power-button__dome {
+  filter: brightness(0.78);
+}
+.power-button[data-on] .power-button__spill,
+.power-button[data-on] .power-button__well {
+  animation: none;
+}
+
+/* Slow, like the standby lamp it is; an alert would be faster. */
+@keyframes power-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .power-ring { animation: none; opacity: 1; }
+  .power-button__spill,
+  .power-button__well { animation: none; }
+}
+
+/* ---- Record (ADR-017 §5) ----
+   A sleeve with a disc half out of it, and the name below, or beside it when
+   `data-row` says the space is wide and short. RecordCard sets the size (TALL
+   and ROW there) and moves every part each frame; nothing animates here. */
+.record {
+  --sleeve: 150px;
+  --out: 46px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+.record[data-row] {
+  --sleeve: 74px;
+  --out: 24px;
+}
+.record__sleeve,
+.record__disc,
+.record__glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--sleeve);
+  height: var(--sleeve);
+}
+.record[data-flip] :is(.record__sleeve, .record__disc, .record__glow) {
+  left: var(--out);
+}
+
+/* Card stock has an edge: a few solid steps of it, on the side turned away. */
+.record__sleeve {
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow:
+    1px 1px 0 var(--color-sleeve-edge),
+    2px 2px 0 var(--color-sleeve-edge),
+    3px 3px 0 var(--color-sleeve-edge),
+    4px 4px 0 var(--color-bg),
+    12px 18px 26px color-mix(in srgb, var(--color-bg) 85%, transparent);
+}
+.record[data-flip] .record__sleeve {
+  box-shadow:
+    -1px 1px 0 var(--color-sleeve-edge),
+    -2px 2px 0 var(--color-sleeve-edge),
+    -3px 3px 0 var(--color-sleeve-edge),
+    -4px 4px 0 var(--color-bg),
+    -12px 18px 26px color-mix(in srgb, var(--color-bg) 85%, transparent);
+}
+.record__sleeve img {
+  width: 100%;
+  height: 100%;
+}
+.record__gloss {
+  position: absolute;
+  inset: 0 -100%;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    color-mix(in srgb, var(--color-ink) 26%, transparent) 49%,
+    color-mix(in srgb, var(--color-ink) 8%, transparent) 55%,
+    transparent 60%
+  );
+}
+.record__glow {
+  background: var(--color-sleeve-glow);
+  filter: blur(26px);
+}
+
+/* The light on the grooves stays put. The label turns, and so do a few scuffs
+   out at the edge, which are what shows that it is spinning at all. */
+.record__disc {
+  padding: 3%;
+}
+.record__disc::before {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  background:
+    conic-gradient(
+      from 20deg,
+      transparent 0 8%,
+      color-mix(in srgb, var(--color-ink) 34%, transparent) 13%,
+      transparent 19% 58%,
+      color-mix(in srgb, var(--color-ink) 26%, transparent) 63%,
+      transparent 69%
+    ),
+    repeating-radial-gradient(
+      circle,
+      var(--color-surface) 0 1px,
+      var(--color-surface-2) 1px 3px
+    );
+  box-shadow: 0 0 0 1px var(--color-line-strong);
+}
+.record__label {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      closest-side,
+      var(--color-bg) 0 4%,
+      var(--color-sleeve-glow) 5% 34%,
+      transparent 35%
+    ),
+    conic-gradient(
+      transparent 0 9%,
+      color-mix(in srgb, var(--color-ink) 30%, transparent) 10% 11%,
+      transparent 12% 41%,
+      color-mix(in srgb, var(--color-w98-amber) 45%, transparent) 42% 44%,
+      transparent 45% 73%,
+      color-mix(in srgb, var(--color-ink) 22%, transparent) 74% 76%,
+      transparent 77%
+    );
+}
+
+.record p {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-w98-mono);
+  line-height: 1.05;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px var(--color-bg);
+}
+.record[data-flip] p {
+  left: var(--out);
+}
+.record span:first-child {
+  font-size: 21px;
+  color: var(--color-ink);
+}
+.record span:last-child {
+  font-size: 18px;
+  color: var(--color-ink-muted);
+}
+.record[data-row] p {
+  top: 0;
+  left: 110px;
+  justify-content: center;
+}
+.record[data-row][data-flip] p {
+  left: auto;
+  right: 0;
+}
+.record[data-row] span:first-child {
+  font-size: 18px;
+}
+
+/* One px across: RecordCard scales it to his head, so its line is drawn in
+   shares of its size. */
+.record-ring {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 86%,
+    var(--color-w98-amber) 90% 96%,
+    transparent 100%
+  );
 }
 
 /* ---- Boot loader (ADR-015) ----
@@ -312,10 +589,22 @@ html[data-experience] footer {
   display: none;
 }
 
-/* Custom cursor active: hide the native one (pointer-fine devices only) */
-html.has-custom-cursor,
-html.has-custom-cursor * {
-  cursor: none;
+/* ---- Pointers (ADR-017 §3) ----
+   Native cursors, so they never trail and they work above a <dialog>. The
+   arrow is inherited; what follows only names the exceptions. Zero
+   specificity, so a component's own cursor (the window's resize corner) wins.
+   Text fields keep the browser's text pointer. */
+:where(html) {
+  cursor: var(--cursor-arrow);
+}
+:where(a[href], button, summary, select, [role="button"], [data-cursor]) {
+  cursor: var(--cursor-hand);
+}
+:where(button:disabled, [aria-disabled="true"]) {
+  cursor: var(--cursor-arrow);
+}
+:where(html[data-loader] .boot-loader) {
+  cursor: var(--cursor-wait);
 }
 
 html {

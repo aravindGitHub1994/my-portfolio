@@ -1,12 +1,12 @@
 // Head builder (plan-0009 §1.1): simplified planes — brow, nose, cheekbones,
 // no eyes/mouth detail (the face is never the hero, ADR-012 §2). Signature
-// features that must read at mid-shot: hoop earrings (both), earbuds (both).
+// features that must read at mid-shot: hoop earrings (both). The headphones are
+// `buildHeadphones.ts`.
 // Built in head-local space around the neck pivot so the idle sway rotates
 // everything together. Pure seeded function; no canvas needed.
 
 import {
   BoxGeometry,
-  CylinderGeometry,
   Group,
   Mesh,
   SphereGeometry,
@@ -25,7 +25,6 @@ export function buildHead({ detail, material, palette }: BuilderOptions): Group 
   const segs = detail === "high" ? 32 : 16;
   const cy = SKULL_CENTER.y;
   const earringMat = palette?.earring ?? material;
-  const earbudMat = palette?.earbud ?? material;
 
   // Skull — round face (gate-1.2 iteration 2; was narrow/tall 0.94/1.06).
   const skull = new Mesh(new SphereGeometry(SKULL_RADIUS, segs, segs), material);
@@ -65,37 +64,19 @@ export function buildHead({ detail, material, palette }: BuilderOptions): Group 
     ear.scale.set(0.35, 1, 0.75);
     ear.position.set(0.102 * side, cy - 0.004, 0.008);
     group.add(ear);
-
-    // Earbuds — both ears, sitting just inside the ear's front edge.
-    const bud = new Mesh(
-      new SphereGeometry(0.0125, detail === "high" ? 10 : 6, 8),
-      earbudMat,
-    );
-    bud.position.set(0.098 * side, cy - 0.006, -0.014);
-    group.add(bud);
   }
 
-  // Hoop earrings — both ears (gate-1.2 note; -X is the figure's left).
+  // Hoop earrings — both ears (gate-1.2 note; -X is the figure's left). They
+  // hang from under the headphone cups, which cover the lobes.
   for (const side of [1, -1]) {
     const hoop = new Mesh(
       new TorusGeometry(0.016, 0.0032, 6, detail === "high" ? 20 : 10),
       earringMat,
     );
     hoop.name = "earring";
-    hoop.position.set(0.106 * side, cy - 0.033, 0.008);
+    hoop.position.set(0.106 * side, cy - 0.049, 0.008);
     hoop.rotation.y = Math.PI / 2; // hang in the sagittal plane
     group.add(hoop);
-  }
-
-  // Ear-canal stems for the buds (tiny, but they read in profile).
-  for (const side of [1, -1]) {
-    const stem = new Mesh(
-      new CylinderGeometry(0.005, 0.005, 0.014, 6),
-      earbudMat,
-    );
-    stem.rotation.z = Math.PI / 2;
-    stem.position.set(0.104 * side, cy - 0.006, -0.014);
-    group.add(stem);
   }
 
   return group;

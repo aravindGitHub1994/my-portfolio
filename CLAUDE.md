@@ -61,9 +61,10 @@ Other standing contracts:
 - **Fidelity:** high by default. A runtime FPS watchdog **asks before**
   downgrading (`src/lib/gpuTier.ts`, `?tier=high|low|static`; ADR-010 §2 survives
   as a process rule). Under sustained slow frames `workstation/fidelity.ts` walks
-  a one-way shed ladder — **nine rungs**: seven silent garnish rungs (`steam`
+  a one-way shed ladder — **seven rungs**: five silent garnish rungs (`steam`
   sheds immediately before `idleDensity`), then the DRS floor, then an offer of
-  the static floor. ADR-014 §5 deleted the `dust` rung along with its subject,
+  the static floor. **No sound is a rung** (ADR-017 §5a): silence buys no
+  frames. ADR-014 §5 deleted the `dust` rung along with its subject,
   and the corner lamp that replaced the motes is **not** a rung. **DRS chases
   60 fps; the ladder defends the 30 fps floor** — two knobs, two targets, so
   they cannot oscillate against each other.
@@ -90,10 +91,20 @@ Other standing contracts:
   file is added to `public/` for the scene, and nothing under `assets-src/` is ever
   read at runtime. Those textures are **not** made by `createRoomMaterials`, so
   `materials.ts`'s hand-maintained `dispose()` will not catch them — they need their
-  own disposal path. The frames are **not** a fidelity rung; the ladder stays at nine.
-- **Zero Microsoft IP (ADR-012 §10):** all icons original pixel art, all sounds
-  synthesized (`src/lib/audio.ts`; no sample files ship), fonts openly-licensed
-  period faces. Never commit raw client screenshots — imagery under
+  own disposal path. The frames are **not** a fidelity rung.
+- **3D on every visit (ADR-017 §1):** an accepted static-floor offer lasts for that
+  visit and is never stored. The floor's "View in 3D" button reloads into the scene;
+  `?view=3d` is how it gets past reduced motion. `detectTier` and the inline script
+  in `layout.tsx` mirror each other and change together.
+- **Sound (ADR-017 §4):** the tunes, beep, error, window sounds, voice blips, hum
+  and fan are synthesized in `src/lib/audio.ts`. Keys, clicks, power switch, drive,
+  steps, door, cat and the metal track are recordings. Clips in `public/audio/` are
+  built from an explicit list out of gitignored `assets-src/audio/`, each with a row
+  in `LICENSES.md`; NonCommercial sources never ship. Nothing downloads before the
+  power press. The record card's cover, `public/record/nine-lives.webp`, is a page
+  element from `npm run cover`; the 3D scene never samples it.
+- **Zero Microsoft IP (ADR-012 §10):** all icons original pixel art, no Microsoft
+  sound recorded or imitated, fonts openly-licensed period faces. Never commit raw client screenshots — imagery under
   `public/screens/` must be dummy-data recreations.
 
 **Confidentiality.** Client names and client financial figures must not appear

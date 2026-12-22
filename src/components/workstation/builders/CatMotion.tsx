@@ -22,7 +22,13 @@ import { useFrame } from "@react-three/fiber";
 import type { Group, Object3D } from "three";
 import { effectsState } from "../scene/sheddable";
 import { stopProgress } from "@/lib/chapters";
-import { catsLeavingSeconds, endingActive, endingSeconds } from "@/lib/ending";
+import { playMeow } from "@/lib/audio";
+import {
+  catsLeavingSeconds,
+  endingActive,
+  endingSeconds,
+  endingState,
+} from "@/lib/ending";
 import { experienceState } from "@/lib/experienceState";
 import { propHandles } from "../scene/propHandles";
 import { createCatIdle, type CatIdleUpdate, type CatRig } from "./catIdle";
@@ -150,7 +156,11 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
               { root: cat, neck, body, chest, tail, legs, hidden },
               who,
               door,
-              () => idle.flick(i, 0),
+              () => {
+                idle.flick(i, 0);
+                // Not on a skip, which runs her past her look back at once.
+                if (endingState.phase !== "card") playMeow("ivy");
+              },
             ),
           ];
         });
@@ -195,6 +205,7 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
       const seconds = endingActive() ? catsLeavingSeconds() : 0;
       if (seconds > 0) {
         leaving.current ??= leaveRigs.current?.() ?? [];
+        if (!gone.current && endingState.phase !== "card") playMeow("nimbus");
         gone.current = true;
         for (const cat of leaving.current) cat.apply(seconds);
       } else if (gone.current) {

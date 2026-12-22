@@ -18,31 +18,29 @@
 
 export type FidelityTier = "high" | "low" | "static" | "none";
 
-/** Set when the visitor ACCEPTS the §7.2 watchdog's static-floor offer.
- *  Remembered because the alternative is asking the same question on
- *  every reload of the same slow device — and because the answer is a
- *  preference, not a measurement. `?tier=` still overrides it, so this
- *  can never lock anyone (including the owner at 9.2) out of the
- *  experience. */
-const FLOOR_KEY = "w98-fidelity-floor";
+/** `?view=3d`: the visitor pressed "View in 3D" (ADR-017 §1). It skips only
+ *  the reduced-motion check. Unlike `?tier=high` it does not claim to know what
+ *  the device can do, so the watchdog keeps running. In the URL rather than in
+ *  storage: nothing about the floor is remembered between visits. */
+const VIEW_PARAM = "view";
+const VIEW_3D = "3d";
 
-/** Client-only. Failures are swallowed: Safari private mode throws on
- *  localStorage access, and a visitor who cannot be remembered should
- *  still get the experience rather than an error. */
-export function rememberFloorChoice(): void {
-  try {
-    window.localStorage.setItem(FLOOR_KEY, "1");
-  } catch {
-    /* storage unavailable — the choice just does not survive the reload */
-  }
-}
+const reducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function floorRemembered(): boolean {
-  try {
-    return window.localStorage.getItem(FLOOR_KEY) === "1";
-  } catch {
-    return false;
-  }
+/** Reload into the scene from the static floor. A reload rather than a remount,
+ *  so the shed ladder, the desktop and the film all start clean and the loading
+ *  screen covers the build. */
+export function enter3D(): void {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("tier");
+  if (reducedMotion()) url.searchParams.set(VIEW_PARAM, VIEW_3D);
+  url.hash = "";
+  window.history.replaceState(null, "", url);
+  // The browser restores the scroll position on a reload, which would open
+  // the film part of the way through.
+  window.scrollTo(0, 0);
+  window.location.reload();
 }
 
 export type TierDetection = {
@@ -50,44 +48,53 @@ export type TierDetection = {
   /** False when ?tier= forced the choice — the FPS watchdog runs only on
    *  auto-selected tiers. */
   auto: boolean;
+  /** Whether the scene could be drawn here at all. The floor offers "View in
+   *  3D" only when it could. */
+  webgl: boolean;
 };
 
-/** Client-only — call from an effect or a client-only (ssr:false) component. */
-export function detectTier(): TierDetection {
-  if (typeof window === "undefined") return { tier: "none", auto: true };
-
-  const override = new URLSearchParams(window.location.search).get("tier");
-  if (override === "high" || override === "low" || override === "static") {
-    return { tier: override, auto: false };
-  }
-
-  // Checked after the override and before any probing: a visitor who
-  // already accepted the floor on this device should not pay for a GL
-  // context just to be told what they already decided.
-  if (floorRemembered()) return { tier: "static", auto: true };
-
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    return { tier: "static", auto: true };
-  }
-
+/** The renderer's name, or null without WebGL. */
+function probeWebGL(): string | null {
   const probe = document.createElement("canvas");
   const gl =
     probe.getContext("webgl2") ??
     (probe.getContext("webgl") as WebGLRenderingContext | null);
-  if (!gl) return { tier: "none", auto: true };
-
+  if (!gl) return null;
   const info = gl.getExtension("WEBGL_debug_renderer_info");
   const renderer = String(
     gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
   );
   gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return renderer;
+}
+
+/** Client-only — call from an effect or a client-only (ssr:false) component. */
+export function detectTier(): TierDetection {
+  if (typeof window === "undefined") {
+    return { tier: "none", auto: true, webgl: false };
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const renderer = probeWebGL();
+  const webgl = renderer !== null;
+
+  const override = params.get("tier");
+  if (override === "high" || override === "low" || override === "static") {
+    return { tier: override, auto: false, webgl };
+  }
+
+  if (params.get(VIEW_PARAM) !== VIEW_3D && reducedMotion()) {
+    return { tier: "static", auto: true, webgl };
+  }
+
+  if (renderer === null) return { tier: "none", auto: true, webgl };
 
   // The one pre-emptive performance floor: a software rasterizer will draw
   // the high tier correctly but never fast — don't make the watchdog spend
   // two janky seconds discovering that.
   if (/swiftshader|llvmpipe|software/i.test(renderer)) {
-    return { tier: "low", auto: true };
+    return { tier: "low", auto: true, webgl };
   }
 
-  return { tier: "high", auto: true };
+  return { tier: "high", auto: true, webgl };
 }

@@ -41,6 +41,9 @@ export interface RoomMaterials {
    *  a scene that never boots shows dead plastic. Split the instance if
    *  the two lamps ever need to disagree. */
   led: MeshStandardMaterial;
+  /** The light round the tower's power button (ADR-017 §2): amber while the
+   *  machine is off, green once it runs. Not `led`, which is dark when off. */
+  powerRing: MeshStandardMaterial;
   paper: MeshStandardMaterial;
   cardboard: MeshStandardMaterial;
   /** CRT glass — the distinct slot slice 3.1 will target. */
@@ -116,6 +119,10 @@ export interface RoomMaterials {
   plantLeaf: MeshStandardMaterial;
   dispose(): void;
 }
+
+/** The power button's two lamps, the page button's own amber and green. */
+export const POWER_RING_OFF = "#ffb347";
+export const POWER_RING_ON = "#4bff9b";
 
 function bake(
   width: number,
@@ -465,6 +472,12 @@ export function createRoomMaterials(seed: number): RoomMaterials {
       emissiveIntensity: 0,
       roughness: 0.35,
     }),
+    powerRing: new MeshStandardMaterial({
+      color: "#2b2213",
+      emissive: POWER_RING_OFF,
+      emissiveIntensity: 0.9,
+      roughness: 0.35,
+    }),
     paper: new MeshStandardMaterial({ map: paperTex, roughness: 0.9 }),
     cardboard: new MeshStandardMaterial({ color: "#e4dfd2", roughness: 0.9 }),
     screen: new MeshStandardMaterial({ color: "#0b1512", roughness: 0.35 }),
@@ -575,6 +588,7 @@ export function createRoomMaterials(seed: number): RoomMaterials {
         materials.rubber,
         materials.metal,
         materials.led,
+        materials.powerRing,
         materials.paper,
         materials.cardboard,
         materials.screen,

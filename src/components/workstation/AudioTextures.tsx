@@ -8,7 +8,7 @@
 // the typing rig's events, and the same discipline applies to the rest:
 // the drive chatter is paced by the boot sequencer (in `audio.ts`'s
 // win98State observer), the hum tracks `screenLight`, the fan bed tracks
-// `duskDeepen`, and the earbud leak is gated by real camera distance. A
+// `duskDeepen`, the footsteps count the walk's own footfalls, and the track is as near as the shot is. A
 // parallel timer would drift out of sync the moment a frame stalls.
 //
 // Cheap by construction: reads mutable singletons, allocates nothing per
@@ -19,37 +19,65 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import {
+  playChair,
   playClack,
-  setBusShed,
+  playDoor,
+  playFootstep,
   setDuskTone,
-  setEarbudLeak,
   setHumBrightness,
-  tickEarbudMusic,
+  stopEndingSounds,
+  setTrackLevel,
 } from "@/lib/audio";
-import { stopProgress } from "@/lib/chapters";
+import { stopProgress, vhToProgress } from "@/lib/chapters";
+import { endingSeconds, endingState } from "@/lib/ending";
 import { experienceState } from "@/lib/experienceState";
 import { typingState } from "./character/typing";
+import {
+  DOOR_SOUND_AT_S,
+  FOOTFALLS_IN_ROOM,
+  footfalls,
+  PUSH_BACK_AT_S,
+} from "./character/walk";
 import { screenLight } from "./scene/screenLight";
-import { effectsState } from "./scene/sheddable";
-import { HEAD_FOCUS } from "./choreography/cameraPath";
 
 /**
- * Leak falloff, in world units from the head. Measured against the reveal's
- * three stops, which sit 1.0, 0.85 and 0.74 from it: about 0.62 to 0.79 of
- * full level, present but plainly a leak, and rising as the camera pushes in.
+ * The track belongs first to the reveal, where his headphones are the subject: it comes up on the way to the first reveal stop, a little further as the
+ * camera pushes in, and goes on the way to the keyboard. Read off the film
+ * rather than the camera's distance, because the monitor and keyboard stops are
+ * both nearer his head than the reveal is, and an upright screen's film stands
+ * further back at the same moment.
  */
-const LEAK_FAR = 2.0;
-const LEAK_NEAR = 0.4;
+const TRACK_IN = [stopProgress("monitor"), stopProgress("reveal-1")] as const;
+const TRACK_PUSH = [stopProgress("reveal-1"), stopProgress("reveal-3")] as const;
+const TRACK_OUT = [stopProgress("reveal-3"), stopProgress("keyboard")] as const;
+/** Level at the first reveal stop; the last one has all of it. */
+const TRACK_FIRST = 0.8;
 /**
- * The leak belongs to the reveal, the one beat where the earbud is in shot.
- * Distance alone cannot say so: the monitor stop and the keyboard stop are
- * both closer to the head than the reveal is. So it fades in on the way to
- * the first reveal stop and out on the way to the keyboard.
+ * …and once more past his other ear (the owner's request, 2026-12-23): from the
+ * camera swinging round from the cats, up to where it passes closest to the
+ * right cup, and gone by the time it reaches the desktop.
  */
-const LEAK_IN = [stopProgress("monitor"), stopProgress("reveal-1")] as const;
-const LEAK_OUT = [stopProgress("reveal-3"), stopProgress("keyboard")] as const;
+const along = (a: number, b: number, share: number) => a + (b - a) * share;
+const SHOULDER_P = stopProgress("shoulder");
+const DOCK_P = stopProgress("dock");
+const CLOSEST_P = along(SHOULDER_P, DOCK_P, 0.6);
+const RETURN_IN = [
+  along(stopProgress("cat"), SHOULDER_P, 0.45),
+  SHOULDER_P,
+] as const;
+const RETURN_PUSH = [SHOULDER_P, CLOSEST_P] as const;
+const RETURN_OUT = [CLOSEST_P, DOCK_P - vhToProgress(4)] as const;
 const ramp = (p: number, [a, b]: readonly [number, number]) =>
   Math.min(Math.max((p - a) / (b - a), 0), 1);
+const pass = (
+  p: number,
+  rise: readonly [number, number],
+  push: readonly [number, number],
+  fall: readonly [number, number],
+) =>
+  ramp(p, rise) *
+  (TRACK_FIRST + (1 - TRACK_FIRST) * ramp(p, push)) *
+  (1 - ramp(p, fall));
 /**
  * Minimum spacing between clacks, in seconds.
  *
@@ -75,17 +103,20 @@ const ramp = (p: number, [a, b]: readonly [number, number]) =>
 const MIN_CLACK_GAP_S = 0.09;
 /** Don't rewrite an audio param for changes under this. */
 const EPS = 0.01;
+/** Each step down the hall, against the one before it. */
+const HALL_FADE = 0.74;
 
 export function AudioTextures() {
   const seenTaps = useRef(typingState.taps);
   const lastClackAt = useRef(-1);
   const lastLum = useRef(-1);
   const lastDusk = useRef(-1);
-  const lastLeak = useRef(-1);
-  const shedTexture = useRef(!effectsState.audioTexture);
-  const shedMusic = useRef(!effectsState.audioMusic);
+  const seenFalls = useRef(0);
+  const chairPushed = useRef(false);
+  const doorOpened = useRef(false);
+  const inEnding = useRef(false);
 
-  useFrame(({ camera, clock }) => {
+  useFrame(({ clock }) => {
     // --- Key clacks, driven by the typing rig's tap counter (not a timer):
     //     a clack is only ever emitted in response to an observed tap.
     const taps = typingState.taps;
@@ -96,6 +127,34 @@ export function AudioTextures() {
         lastClackAt.current = elapsed;
       }
       seenTaps.current = taps;
+    }
+
+    // --- The walk out: the chair as he pushes off, a step when a foot lands, the door as he opens it.
+    //     The card means it is over, or was skipped, and every clock reads as
+    //     finished; none of that is played.
+    const { phase } = endingState;
+    if (phase === "idle" || phase === "card") {
+      if (inEnding.current) stopEndingSounds();
+      inEnding.current = false;
+      seenFalls.current = 0;
+      chairPushed.current = false;
+      doorOpened.current = false;
+    } else {
+      inEnding.current = true;
+      if (!chairPushed.current && endingSeconds("stands") >= PUSH_BACK_AT_S) {
+        chairPushed.current = true;
+        playChair();
+      }
+      const leaves = endingSeconds("lampOff");
+      const falls = footfalls(endingSeconds("walks"), leaves);
+      if (falls > seenFalls.current) {
+        playFootstep(HALL_FADE ** Math.max(falls - FOOTFALLS_IN_ROOM, 0));
+        seenFalls.current = falls;
+      }
+      if (!doorOpened.current && leaves >= DOOR_SOUND_AT_S) {
+        doorOpened.current = true;
+        playDoor();
+      }
     }
 
     // --- Hum brightness tracks the screen's own luminance.
@@ -112,36 +171,17 @@ export function AudioTextures() {
       lastDusk.current = dusk;
     }
 
-    // --- Earbud leak: audible only through the reveal, by distance to
-    //     HEAD_FOCUS — the point the reveal is framed on — so the sound and
-    //     the shot resolve the head to the same place by construction.
+    // --- What his headphones are playing. Every frame: it also starts and
+    //     rests the player, and does nothing when nothing has changed.
     const p = experienceState.scrollProgress;
-    let leak = ramp(p, LEAK_IN) * (1 - ramp(p, LEAK_OUT));
-    if (leak > 0) {
-      const d = camera.position.distanceTo(HEAD_FOCUS);
-      leak *= Math.min(
-        Math.max((LEAK_FAR - d) / (LEAK_FAR - LEAK_NEAR), 0),
-        1,
-      );
-    }
-    if (Math.abs(leak - lastLeak.current) > EPS) {
-      setEarbudLeak(leak);
-      lastLeak.current = leak;
-    }
-    tickEarbudMusic(leak > 0);
-
-    // --- Mirror 7.2's shed flags onto the garnish buses. Edge-triggered:
-    //     setBusShed ramps, so writing it every frame would never settle.
-    const wantTexture = !effectsState.audioTexture;
-    if (wantTexture !== shedTexture.current) {
-      setBusShed("texture", wantTexture);
-      shedTexture.current = wantTexture;
-    }
-    const wantMusic = !effectsState.audioMusic;
-    if (wantMusic !== shedMusic.current) {
-      setBusShed("music", wantMusic);
-      shedMusic.current = wantMusic;
-    }
+    setTrackLevel(
+      phase === "idle"
+        ? Math.max(
+            pass(p, TRACK_IN, TRACK_PUSH, TRACK_OUT),
+            pass(p, RETURN_IN, RETURN_PUSH, RETURN_OUT),
+          )
+        : 0,
+    );
   });
 
   return null;
