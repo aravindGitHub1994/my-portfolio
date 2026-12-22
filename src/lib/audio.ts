@@ -489,6 +489,24 @@ export function playClack(): void {
 }
 
 /**
+ * One syllable of the figure's voice (ADR-016 §1): a soft rounded blip, a few
+ * to a line, wandering in pitch so a sentence does not read as a beep. On the
+ * `ui` bus because it is a cue and not garnish, so the ladder never sheds it.
+ */
+export function playVoiceBlip(): void {
+  const r = textureRand();
+  tone({
+    bus: "ui",
+    freq: 165 + r * 55,
+    toFreq: 140 + r * 40,
+    type: "triangle",
+    peak: 0.1,
+    attack: 0.008,
+    decay: 0.055,
+  });
+}
+
+/**
  * Hard-drive seek chatter — paced by the 3.3 boot lines (one burst per
  * POST line), not by a timer of its own, so the drive "works" exactly when
  * the sequencer says the machine is working.

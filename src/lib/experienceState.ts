@@ -36,6 +36,28 @@ export const experienceState = {
    * outside the frustum.
    */
   powerAnchor: { x: 0.5, y: 0.5, onScreen: false },
+  /**
+   * The figure's face, projected by `HeadAnchor` each frame in the same
+   * normalized coordinates. `x`/`y` is the centre of the head, `mouthX`/`mouthY`
+   * the middle of the beard, where a bubble's tail points. `radius` is the
+   * head's radius as a fraction of viewport HEIGHT, hair included: the keep-out
+   * a bubble must stay clear of.
+   */
+  headAnchor: {
+    x: 0.5,
+    y: 0.5,
+    mouthX: 0.5,
+    mouthY: 0.5,
+    radius: 0,
+    onScreen: false,
+  },
+  /** Things a bubble may not cover, as projected rectangles in the same
+   *  coordinates (`HeadAnchor`): the CRT's glass, its whole case, and Ivy. */
+  keepClear: {
+    glass: { left: 0, top: 0, right: 0, bottom: 0 },
+    monitor: { left: 0, top: 0, right: 0, bottom: 0 },
+    cat: { left: 0, top: 0, right: 0, bottom: 0 },
+  },
   /** Dev-only perf readout (§7.2's recorded budgets). Written by
    *  `PerfCounter` each second in development and left at zero in
    *  production, where that component never mounts. */

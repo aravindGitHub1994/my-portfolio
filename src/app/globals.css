@@ -58,9 +58,15 @@
   --color-w98-amber: #ffb347;
   --color-w98-crash: #0000aa;
 
+  /* Speech bubbles (ADR-016 §1): ink on paper, in the scene and nowhere else. */
+  --color-bubble: #ffffff;
+  --color-bubble-ink: #111111;
+
   /* Openly-licensed period faces (public/fonts/, OFL — see LICENSES.md). */
   --font-w98: "Silkscreen", Verdana, Geneva, sans-serif;
   --font-w98-mono: "VT323", "Courier New", monospace;
+  /* The figure's speech bubbles only (ADR-016 §1). */
+  --font-comic: "Patrick Hand", cursive;
 
   /* ---- Motion ---- */
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
@@ -78,6 +84,14 @@
   src: url("/fonts/Silkscreen-Regular.ttf") format("truetype");
   font-weight: 400;
   font-display: swap;
+}
+/* `block`: a bubble is measured once when its line starts, and a swap after
+   that would leave the outline fitted to the wrong lettering. */
+@font-face {
+  font-family: "Patrick Hand";
+  src: url("/fonts/PatrickHand-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: block;
 }
 @font-face {
   font-family: "VT323";

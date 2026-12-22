@@ -8,10 +8,8 @@
 // Pressing it is the visitor's one deliberate gesture — it unlocks audio
 // (6.1) and starts the boot sequencer. Scroll stays parked (Lenis stopped)
 // until the desktop settles; the boot auto-plays and never scrubs.
-// Every visitor is *told* how to skip (gate 3.3 §4.3), and as of ADR-014 §6
-// what they are told depends on their pointer class: a coarse pointer has
-// no key to press, so it is offered a tap and the pointer skip is armed at
-// `idle` for it. The returning visitor's `skip intro` link is gone.
+// Skipping is `SkipIntro`'s job (ADR-016 §7); this file only knows how to end
+// its own press and boot when that asks.
 //
 // The affordance is a DOM `<button>` pinned over the projected 3D button
 // rather than a raycast on the mesh: `unlockAudio()` has to run
@@ -39,7 +37,7 @@ import { unlockAudio } from "@/lib/audio";
 import { experienceState } from "@/lib/experienceState";
 import { REST_POINTS } from "@/lib/chapters";
 import { HOW_I_BUILT_LINK, RESUME_LINK, SITE } from "@/lib/nav";
-import { coarsePointer } from "@/lib/shellLayout";
+import { attachOpeningSkip } from "@/lib/openingSkip";
 import {
   armPowerPress,
   attachPowerContact,
@@ -131,14 +129,6 @@ const TITLE_FADE_MS = POST_MS * 0.55;
 export function PowerOn() {
   const lenisRef = useLenisRef();
   const [stage, setStage] = useState<"idle" | "booting" | "done">("idle");
-  // Pointer class decides both the announced copy and whether the pointer
-  // skip is live at `idle` (ADR-014 §6). Read once in a lazy initializer,
-  // the same mechanism `ScrollHint.tsx:57` uses for the same branch: this
-  // whole tree is behind `WorkstationRoot`'s `ssr: false` import, so there
-  // is no hydration pass to mismatch, and reading it in an effect instead
-  // would paint the wrong line of copy first and swap it — a flash of
-  // "any key skips the intro" on a device with no keys.
-  const [coarse] = useState(coarsePointer);
   const boot = useRef<BootController | null>(null);
   const ring = useRef<HTMLButtonElement>(null);
   const watchdog = useRef(0);
@@ -153,7 +143,10 @@ export function PowerOn() {
     const lenis = lenisRef?.current;
     if (stage === "idle") lenis?.scrollTo(0, { immediate: true });
     lenis?.stop();
-    return () => lenis?.start();
+    // A skip lands on the dock, which stops Lenis for itself.
+    return () => {
+      if (!experienceState.docked) lenis?.start();
+    };
   }, [lenisRef, stage]);
 
   // Follow the projected button. A rAF writing `transform` straight to the
@@ -247,100 +240,22 @@ export function PowerOn() {
     watchdog.current = window.setTimeout(forcePowerContact, PRESS_WATCHDOG_MS);
   };
 
-  const skip = () => {
-    window.localStorage.setItem(SEEN_KEY, "1");
-    // Its own gesture — a skip can happen without power ever being
-    // pressed, and the shell still needs audio. Idempotent.
-    unlockAudio();
-    window.clearTimeout(watchdog.current);
-    window.clearTimeout(pan.current);
-    // Brings the arm home rather than freezing it mid-reach, and releases
-    // the figure — the skip path must not strand a hand over the tower.
-    skipPowerPress();
-    if (boot.current) boot.current.skip();
-    else startBoot().skip();
-    // Land where the boot pan was going. A skip from mid-pan otherwise
-    // hands scroll back at an arbitrary point inside chapter 0, and the
-    // first wheel notch would then start from a frame nobody composed.
-    const px = chapterZeroPx();
-    if (px >= 0) {
-      lenisRef?.current?.scrollTo(px, { immediate: true, force: true });
-    }
-    setStage("done");
-  };
-
-  // Any key or click skips the boot (owner's call, session 18 — plan-0010
-  // §2.3 lists the path but it had never existed; the only skip at the time
-  // was a returning visitor's link, which ADR-014 §6 has since deleted).
-  //
-  // **It no longer hides.** Gate 3.3 §4.3 asked whether the hatch should
-  // announce itself and the owner said yes, on the entry frame — so the
-  // copy is at the bottom of the shot below, and *not* over the boot, where
-  // a line of text would sit on top of the POST and the splash for fifteen
-  // seconds and undo what 2.2 bought.
-  //
-  // Announcing it there is what forces the key path to be live at `idle`
-  // too: copy that promises a skip has to be true where it is read. So the
-  // keys are armed from the moment the entry mounts. The same principle,
-  // applied to a device with no keys, is what arms the POINTER at `idle`
-  // for a coarse pointer — see the effect below.
-  const skipRef = useRef<() => void>(() => {});
-  // Assigned in an effect, not during render — `skip` closes over this
-  // render's `stage`, and the compiler rules forbid mutating during render.
-  useEffect(() => {
-    skipRef.current = skip;
-  });
+  // The Skip button and the keys live in `SkipIntro`, which outlasts this
+  // component. What is only possible here is ending the press and the boot.
   useEffect(() => {
     if (stage === "done") return;
-    const onKey = (e: KeyboardEvent) => {
-      // Modifiers and Tab are navigation, not intent — skipping on Tab
-      // would punish the keyboard visitor for orienting themselves.
-      if (e.key === "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
-      // F1–F12 belong to the browser. Cheap to exclude, and it saves the
-      // reviewer from their own gate: the 3.3 checklist opens DevTools on
-      // the entry frame, and F12 throwing the opening away is a trap.
-      if (/^F\d{1,2}$/.test(e.key)) return;
-      // Enter and Space on a focused control are that control's. The power
-      // button is `autoFocus`ed, so those two keys are how a keyboard
-      // visitor presses power — reading them as "skip" would take the
-      // opening away from the one person who asked to see it.
-      const target = e.target as Element | null;
-      if ((e.key === "Enter" || e.key === " ") && target?.closest("button, a"))
-        return;
-      skipRef.current();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return attachOpeningSkip(() => {
+      window.localStorage.setItem(SEEN_KEY, "1");
+      window.clearTimeout(watchdog.current);
+      window.clearTimeout(pan.current);
+      // Brings the arm home rather than freezing it mid-reach, and releases
+      // the figure: a skip must not strand a hand over the tower.
+      skipPowerPress();
+      if (boot.current) boot.current.skip();
+      else startBoot().skip();
+      setStage("done");
+    });
   }, [stage]);
-  // **On a FINE pointer the pointer half stays boot-only, and stays
-  // unannounced.** Before the press the frame is "a dark room and one
-  // glowing button" and the ring is the only thing in it that answers a
-  // pointer; a stray click on the backdrop losing the whole opening would
-  // be a worse trade than the one §4.3 asked for. Only the announced key
-  // path is live at `idle`. That reasoning is unchanged and is now
-  // explicitly scoped to a mouse.
-  //
-  // **On a COARSE pointer it inverts (ADR-014 §6).** There is no key, so
-  // the announced copy above promises something the visitor cannot do, and
-  // the returning visitor's link — the element the owner asked to delete —
-  // was their only way out of the entry frame. §3a's own principle, *copy
-  // that promises a skip has to be true where it is read*, is what forces
-  // the pointer to be armed at `idle` here. So §3a is preserved where it
-  // was aimed and narrowed where it does not apply.
-  useEffect(() => {
-    if (stage === "done") return;
-    if (stage === "idle" && !coarse) return;
-    const onPointer = (e: PointerEvent) => {
-      // The mute toggle is reachable throughout the boot by design; a
-      // click on it is that control's, not a skip.
-      const target = e.target as Element | null;
-      if (target?.closest("button, a, [role='button']")) return;
-      skipRef.current();
-    };
-    window.addEventListener("pointerdown", onPointer);
-    return () => window.removeEventListener("pointerdown", onPointer);
-  }, [stage, coarse]);
 
   if (stage === "done") return null;
 
@@ -416,54 +331,21 @@ export function PowerOn() {
         />
       </button>
 
-      {/* The instruction and its escape hatch stay parked at the bottom of
-          the frame: they are page furniture, and letting them ride the
-          projected anchor would jitter text against the scene. One thing to
-          do, one way out of it — two lines, and as of ADR-014 §6 that is
-          all, for every visitor and every pointer class. */}
+      {/* The links stay parked at the bottom of the frame. The invitation
+          and the skip copy that used to sit above them are gone (ADR-016 §7):
+          the figure says the first, and `SkipIntro` is the second. */}
       <div className="absolute inset-x-0 bottom-[12vh] flex flex-col items-center gap-5 px-6">
-        <div className="flex flex-col items-center gap-1.5 text-center">
-          {/* The invitation (item 5, owner's pick). House voice is ADR-012
-              §1's deadpan machine: it explains the ring, sets the year, and
-              does not oversell what is behind the button. 36 characters at
-              16 px in VT323 (0.40 em advance) is 230 px against the 312 px a
-              360 px viewport leaves after `px-6`, so it holds one line at
-              the width `PowerOn.tsx`'s layout note is measured against. */}
-          <p className="font-w98-mono text-base text-ink-muted [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
-            The machine has been off since 1998.
-          </p>
-          <p className="font-w98-mono text-base tracking-widest text-ink uppercase [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
-            press power
-          </p>
-          {/* Gate 3.3 §4.3 — the owner's call: the skip announces itself,
-              here on the entry frame rather than over the boot. Muted and
-              lower-case so it reads as the way out, not as the invitation.
-              ADR-014 §6: the promise has to be true where it is read, and
-              a touch visitor has no key. */}
-          <p className="font-w98-mono text-base text-ink-muted [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
-            {coarse ? "tap anywhere to skip" : "any key skips the intro"}
-          </p>
-        </div>
-
         {/* Item 3: the way out for a recruiter who is not going to ride a
             six-chapter camera move to find the PDF. After the controls in
             the DOM, so tab order stays power button → résumé and `autoFocus`
             still lands on the button.
 
             `pointer-events-auto` because the overlay root is
-            `pointer-events-none`. The skip-on-tap listener above needs no
-            change for it: line 338 already returns on
-            `closest("button, a, [role='button']")`, so a coarse-pointer tap
-            on this link downloads the file instead of throwing the opening
-            away. The keydown skip at line 309 already exempts Enter/Space on
-            an anchor for the same reason. */}
+            `pointer-events-none`. */}
         {/* Slice 10 adds the essay beside it, on ONE row rather than a
             fifth stacked line. Measured against the same 360 px budget the
             note above uses: "Resume" 38 px + separator + "How I built this"
-            ~128 px is well inside the 312 px `px-6` leaves. Both anchors,
-            so both are exempted from the tap-skip and keydown-skip by the
-            same `closest("button, a, …")` guards. Tab order is unchanged:
-            power button → résumé → essay. */}
+            ~128 px is well inside the 312 px `px-6` leaves. */}
         <div className="flex items-center gap-3">
           <a
             href={RESUME_LINK.href}

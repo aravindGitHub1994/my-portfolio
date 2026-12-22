@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLenisRef } from "@/components/LenisProvider";
 import { experienceState } from "@/lib/experienceState";
-import { DOCK_REST_INDEX, REST_POINTS } from "@/lib/chapters";
+import { DOCK_REST_INDEX, REST_POINTS, vhToProgress } from "@/lib/chapters";
 import { allWindowsIdle, DESKTOP_H, subscribeWin98 } from "@/lib/win98State";
 import { setHumDucked } from "@/lib/audio";
 import { useWin98Version } from "@/components/win98/shell/useWin98";
@@ -31,19 +31,22 @@ import {
 import { computeDockRect, type DockRect } from "./dockAlignment";
 import { DockHint } from "./DockHint";
 
+// These three are distances on the page, so they are written in vh and
+// converted. The numbers are the ones the owner tuned on the 750 vh runway
+// (0.012, 0.05 and 0.002 of it), and now survive the runway changing length.
 /** Engage when |progress − rest| falls inside this... */
-const ENGAGE_EPS = 0.012;
+const ENGAGE_EPS = vhToProgress(7.8);
 /** ...and only re-arm after it has left by this much (hysteresis, so the
  *  post-undock scroll can't immediately re-dock). Must stay comfortably
  *  larger than ENGAGE_EPS or an undock re-docks itself. */
-const REARM_EPS = 0.05;
+const REARM_EPS = vhToProgress(32.5);
 /** Glide from wherever the latch caught the visitor to the exact square-on
  *  dock pose, in seconds. The camera samples scrub progress raw (no
  *  damping), so this IS the camera move. */
 const LATCH_S = 0.3;
 /** Already this close to the pose — the slow-approach case — so glide
  *  nothing and reveal on the spot. */
-const LATCH_SKIP_EPS = 0.002;
+const LATCH_SKIP_EPS = vhToProgress(1.3);
 /** Safety net for the glide's onComplete: a throttled tab may never fire
  *  it, and the visitor must never be left with scroll stopped and no
  *  shell. Same defence as FADE_FALLBACK_MS below, one stage earlier. */

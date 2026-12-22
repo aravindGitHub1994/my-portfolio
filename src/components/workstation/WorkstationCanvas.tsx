@@ -10,6 +10,7 @@ import { mulberry32 } from "@/lib/prng";
 import type { FidelityTier } from "@/lib/gpuTier";
 import { sampleCameraPath, setViewportAspect } from "./choreography/cameraPath";
 import { journeyFov, REF_FOV_DEG } from "./choreography/viewport";
+import { HeadAnchor } from "./choreography/HeadAnchor";
 import { PowerButtonAnchor } from "./choreography/PowerButtonAnchor";
 import {
   CharacterScene,
@@ -244,6 +245,8 @@ export function WorkstationCanvas({
               screen (2.2). After the camera, so it projects this frame's
               pose rather than the previous one's. */}
           <PowerButtonAnchor />
+          {/* …and where his head is, for the speech bubble (ADR-016 §1). */}
+          <HeadAnchor />
           {/* Tier-2/3 texture audio (6.2) — frame reader only, no scene
               contribution; silent until the power press builds a context. */}
           <AudioTextures />

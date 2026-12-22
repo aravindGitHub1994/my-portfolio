@@ -1,56 +1,109 @@
-// Chapter/scroll data for the Workstation journey (ADR-012 §5) — data, not
-// JSX. The runway div (WorkstationRoot) is sized from RUNWAY_LENGTH_VH and
-// the choreography snaps to REST_POINTS. Spans here are placeholders that
-// slice 4.1 finalizes against the ~60–90 s pacing target.
+// Chapter, stop and scroll data for the Workstation journey (ADR-012 §5 as
+// amended by ADR-016 §2) — data, not JSX. The runway div is sized from
+// RUNWAY_LENGTH_VH, the choreography settles on STOPS, and the camera path
+// composes one frame per stop.
+//
+// A CHAPTER is a stretch of scroll. A STOP is a composed frame where the page
+// may rest, with at most one line of dialogue. A chapter may hold several.
 
 export interface Chapter {
   slug: string;
   title: string;
-  /**
-   * Scroll span in viewport-heights. 0 = an auto-play beat that owns no
-   * scrub span. No chapter uses 0 today; the case is kept because the
-   * arithmetic below and `chapterAtProgress` both have to mean something
-   * if one ever does again.
-   */
+  /** Scroll span in viewport-heights: the sum of its stops' approaches. */
   lengthVh: number;
 }
 
-export const CHAPTERS: Chapter[] = [
-  // Chapter 0 owns real scroll span as of ADR-013 §2. ADR-014 §1/§2 then
-  // recomposed both ends of it: the film opens high and wide from behind
-  // the figure's right and comes to rest on a monitor medium, so this span
-  // is now the length of that whole move across the room rather than the
-  // 165 mm between a button and the glass. The boot still never scrubs — `PowerOn`
-  // stops Lenis for its whole duration and releases when the desktop
-  // settles, so this span is only ever scrubbed *after* the boot, which is
-  // what keeps ADR-012 §5's "scrubbing a boot backwards feels wrong" true.
-  { slug: "power-on", title: "Power On", lengthVh: 90 },
-  { slug: "the-glow", title: "The Glow", lengthVh: 120 },
-  { slug: "the-man", title: "The Man", lengthVh: 140 },
-  { slug: "the-room", title: "The Room", lengthVh: 140 },
-  { slug: "the-dock", title: "The Dock", lengthVh: 120 },
-  { slug: "sign-off", title: "Sign-off", lengthVh: 140 },
+export type StopId =
+  | "opening"
+  | "monitor"
+  | "reveal-1"
+  | "reveal-2"
+  | "reveal-3"
+  | "keyboard"
+  | "mug"
+  | "cat"
+  | "shoulder"
+  | "dock"
+  | "sign-off";
+
+interface StopDef {
+  id: StopId;
+  /** Index into CHAPTERS. */
+  chapter: number;
+  /** Scroll distance from the previous stop, in viewport-heights. Long
+   *  camera moves get more of it, so the ride keeps an even pace. */
+  approachVh: number;
+}
+
+const CHAPTER_NAMES = [
+  { slug: "power-on", title: "Power On" },
+  { slug: "the-reveal", title: "The Reveal" },
+  { slug: "the-details", title: "The Details" },
+  { slug: "over-the-shoulder", title: "Over the Shoulder" },
+  { slug: "the-dock", title: "The Dock" },
+  { slug: "sign-off", title: "Sign-off" },
 ];
 
-/** Total scrollable runway length in vh (the sticky viewport adds itself). */
-export const RUNWAY_LENGTH_VH = CHAPTERS.reduce(
-  (sum, chapter) => sum + chapter.lengthVh,
+// The boot never scrubs: `PowerOn` stops Lenis for its whole duration and
+// drives the page to "monitor" itself, so the first span is only ever
+// scrubbed after the boot. That keeps ADR-012 §5's "scrubbing a boot
+// backwards feels wrong" true.
+const STOP_DEFS: StopDef[] = [
+  { id: "opening", chapter: 0, approachVh: 0 },
+  { id: "monitor", chapter: 0, approachVh: 90 },
+  { id: "reveal-1", chapter: 1, approachVh: 110 },
+  { id: "reveal-2", chapter: 1, approachVh: 60 },
+  { id: "reveal-3", chapter: 1, approachVh: 60 },
+  { id: "keyboard", chapter: 2, approachVh: 70 },
+  { id: "mug", chapter: 2, approachVh: 70 },
+  { id: "cat", chapter: 2, approachVh: 120 },
+  { id: "shoulder", chapter: 3, approachVh: 90 },
+  { id: "dock", chapter: 4, approachVh: 110 },
+  { id: "sign-off", chapter: 5, approachVh: 140 },
+];
+
+export const CHAPTERS: Chapter[] = CHAPTER_NAMES.map((name, index) => ({
+  ...name,
+  lengthVh: STOP_DEFS.reduce(
+    (sum, stop) => (stop.chapter === index ? sum + stop.approachVh : sum),
+    0,
+  ),
+}));
+
+/** Total runway length in vh. The sticky viewport is not scrolled past, so
+ *  the scrollable span is one viewport shorter — see `vhToProgress`. */
+export const RUNWAY_LENGTH_VH = STOP_DEFS.reduce(
+  (sum, stop) => sum + stop.approachVh,
   0,
 );
 
-/**
- * Normalized [0..1] progress where each chapter comes to rest (its end).
- * `REST_POINTS[0]` is where the boot pan lands: a medium on the monitor
- * (ADR-014 §2). It used to be an extreme close-up on the glass, and that
- * shot is cut from the film rather than moved.
- */
-export const REST_POINTS: number[] = (() => {
+export interface Stop {
+  id: StopId;
+  chapter: number;
+  /** Normalized [0..1] scrub progress. */
+  p: number;
+}
+
+/** Every frame the page may rest on, in scroll order. */
+export const STOPS: Stop[] = (() => {
   let acc = 0;
-  return CHAPTERS.map((chapter) => {
-    acc += chapter.lengthVh;
-    return acc / RUNWAY_LENGTH_VH;
+  return STOP_DEFS.map(({ id, chapter, approachVh }) => {
+    acc += approachVh;
+    return { id, chapter, p: acc / RUNWAY_LENGTH_VH };
   });
 })();
+
+/** Progress of a named stop. For module constants, not for frame loops. */
+export function stopProgress(id: StopId): number {
+  const stop = STOPS.find((s) => s.id === id);
+  if (!stop) throw new Error(`[chapters] unknown stop ${id}`);
+  return stop.p;
+}
+
+/** Progress where each chapter ends: its final stop. */
+export const REST_POINTS: number[] = CHAPTERS.map((_, index) =>
+  Math.max(...STOPS.filter((s) => s.chapter === index).map((s) => s.p)),
+);
 
 /**
  * Index into CHAPTERS/REST_POINTS of the dock chapter. Named because three
@@ -61,13 +114,21 @@ export const REST_POINTS: number[] = (() => {
  */
 export const DOCK_REST_INDEX = 4;
 
+/**
+ * A scroll distance in viewport-heights, as progress.
+ *
+ * Bands around a rest point are felt in pixels, so they are written in vh and
+ * converted here. Typed as fractions of the runway they changed size every
+ * time a chapter was added (ADR-013 §2 and ADR-016 both hit that).
+ */
+export function vhToProgress(vh: number): number {
+  return vh / (RUNWAY_LENGTH_VH - 100);
+}
+
 /** Index of the chapter whose scrub span contains `progress` (0..1). */
 export function chapterAtProgress(progress: number): number {
-  let acc = 0;
-  for (let i = 0; i < CHAPTERS.length; i++) {
-    if (CHAPTERS[i].lengthVh === 0) continue;
-    acc += CHAPTERS[i].lengthVh / RUNWAY_LENGTH_VH;
-    if (progress <= acc) return i;
+  for (let i = 0; i < REST_POINTS.length; i++) {
+    if (progress <= REST_POINTS[i]) return i;
   }
   return CHAPTERS.length - 1;
 }

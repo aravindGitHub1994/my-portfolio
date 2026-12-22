@@ -1,26 +1,42 @@
-# HANDOFF — next up: `figure-speaks` (ADR-016 + plan-0013), designed, nothing built (2026-12-22)
+# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 5 built (2026-12-22)
 
 ## Start here next session
 
-**State:** on branch `figure-speaks`, cut from `main` at `85cf93b`. No code has changed. The
-branch holds one commit, documents only, **not pushed**:
+**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 5
+are built, lint and build pass, and **nothing since `716eae0` is committed**: the owner has
+not asked for a commit. Check `git status` first.
 
-- `docs/decisions/ADR-016-the-figure-speaks-and-the-room-empties.md` — status **Proposed**
-- `docs/plans/implementation-plan-0013.md` — 16 slices (0 to 15), status **draft**
-- this file
+**Waiting on the owner:**
 
-**The owner has not yet approved either document.** They were presented; the next message asked
-for this handoff. So, in order:
+- Reading `public/resume.pdf` (slice 1) and the two project write-ups (slice 2).
 
-1. Ask the owner whether ADR-016 and plan-0013 are approved.
-2. On a yes: do slice 0 (mark the ADR Accepted, amendment
-   notes, `CONTEXT.md`, rule files, `.gitignore`), then slice 1 (resume content and PDF).
-3. Slices 3, 4, 6, 7 and 11 depend only on slice 0. The plan has the full graph.
+Slice 3's scroll feel **passed**: the owner tried it and said it feels good.
 
-**Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It is the owner's original, it is
-untracked, and it contains their phone number. Never use `git add -A` until slice 0 has ignored
-it. `graphify-out/` is also untracked, holds only an unfinished cache, and the owner said to
-leave it alone.
+**Next, in any order:** slices 6 (dusk to night), 7 (shadows), 8 (cats) and 11 (leg joints). Then
+slice 9, the owner's gate on the whole film.
+
+**Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It carries the owner's phone number and
+is now gitignored. `graphify-out/` is untracked and the owner said to leave it alone.
+
+**Learned while building:**
+
+- **The page settles itself** (`choreography/settle.ts`), not through `lenis/snap`: that picks the
+  nearest stop, and never hears a dragged scrollbar or a phone's momentum.
+- **Bands around a stop are written in vh** (`vhToProgress`), so changing the runway no longer
+  resizes the dock's catch zone.
+- **Check a camera position against his moving arms**, not only the seated pose. The first
+  keyboard shot had his sleeve through the lens whenever he lifted the mug. Still open: a sip can
+  cross the last moment before the dock, as it already does on `main`.
+- **One scroll reaches one stop at most** (`gestureLimit` in `settle.ts`), because the owner found
+  that a hard scroll skipped lines. A wheel is refused through `attachScrollGate`; touch is clamped.
+  Tested headless with real touch events, not yet on a real phone.
+- **Where each bubble goes** is `PLACEMENTS` in `SpeechBubble.tsx`. Line 11 waits for the ending.
+- **Skipping only moves the page**; `DockSwap` does the docking. `src/lib/openingSkip.ts` ends the boot.
+- **The dev server can serve stale CSS** after a new `@theme` token. Judge colour on a build.
+- **Serve a copy of `out/`, never the folder itself**: a server holding it open fails the build.
+- **Real-GPU headless works here**: Chrome with `--headless=new --use-angle=d3d11
+  --ignore-gpu-blocklist`, driven by `playwright-core` from outside the repo, gave 25 to 37 fps.
+- The website PDF comes from `docs/resume.md` through `npm run resume`.
 
 ## What is being built
 
@@ -66,9 +82,9 @@ closing wide, and a skippable ending.
 
 ## What this session found in the code
 
-- **The camera stutters because every key has a full stop**, including keys that only steer round
+- *(fixed in slice 3)* **The camera stutters because every key has a full stop**, including keys that only steer round
   the figure (`cameraPath.ts`, `sampleCameraPath`). The fix is to the motion, not the route.
-- **Snapping is `proximity` at 20 %**, so the page can rest between shots. Lenis's snap also has
+- *(replaced in slice 3)* **Snapping is `proximity` at 20 %**, so the page can rest between shots. Lenis's snap also has
   `mandatory` and `lock` types.
 - **Six chapters survive and the dock is still index 4**, so `DOCK_REST_INDEX` keeps its meaning.
   Stops become a separate list.
@@ -80,7 +96,7 @@ closing wide, and a skippable ending.
 - **Plan-0012 slice 6 gets reversed.** The shutdown lift in `Lighting.tsx` exists so he can be
   seen still typing after a shutdown. In the new ending he leaves.
 - **The phone number is also in** `public/resume.pdf`, `docs/resume.pdf` and `docs/resume.md`.
-  Slice 1 replaces all three. Clearing git history is out of scope.
+  Slice 1 replaced all three. Clearing git history is out of scope.
 - **`stats.ts` disagrees with its own comments.** `bootScript.ts` reads that list by position, so
   keep the order.
 

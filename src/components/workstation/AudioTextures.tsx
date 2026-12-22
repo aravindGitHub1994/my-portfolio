@@ -26,6 +26,7 @@ import {
   setHumBrightness,
   tickEarbudMusic,
 } from "@/lib/audio";
+import { stopProgress } from "@/lib/chapters";
 import { experienceState } from "@/lib/experienceState";
 import { typingState } from "./character/typing";
 import { screenLight } from "./scene/screenLight";
@@ -33,25 +34,22 @@ import { effectsState } from "./scene/sheddable";
 import { HEAD_FOCUS } from "./choreography/cameraPath";
 
 /**
- * Leak falloff, in world units from the head.
- *
- * Tuned against the real ch. 2 poses in `cameraPath.ts` rather than picked
- * by feel: the ch. 2 rest sits 1.28 from the head (→ ~0.72 level, present
- * but plainly a leak), the ch. 2→3 arc 1.46 (→ ~0.55, fading as the camera
- * swings away), and the ch. 3 wide shot 2.19 (→ silent).
+ * Leak falloff, in world units from the head. Measured against the reveal's
+ * three stops, which sit 1.0, 0.85 and 0.74 from it: about 0.62 to 0.79 of
+ * full level, present but plainly a leak, and rising as the camera pushes in.
  */
 const LEAK_FAR = 2.0;
-const LEAK_NEAR = 1.0;
+const LEAK_NEAR = 0.4;
 /**
- * The leak belongs to the ch. 2 orbit — the beat whose framing note is
- * literally "the figure's profile (earbud/beard/forearm)".
- *
- * This chapter gate is load-bearing, not belt-and-braces: ch. 1's rest
- * pose sits 0.53 from the head — CLOSER than ch. 2's — because the screen
- * close-up is near the face. On distance alone the leak would be loudest
- * during the opening beat, where the earbud isn't even the subject.
+ * The leak belongs to the reveal, the one beat where the earbud is in shot.
+ * Distance alone cannot say so: the monitor stop and the keyboard stop are
+ * both closer to the head than the reveal is. So it fades in on the way to
+ * the first reveal stop and out on the way to the keyboard.
  */
-const LEAK_CHAPTER = 2;
+const LEAK_IN = [stopProgress("monitor"), stopProgress("reveal-1")] as const;
+const LEAK_OUT = [stopProgress("reveal-3"), stopProgress("keyboard")] as const;
+const ramp = (p: number, [a, b]: readonly [number, number]) =>
+  Math.min(Math.max((p - a) / (b - a), 0), 1);
 /**
  * Minimum spacing between clacks, in seconds.
  *
@@ -114,21 +112,17 @@ export function AudioTextures() {
       lastDusk.current = dusk;
     }
 
-    // --- Earbud leak: audible only when the ch. 2 orbit brings the camera
-    //     near the figure's head. Measured against HEAD_FOCUS — the very
-    //     vector ch. 2's key frames aim at — so the sound and the shot
-    //     resolve the head to the same point by construction. It is a
-    //     module constant (the path lerps into out-params, never into the
-    //     keys), so it can be read directly without a defensive copy.
-    let leak = 0;
-    if (experienceState.chapterIndex === LEAK_CHAPTER) {
+    // --- Earbud leak: audible only through the reveal, by distance to
+    //     HEAD_FOCUS — the point the reveal is framed on — so the sound and
+    //     the shot resolve the head to the same place by construction.
+    const p = experienceState.scrollProgress;
+    let leak = ramp(p, LEAK_IN) * (1 - ramp(p, LEAK_OUT));
+    if (leak > 0) {
       const d = camera.position.distanceTo(HEAD_FOCUS);
-      leak =
-        d >= LEAK_FAR
-          ? 0
-          : d <= LEAK_NEAR
-            ? 1
-            : (LEAK_FAR - d) / (LEAK_FAR - LEAK_NEAR);
+      leak *= Math.min(
+        Math.max((LEAK_FAR - d) / (LEAK_FAR - LEAK_NEAR), 0),
+        1,
+      );
     }
     if (Math.abs(leak - lastLeak.current) > EPS) {
       setEarbudLeak(leak);

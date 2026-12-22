@@ -11,6 +11,8 @@ import { ExperienceBoundary } from "./ExperienceBoundary";
 import { PowerOn } from "./PowerOn";
 import { ScrollHint } from "./ScrollHint";
 import { SignOff } from "./SignOff";
+import { SkipIntro } from "./SkipIntro";
+import { SpeechBubble } from "./SpeechBubble";
 import { DockSwap } from "./crt/DockSwap";
 import { MuteToggle } from "./MuteToggle";
 import { FidelityPrompt } from "./FidelityPrompt";
@@ -131,9 +133,12 @@ export default function WorkstationExperience() {
       />
       <Choreography runway={runway} />
       {/* Ch. 0 entry gesture, and — since ADR-014 §9 — the title card
-          that used to be `TitleBeats` playing across chapter 1. Chapter 1
-          now has no DOM overlay at all; its job is the glow. */}
+          that used to be `TitleBeats` playing across chapter 1. */}
       <PowerOn />
+      {/* What he says at each stop (ADR-016 §1). */}
+      <SpeechBubble />
+      {/* Straight to the desktop, from anywhere before it (ADR-016 §7). */}
+      <SkipIntro />
       {/* Says "scroll" wherever the journey has come to a stop (9.2). */}
       <ScrollHint />
       {/* Ch. 4 painter→DOM swap at the dock rest point (4.2). */}

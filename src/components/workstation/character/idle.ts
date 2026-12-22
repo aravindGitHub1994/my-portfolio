@@ -32,6 +32,21 @@ export type IdleUpdate = (elapsed: number, delta: number) => void;
  *  that snaps this from 0 to its full value snaps the head. */
 export const headOffset = { pitch: 0, yaw: 0 };
 
+/** Set by `nod()`, consumed on the driver's next tick: only the frame loop
+ *  has the clock the nod runs on. */
+let nodRequested = false;
+
+/** One small nod, for the start of a spoken line (ADR-016 §1). A request
+ *  rather than an offset, so the driver owns its easing and it can be added
+ *  to the sway and to a sip already in progress. */
+export function nod(): void {
+  nodRequested = true;
+}
+
+const NOD_DURATION = 0.7;
+/** Radians, chin down. */
+const NOD_DEPTH = 0.085;
+
 const BREATH_PERIOD = 4.2;
 const BLINK_DURATION = 0.14;
 /** Resting eyelid scale — a hairline crease, not a closed lid. */
@@ -44,20 +59,35 @@ export function createIdle(targets: IdleTargets, seed: number): IdleUpdate {
   const baseRotY = head.rotation.y;
   let nextBlinkAt = 1.5 + rnd() * 3;
   let blinkStart = -1;
+  let nodStart = -1;
+  // A request left over from before this figure existed is not its nod.
+  nodRequested = false;
 
   return (elapsed) => {
+    if (nodRequested) {
+      nodRequested = false;
+      nodStart = elapsed;
+    }
+    let nodPitch = 0;
+    if (nodStart >= 0) {
+      const t = (elapsed - nodStart) / NOD_DURATION;
+      // sin² leaves and returns with no jolt at either end.
+      if (t >= 1) nodStart = -1;
+      else nodPitch = -NOD_DEPTH * Math.sin(t * Math.PI) ** 2;
+    }
+
     // Breathing — chest scale, ~4 s period, subtler in x than y/z.
     const breath = Math.sin((elapsed / BREATH_PERIOD) * Math.PI * 2);
     const lift = 1 + breath * 0.013;
     chest.scale.set(1 + breath * 0.006, lift, lift);
 
     // Head sway — two incommensurate sines so it never visibly loops.
-    // `headOffset` rides on top: the sip's tilt is added here rather than
-    // written by the sip, so this stays the only writer of head.rotation.
+    // `headOffset` and the nod ride on top: both are added here rather than
+    // written elsewhere, so this stays the only writer of head.rotation.
     head.rotation.y = baseRotY + Math.sin(elapsed * 0.31) * 0.045 +
       Math.sin(elapsed * 0.83) * 0.02 + headOffset.yaw;
     head.rotation.x = baseRotX + Math.sin(elapsed * 0.47) * 0.02 +
-      headOffset.pitch;
+      headOffset.pitch + nodPitch;
 
     // Blinks — randomized 2–6 s apart (seeded), ~140 ms each.
     if (blinkStart < 0 && elapsed >= nextBlinkAt) {

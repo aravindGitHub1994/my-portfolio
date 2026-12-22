@@ -27,7 +27,7 @@ import {
 import { startBoot, type BootController } from "@/lib/bootSequencer";
 import { paintScreen } from "@/components/win98/painter";
 import { experienceState } from "@/lib/experienceState";
-import { DOCK_REST_INDEX, REST_POINTS } from "@/lib/chapters";
+import { DOCK_REST_INDEX, REST_POINTS, vhToProgress } from "@/lib/chapters";
 import { screenLight } from "../scene/screenLight";
 import {
   createCrtMaterial,
@@ -46,7 +46,7 @@ const TONE_H = 6;
  *  flat DOM shell matches at the swap moment; restores on undock because
  *  it's a pure function of progress. Harness scenes sit far from the rest
  *  point and keep full curvature. */
-const DOCK_FLATTEN_WINDOW = 0.06;
+const DOCK_FLATTEN_WINDOW = vhToProgress(39);
 
 interface Tone {
   r: number;
