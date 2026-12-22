@@ -2,7 +2,7 @@
 
 Implements [ADR-017](../decisions/ADR-017-recorded-sounds-headphones-and-always-3d.md).
 
-**Status:** approved by the owner on 2026-12-23. Slices 0 to 7 are built and accepted; slice 8 waits for the owner to try it on a laptop and a phone. The originals are already in
+**Status:** approved by the owner on 2026-12-23. All slices are built and accepted, and merged to `main`. The originals are already in
 `assets-src/audio/`.
 **Branch:** `sound-and-switch`, cut from `main` at `cef51c2`.
 
@@ -63,4 +63,4 @@ Needs 5 and 6.
 
 ## Slice 8 — Whole-film check · HITL
 - [x] Full run, frame rate compared inside one page with the additions on and off.
-- [ ] Owner has tried it on a laptop and a phone, then gives the word to merge.
+- [x] Owner has tried it on a laptop and a phone, then gives the word to merge.

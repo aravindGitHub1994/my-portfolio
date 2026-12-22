@@ -1,13 +1,11 @@
-# HANDOFF — `sound-and-switch` (ADR-017 + plan-0014): slices 0 to 7 built (2026-12-23)
+# HANDOFF — `sound-and-switch` (ADR-017 + plan-0014): finished and merged (2026-12-23)
 
 ## Start here next session
 
-**State:** the owner approved ADR-017 and plan-0014 on 2026-12-23. Branch `sound-and-switch` is cut
-from `main` at `cef51c2`. Slices 0 to 7 are built, committed and pushed. Check `git status` first.
+**State:** plan-0014 is done. The owner tried it on their phone on 2026-12-23 and gave the word;
+`sound-and-switch` is merged into `main`.
 
-**Next step:** the owner tries it on a laptop and a real phone (iPhone too, for the track), then gives
-the word to commit and merge. The full run passes twice round, and muting the music, record and notes
-made no measurable difference to speed (medians 37.1 and 37.6 ms a frame, headless, five each way).
+**Next step:** nothing is planned. Ask the owner.
 
 **Local files, gitignored, on this machine only:**
 
@@ -78,7 +76,7 @@ agent cannot.
   `assets-src/cover/nine-lives.png`; the cartoon drawn first is beside it, unused. At 360x640 there is
   room for the card at the first reveal stop only, and it hides at the other two.
 - **The track** is `setTrackLevel` in `audio.ts`, fed every frame by `AudioTextures`. It rests while
-  silent and its position is worked out from the clock. The record card follows `trackAudible`. Not yet tried on an iPhone. **`?tier=high` switches the watchdog off, so a test with it
+  silent and its position is worked out from the clock. The record card follows `trackAudible`. The owner's phone plays it; which model was not said. **`?tier=high` switches the watchdog off, so a test with it
   cannot see what the shed ladder does**: that is how the music being shed on the owner's computer was
   missed. Test at least once without it. Sound is no longer on the ladder (ADR-017 §5a).
 - **The headphones** are `buildHeadphones.ts`; `combForHeadphones` moves or flattens the curls round
@@ -162,7 +160,7 @@ Read `docs/qa/headless-qa-notes.md` before writing any probe. Harnesses are neve
 
 - The owner has not said they have read `public/resume.pdf` or the two project write-ups.
 - Gate A's questions in `docs/qa/13.1-figure-speaks-checklist.md` were never formally answered.
-- The film has not been checked on a real phone or tablet. Plan-0014 slice 8 is a natural time.
+- The film has been checked on the owner's phone, not on a tablet.
 - Two stale essay passages ("Dusk, not night" and "Scrolling doesn't scroll"). The words are theirs.
 - Whether `NEXT_PUBLIC_SITE_URL` is set in Vercel. Unset, a project card shows `example.com`.
 
