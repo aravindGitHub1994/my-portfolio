@@ -1,170 +1,132 @@
-# HANDOFF — `entry-room-and-record`, ALL TEN SLICES committed (2026-08-07, session 31)
+# HANDOFF — next up: `figure-speaks` (ADR-016 + plan-0013), designed, nothing built (2026-12-22)
 
 ## Start here next session
 
-Working tree clean; lint + build green. Branch cut from `main` at `e51db04`.
-**All ten slices of [plan-0012](docs/plans/implementation-plan-0012.md) are built and
-committed**, one commit per slice. Read the plan's slices; their acceptance criteria
-are ticked with the measurements that closed them, and the ones that are *not* ticked
-say why.
+**State:** on branch `figure-speaks`, cut from `main` at `85cf93b`. No code has changed. The
+branch holds one commit, documents only, **not pushed**:
 
-**No build work is left. Two things stand between this branch and a merge, and both
-are the owner's:**
+- `docs/decisions/ADR-016-the-figure-speaks-and-the-room-empties.md` — status **Proposed**
+- `docs/plans/implementation-plan-0013.md` — 16 slices (0 to 15), status **draft**
+- this file
 
-1. **Read the essay.** `src/lib/howIBuiltThis.ts` is an **agent-written draft** — the
-   site is first person and the voice is his. Its header says so, the way
-   `aboutMe.ts` did before gate 9.2. Sections 4 and 5 admit to a binned design and to
-   two mistakes; that is deliberate and is the riskiest thing on the branch to ship
-   unread.
-2. **A gate pass on their own hardware**, against
-   **[gate 12.1](docs/qa/12.1-entry-room-record-checklist.md)**. Slices 1–10 have
-   accumulated ten items nothing headless can settle, and that document is now where
-   they live.
+**The owner has not yet approved either document.** They were presented; the next message asked
+for this handoff. So, in order:
 
-**Set `NEXT_PUBLIC_SITE_URL` before deploying.** It already governed `metadataBase`,
-the canonical URL and every OG URL; slice 10's project card now also shows it in a
-URL pill, so an unset value is visible on the page rather than only in the head.
+1. Ask the owner whether ADR-016 and plan-0013 are approved.
+2. On a yes: do slice 0 (mark the ADR Accepted, amendment
+   notes, `CONTEXT.md`, rule files, `.gitignore`), then slice 1 (resume content and PDF).
+3. Slices 3, 4, 6, 7 and 11 depend only on slice 0. The plan has the full graph.
 
-**Nothing about the tagline, the power-button line or the three photographs is open** —
-settled in sessions 29 and 30, all recorded in the plan. Don't re-offer them.
+**Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It is the owner's original, it is
+untracked, and it contains their phone number. Never use `git add -A` until slice 0 has ignored
+it. `graphify-out/` is also untracked, holds only an unfinished cache, and the owner said to
+leave it alone.
 
-## The owner-eyes queue → gate 12.1
+## What is being built
 
-**The queue this file used to carry as prose is now
-[`docs/qa/12.1-entry-room-record-checklist.md`](docs/qa/12.1-entry-room-record-checklist.md).**
-Nothing in it is known-broken; it is known-unwitnessed. Walk the document, not this
-section — it carries the steps, the numbers already proved offline (§0, so the gate does
-not re-run them), and the lever to reach for where one exists.
+The 3D figure introduces himself in comic speech bubbles across a six-shot film; the camera and
+scene are improved; shutting the computer down plays an ending in which he and the cats leave;
+and the content is brought in line with a new resume.
 
-| § | needs eyes on |
-|---|---|
-| §1 | the cold load — no floor flash, no Courier New frame, at Slow 3G |
-| §2 | the typeface across entry and exit, and the scroll cue over the teal desktop |
-| §3 | the résumé link on a real touch device |
-| §4 | **chapter 5's pull-back** — the shutdown lift, the guitar corner, the left-wall frame |
-| §5 | whether the desk plant *reads* at chapter 3 — **tick withdrawn**, 55 % of it is behind the figure |
-| §6 | the three photographs at real size, and whether 192 × 144 is sharp enough |
-| §7 | texture count over ten `?scene=room` remounts |
-| §8 | the whole ride, then a walk of gate 11.1 for regressions |
-| §9 | **the essay** (the one item that is *writing*), and whether `portfolio.jpg` ships |
+**Sources, in order of authority:** the settled answers below, then plan-0013, then ADR-016, then
+the owner's creative brief at https://claude.ai/artifact/PndmF8JjTrXRnxkW2S7pnh (a Claude Doc:
+read it with the Claude Docs connector, not a web fetch).
 
-Two things the gate doc adds that were not written down anywhere before: **plan-0012's
-checkboxes are unmaintained for slices 0, 1, 3 and 6** (27 unticked boxes, several with
-a full account of what shipped attached), and **slice 9's frame-occlusion measurement
-predates session 31's empty-room finding** — its "against the whole world" wording is
-ambiguous about whether the figure was in that scene, so §6 does not lean on it.
+## Settled with the owner — do not re-ask
 
-## What session 31 found
+- **Bubbles** run through all shots, one per scroll stop. No mouth is added; the tail points at
+  the beard. Hand-lettered comic font, openly licensed, not Comic Sans.
+- **The script** is final and is in plan-0013. Lines 6 and 7 replace the brief's versions.
+- **One release**, including the full walk-out ending. Shipping the ending later was offered and
+  declined. A door goes on a wall the wide shot can see.
+- **Sky** goes from dusk to night with the scroll, and back.
+- **Phones** and upright tablets get their own camera positions, with the same story and lines.
+- **Current job:** Stagwell Media, "Data Manager, Analytics", May 2024 to present. Bubble 4 says
+  "Data Manager".
+- **Stats:** 200+ consultants, 200+ websites "across my career", 600+ client accounts, 44
+  Merchant Center accounts.
+- **Merchant Center project:** rewritten around the daily report on the resume. Describe only the
+  current report, on the site and in repo docs.
+- **Personas project:** "Synthetic Campaign A/B Testing", personal, still in progress. Works end
+  to end, no evals run. The tax-display experiment may be told as a sanity check, without
+  invented numbers.
+- **Resume PDF:** we generate a website version with no phone number.
 
-- **A probe that builds `RoomScene` alone is measuring an empty room, and slice 8's
-  did.** `FullScene` mounts `<Figure/>` as an untransformed sibling of the room; the
-  slice-8 probe never added it, so "the plant is unoccluded at chapter 3, 41 × 55 px,
-  first hit on the raycast" was measured with nobody sitting at the desk. With the
-  real `buildBody` rig in the scene, **55 % of the plant is behind the figure**, and
-  in the shipped screenshot it cannot be picked out at all. The tick is withdrawn in
-  plan-0012 slice 8 with the fix written down. **Any visibility claim about this scene
-  must include the figure.**
-- **The fidelity watchdog silently ruins a headless screenshot.** The first capture of
-  chapter 3 came back at `tier: "low"` — the ladder had shed it, because headless
-  renders this scene at 2–6 fps. Nothing errors and the picture looks plausible. Pin
-  `?tier=high` for any capture meant to show what a real visitor sees, and read
-  `__experienceState.fidelityTier` back before trusting the file.
-- **A dev-server capture carries the Next.js dev-overlay badge** in the bottom-left.
-  `document.querySelectorAll('nextjs-portal').forEach(n => n.remove())` before the
-  shot; nothing else on the page differs for this purpose.
-- **`bootScript.ts`'s `figure(4)` is an index, not a literal.** It reads
-  `APPROACH_STATS[4]`, so the BIOS POST line does track `PROJECTS.length` — it just
-  reads like a hardcoded 4 next to a comment that says "4 projects".
+**Added by the agent, told to the owner, not objected to:** shadows, contact links staying on the
+closing wide, and a skippable ending.
 
-## What session 30 found
+## Working with the owner
 
-- **ADR-014 §3 keeps catching this plan out, in the same place.** Slice 7 found chapter
-  3's wide looks away from the −X wall. Slice 9's frames hit it twice more: the
-  left-wall frame is not in that shot either (five z positions × two heights, all
-  out), and **two frames cannot both go left of the poster** — that shot cuts the back
-  wall at about x −1.05. `cat-07-both` moved to the poster's right, x +1.0, where it
-  reads in all three shots that see the wall. **Before placing anything against the −X
-  or back-left wall, project it; do not trust a plan written before ADR-014.**
-- **Look at the image before you frame it.** `portrait-01`'s thumbnail is a headless
-  torso — every thumb is cover-cropped to 4:3 and that photograph is a 457 × 800
-  portrait. No measurement would have caught it; opening the JPEG did. That frame
-  hangs the viewer copy, and ADR-015 carries the amendment (its "thumbnails" wording
-  is now "images", corrected in `CLAUDE.md`/`AGENTS.md` too).
-- **The plant lands at 41 × 55 px in the shot it was specified for.** In frame,
-  unoccluded, and near the centre — but small. If the owner wants it to read, the
-  lever is `LEAF_LEN`/`LEAF_SCALE_*` in `plant.ts`, and the placement follows by
-  itself: `PLANT_X`/`PLANT_Z` are derived from `PLANT_REACH`, so a bigger plant backs
-  off the desk edges on its own. Do not move it by hand.
-- **`DESK_CENTER_Z` is now exported from `desk.ts`** and `RoomScene` uses it for the
-  desk row. It was a literal in two places waiting to disagree.
+- **They often answer by voice.** They closed a multiple-choice dialog because it blocked that.
+  Ask one question at a time, in plain text, with a recommendation.
+- They are not a programmer. Explain choices in everyday words.
+- They have said before that they would rather check visuals once a branch is complete. Plan-0013
+  stops for them at slices 3, 9, 12 and 15. **Confirm those early stops suit them** when asking
+  for approval; slice 3 (scroll feel) and slice 12 (the walk) are the two worth keeping.
 
-## What session 29 found that the plan had wrong
+## What this session found in the code
 
-- **The guitar corner is not in chapter 3's wide.** ADR-014 §3 recomposed chapter 3
-  onto the +X window wall, so it looks away from the −X wall the corner stands on. It
-  reads in **chapter 5's pull-back**. Measured; numbers in plan-0012 slice 7.
-- **ADR-015 cited ADR-012 §10; the procedural claim is §3.** Corrected at the source
-  and in the three places it had propagated. §10 (zero Microsoft IP) is untouched.
-- **Slice 3's "one trap" was already disarmed** — `PowerOn.tsx:338` already exempts
-  anchors. Nothing was edited there.
-- **The WCAG AA dip this file used to carry as open is closed.** Slice 2's
-  `text-ink` bump took the role line from 4.06:1 to **8.80:1** at the same worst-case
-  pixel. The lever nobody had listed was the text colour.
+- **The camera stutters because every key has a full stop**, including keys that only steer round
+  the figure (`cameraPath.ts`, `sampleCameraPath`). The fix is to the motion, not the route.
+- **Snapping is `proximity` at 20 %**, so the page can rest between shots. Lenis's snap also has
+  `mandatory` and `lock` types.
+- **Six chapters survive and the dock is still index 4**, so `DOCK_REST_INDEX` keeps its meaning.
+  Stops become a separate list.
+- **He cannot stand and the cats cannot walk.** His legs are fixed capsules; the cats are loaves
+  with two paws. Both need joints, with the resting pose unchanged.
+- **Nothing in the scene casts a shadow**, and the room has **no door and no front wall**.
+- **"Any key skips" only ends the boot.** It does work during the opening; after the boot no key
+  skips, which is what the brief noticed.
+- **Plan-0012 slice 6 gets reversed.** The shutdown lift in `Lighting.tsx` exists so he can be
+  seen still typing after a shutdown. In the new ending he leaves.
+- **The phone number is also in** `public/resume.pdf`, `docs/resume.pdf` and `docs/resume.md`.
+  Slice 1 replaces all three. Clearing git history is out of scope.
+- **`stats.ts` disagrees with its own comments.** `bootScript.ts` reads that list by position, so
+  keep the order.
+
+## Traps that still apply
+
+- **The opening shot is forced, not chosen.** Behind-right and high is what keeps the figure from
+  hiding the power button, and the ring has no depth test, so a hidden button leaves it floating.
+  Measurements: `docs/qa/11.1-opening-and-fit-checklist.md` §0. The ending is held from this same
+  angle, so door, lamp, cats and figure must all be visible from it.
+- **Changing the runway length changes the dock's catch zone in pixels.** Re-derive `ENGAGE_EPS`
+  and `REARM_EPS`, and re-check the momentum guard by hand on real hardware.
+- **Any visibility check must include the figure.** `RoomScene` alone is an empty room.
+- **Project a position before placing anything** against the left or back-left wall. Plans have
+  been wrong about what those shots see three times.
+- **Pin `?tier=high` for screenshots** and read `__experienceState.fidelityTier` back. Headless
+  runs at 2 to 6 fps, so the watchdog quietly strips the scene.
+- **`jiti` caches by specifier.** Import a singleton exactly as the module under test does.
+- **Lint forbids mutating hook return values.** Write camera values inside `useFrame`.
+- **Compare sampled poses to sampled poses**, never to a typed number.
+- `materials.ts`'s `dispose()` list is kept by hand. A new material left out of it leaks.
+
+Read `docs/qa/headless-qa-notes.md` before writing any probe. Harnesses are never committed.
 
 ## Where `main` stands
 
-**This file is a pointer, not a narrative.** Git history holds the story; what isn't
-written down elsewhere lives in `docs/qa/headless-qa-notes.md`. **Older documents cite
-sections of this file that no longer exist** — that records what was true when written.
-Don't restore an old version to satisfy a citation.
+`main` carries ADR-012 to ADR-015. **Gate 12.1 passed on 2026-08-10**, closing plan-0012.
 
-`main` carries **ADR-012 + ADR-013 + ADR-014**. All gates PASSED except **11.1 §1,
-which was not run**: ADR-014 §3/§4 — the entire viewport-adaptation half — shipped
-proved by arithmetic and **has never been seen on a tablet**. `FOV_MAX_DEG = 75` is
-taste, unconfirmed by eyes. iOS Safari's dynamic viewport is still unhandled (`750vh`
-against an `innerHeight` trigger; nothing uses `dvh`/`svh`/`visualViewport`). **If any
-of it bites, it is a new slice off `main`, not a regression.**
+Still open, none of it blocking:
 
-Gate 3.3 §4 answered "leave it" four times out of five, and gates 2.4/4.3/6.2 settled
-the opening's numbers — `WAG_RATE = 1.2`, `PAN_HOLD_MS`, `PAN_DURATION_S` are **chosen
-values, not placeholders**. Chapter 0's camera geometry is **forced, not chosen**;
-plan-0011's measurements are carried in `docs/qa/11.1-opening-and-fit-checklist.md` §0
-in full. Don't re-derive them.
+- **Set `NEXT_PUBLIC_SITE_URL` before deploying.** Unset, a project card visibly shows
+  `example.com`.
+- **The essay** (`src/lib/howIBuiltThis.ts`) was accepted as it stands but is agent-written. A
+  rewrite in the owner's own voice is theirs to do. Plan-0013 changes some facts it describes.
+- **Tablets have never been checked by eye** (gate 11.1 §1 was not run), and iOS Safari's moving
+  toolbar is unhandled. Plan-0013 slice 14 is the natural time to look.
 
 ## Standing rules, in precedence order
 
-1. Root `CLAUDE.md` / `AGENTS.md` — the architecture contracts (one store two
-   renderers, choreography owns scroll, the arm rig's four pivots, props are driven
-   never re-parented, the shed ladder, zero Microsoft IP, confidentiality).
-2. **A gate record outranks an ADR on what actually ships.**
-   `docs/qa/6.2-picture-review.md` is the authority on the picture set — it cut 29
-   photographs to 23, and ADR-013's "all 29 ship" is dead.
-3. `docs/decisions/ADR-015-…md`, then `ADR-014-…md`, then `ADR-013-…md`. **ADR-015
-   amends ADR-012 §3 and §9.** ADR-013's amendments: **§2a, §3a, §7a, §10a** (plus
-   **§9a**). **ADR-013 §7a has one factual error** — it says two garnish rungs walk
-   before the 30 s deadline; it is one. Recorded in `fidelity.ts`, not silently fixed.
-4. `docs/plans/implementation-plan-0012.md`, then `-0011.md`, then `-0010.md`. The AFK
-   gate is always lint + build green.
+1. Root `CLAUDE.md` / `AGENTS.md`.
+2. **A gate record outranks an ADR on what actually ships.** `docs/qa/6.2-picture-review.md` is
+   the authority on the picture set.
+3. ADR-016 once accepted, then ADR-015, 014, 013, 012.
+4. Plan-0013. The unattended gate is always lint and build green; there is no test script.
 
-## Working here
+Commit only when asked. The committer identity resolves to the owner's work email; that is
+deliberate, so do not raise it.
 
-- `docs/qa/headless-qa-notes.md` — how to verify this scene without eyes. **Read it
-  before writing a probe.** The `jiti` recipe is the cheapest way in; session 29 added
-  its newest trap — **jiti caches by specifier, not resolved path**, so a probe driving
-  a module singleton must import it by the same specifier the module under test uses,
-  or the writes are invisible and the test silently passes as a no-op.
-- Two probes from session 29 are worth rebuilding rather than reinventing: projecting a
-  candidate position through the real `cameraPath` at the real `journeyFov` (which
-  found the chapter-3 error), and building the real room through `jiti` to count
-  triangles, test collisions, and **verify `dispose()` covers every material slot** by
-  wrapping each slot's own `dispose`. That array is hand-maintained and does not check
-  itself. Harnesses are never committed here.
-- **Compare sampled to sampled, never sampled to a literal** — `lerpVectors(a, b, 1)`
-  is not bit-exactly `b`.
-- Standing lesson: **a viewport matrix is only as wide as its widest entry.**
-- **`w98-intro-seen` is write-only** (ADR-014 §6). Checklists open by clearing it; that
-  step is a no-op, not a mistake.
-- Agent memory worth loading: `noise-signal-redesign-state.md`, `owner-motif-privacy.md`,
-  `client-name-leak-accepted.md`, `windows-shell-gotchas.md`.
-- Committer identity resolves to the owner's work email. Raised twice, **left
-  deliberately** — don't raise it a third time.
+**This file is a pointer, not a narrative.** Git history holds the older versions. Some documents
+cite sections that no longer exist here; do not restore them.
