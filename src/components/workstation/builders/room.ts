@@ -121,6 +121,12 @@ export function buildRoom({ materials }: RoomBuilderOptions): Group {
   const glass = new Mesh(new PlaneGeometry(glassW, glassH), materials.windowDusk);
   glass.rotation.y = -Math.PI / 2;
   win.add(glass);
+  // Night is a second pane 3 mm into the room, faded in over the first.
+  const night = new Mesh(glass.geometry.clone(), materials.windowNight);
+  night.name = "windowNight";
+  night.rotation.y = glass.rotation.y;
+  night.position.x = -0.003;
+  win.add(night);
 
   const frameDepth = 0.06;
   const bar = (len: number, vertical: boolean, thick: number) => {

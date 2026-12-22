@@ -1,10 +1,9 @@
-# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 5 built (2026-12-22)
+# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 6 built (2026-12-22)
 
 ## Start here next session
 
 **State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 5
-are built, lint and build pass, and **nothing since `716eae0` is committed**: the owner has
-not asked for a commit. Check `git status` first.
+are committed locally (`95fdd1f`, `a1a7ad2`), not pushed. Slice 6 is built and uncommitted. Check `git status` first.
 
 **Waiting on the owner:**
 
@@ -12,7 +11,7 @@ not asked for a commit. Check `git status` first.
 
 Slice 3's scroll feel **passed**: the owner tried it and said it feels good.
 
-**Next, in any order:** slices 6 (dusk to night), 7 (shadows), 8 (cats) and 11 (leg joints). Then
+**Next, in any order:** slices 7 (shadows), 8 (cats) and 11 (leg joints). Then
 slice 9, the owner's gate on the whole film.
 
 **Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It carries the owner's phone number and

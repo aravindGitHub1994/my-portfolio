@@ -56,6 +56,9 @@ export interface RoomMaterials {
   coffee: MeshStandardMaterial;
   poster: MeshStandardMaterial;
   windowDusk: MeshBasicMaterial;
+  /** The same view at night, on a second pane just inside the first. Its
+   *  opacity is the hour; `Atmosphere` writes it from `nightAt`. */
+  windowNight: MeshBasicMaterial;
   cdCase: MeshStandardMaterial;
   /** One material per labeled CD spine (from resume EDUCATION). */
   cdSpines: MeshStandardMaterial[];
@@ -344,6 +347,9 @@ export function createRoomMaterials(seed: number): RoomMaterials {
 
   // Window "glass" — dusk gradient with a hill silhouette; MeshBasic so it
   // reads luminous before the 2.2 lighting rig exists.
+  // The ridge is kept so the night pane draws the same hills: two outlines
+  // cross-fading through each other would look like the land moving.
+  const ridge: [number, number][] = [];
   const windowTex = bake(512, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, "#16264d");
@@ -356,8 +362,61 @@ export function createRoomMaterials(seed: number): RoomMaterials {
     ctx.beginPath();
     ctx.moveTo(0, h * 0.82);
     for (let x = 0; x <= w; x += 32) {
-      ctx.lineTo(x, h * 0.82 - Math.abs(Math.sin(x * 0.011)) * 40 - rnd() * 8);
+      const y = h * 0.82 - Math.abs(Math.sin(x * 0.011)) * 40 - rnd() * 8;
+      ridge.push([x, y]);
+      ctx.lineTo(x, y);
     }
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.fill();
+  });
+
+  // Night: stars, a moon and its glow over the same hills. Its own random
+  // stream, because drawing from the shared one would reshuffle every texture
+  // baked after it.
+  const windowNightTex = bake(512, 512, (ctx, w, h) => {
+    const stars = mulberry32(seed ^ 0x4e494748);
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#040817");
+    g.addColorStop(0.6, "#0b1531");
+    g.addColorStop(0.85, "#17264a");
+    g.addColorStop(1, "#17264a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) {
+      ctx.globalAlpha = 0.25 + stars() * 0.6;
+      ctx.fillStyle = stars() > 0.8 ? "#ffe9cf" : "#dfe8ff";
+      const size = stars() > 0.88 ? 2.6 : 1.5;
+      ctx.fillRect(stars() * w, stars() * h * 0.72, size, size);
+    }
+    ctx.globalAlpha = 1;
+    // Low over the hills in the lower right pane: the cat's stop is the only
+    // one that looks out at night, and it cuts the upper panes off.
+    const moonX = w * 0.74;
+    const moonY = h * 0.62;
+    const glow = ctx.createRadialGradient(moonX, moonY, 20, moonX, moonY, 150);
+    glow.addColorStop(0, "rgba(170,195,255,0.42)");
+    glow.addColorStop(1, "rgba(170,195,255,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#e6ecfb";
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 27, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(150,168,205,0.4)";
+    for (const [dx, dy, r] of [
+      [-8, -6, 7],
+      [9, 4, 5],
+      [-3, 11, 4],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(moonX + dx, moonY + dy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#050914";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.82);
+    for (const [x, y] of ridge) ctx.lineTo(x, y);
     ctx.lineTo(w, h);
     ctx.lineTo(0, h);
     ctx.fill();
@@ -413,6 +472,12 @@ export function createRoomMaterials(seed: number): RoomMaterials {
     coffee: new MeshStandardMaterial({ color: "#32200f", roughness: 0.3 }),
     poster: new MeshStandardMaterial({ map: posterTex, roughness: 0.85 }),
     windowDusk: new MeshBasicMaterial({ map: windowTex }),
+    windowNight: new MeshBasicMaterial({
+      map: windowNightTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    }),
     cdCase: new MeshStandardMaterial({ color: "#2b2e35", roughness: 0.45 }),
     cdSpines,
     // Fabric and fur are the roughest things in the room — anything shiny
@@ -510,6 +575,7 @@ export function createRoomMaterials(seed: number): RoomMaterials {
         materials.coffee,
         materials.poster,
         materials.windowDusk,
+        materials.windowNight,
         materials.cdCase,
         materials.fleece,
         materials.sisal,

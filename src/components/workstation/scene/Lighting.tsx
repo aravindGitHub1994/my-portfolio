@@ -7,9 +7,15 @@
 
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { AmbientLight, DirectionalLight, PointLight } from "three";
+import {
+  Color,
+  type AmbientLight,
+  type DirectionalLight,
+  type PointLight,
+} from "three";
 import { experienceState } from "@/lib/experienceState";
 import { subscribeWin98, win98State } from "@/lib/win98State";
+import { nightAt } from "./nightfall";
 import { screenLight } from "./screenLight";
 import { effectsState } from "./sheddable";
 import { LAMP_LIGHT_POSITION } from "../builders/lamp";
@@ -43,6 +49,31 @@ const LAMP_BASE = 1.0;
  *  this is a corner practical, not a room light. */
 const LAMP_DISTANCE = 2.2;
 const LAMP_DECAY = 1.6;
+
+/**
+ * Dusk to night (ADR-016 §4). The light through the window turns from
+ * blue-hour to moonlight and the room's fills sink under it.
+ *
+ * The window light keeps more of itself than the fills do. It is not scaled by
+ * `duskDeepen` any more: moonlight is what the closing wide, and later the
+ * empty room, are lit by.
+ */
+const WINDOW_DUSK = new Color("#7a9bd8");
+const WINDOW_MOON = new Color("#86a8ff");
+const WINDOW_INTENSITY = [0.85, 0.55] as const;
+/** Share of the ambient and bounce fills left at night, before `duskDeepen`. */
+const NIGHT_FILL = 0.8;
+
+/**
+ * Before power-on (ADR-016 §4). The change to screen light is made bigger by
+ * lowering the room and never by raising the screen, so the brightness
+ * contract is untouched. The corner lamp gives up less: until the machine
+ * lights, it is what the shot is lit by.
+ */
+const OFF_FILL = 0.45;
+const OFF_LAMP = 0.85;
+/** Approach rate per second: about half a second, in step with the splash. */
+const POWER_RATE = 6;
 
 /**
  * Shutdown legibility (item 11).
@@ -79,13 +110,18 @@ export function Lighting({
   /** 0..1, eased in the frame loop toward `liftTarget`. */
   const lift = useRef(0);
   const liftTarget = useRef(0);
+  /** 0..1: 1 while the screen is dark, before and during the boot. */
+  const unlit = useRef(win98State.phase === "off" ? 1 : 0);
+  const unlitTarget = useRef(1);
 
   // Event-driven, never a per-frame store read — the same shape as
   // `TowerPower.tsx:80-86`. The target changes only when the boot machine
   // changes phase; the frame loop below just walks toward it.
   useEffect(() => {
     const sync = () => {
-      liftTarget.current = win98State.phase === "shutdown" ? 1 : 0;
+      const { phase } = win98State;
+      liftTarget.current = phase === "shutdown" ? 1 : 0;
+      unlitTarget.current = phase === "off" || phase === "post" ? 1 : 0;
     };
     sync();
     return subscribeWin98(sync);
@@ -126,16 +162,33 @@ export function Lighting({
     // and the bound holds as written.
     const shutdownLift = lift.current * (1 - experienceState.duskDeepen);
 
+    const night = nightAt(experienceState.scrollProgress);
+    unlit.current +=
+      (unlitTarget.current - unlit.current) *
+      (1 - Math.exp(-POWER_RATE * delta));
+    const power = 1 - (1 - OFF_FILL) * unlit.current;
+    const fill = dusk * power * (1 - (1 - NIGHT_FILL) * night);
+
     if (ambient.current) {
-      ambient.current.intensity = 0.5 * (1 + LIFT_AMBIENT * shutdownLift) * dusk;
+      ambient.current.intensity = 0.5 * (1 + LIFT_AMBIENT * shutdownLift) * fill;
     }
-    if (shaft.current) shaft.current.intensity = 0.85 * dusk;
-    if (bounce.current) bounce.current.intensity = 0.25 * dusk;
+    if (shaft.current) {
+      shaft.current.intensity =
+        (WINDOW_INTENSITY[0] +
+          (WINDOW_INTENSITY[1] - WINDOW_INTENSITY[0]) * night) *
+        power;
+      shaft.current.color.lerpColors(WINDOW_DUSK, WINDOW_MOON, night);
+    }
+    if (bounce.current) bounce.current.intensity = 0.25 * fill;
     // ADR-014 §5: the corner lamp sinks with the others. It is NOT a shed
     // rung — a corner going dark is a conspicuous pop, and a garnish rung
     // has to shed invisibly.
     if (lamp.current) {
-      lamp.current.intensity = LAMP_BASE * (1 + LIFT_LAMP * shutdownLift) * dusk;
+      lamp.current.intensity =
+        LAMP_BASE *
+        (1 + LIFT_LAMP * shutdownLift) *
+        dusk *
+        (1 - (1 - OFF_LAMP) * unlit.current);
     }
   });
 

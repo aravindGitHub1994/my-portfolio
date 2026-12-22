@@ -1,7 +1,7 @@
 "use client";
 
-// Atmosphere garnish (plan-0009 §2.2): faked light-shaft billboards from
-// the window. No fog, no true volumetrics (ADR-012 §2). Sits behind the
+// The window's hour, and the faked light-shaft billboards coming through it
+// (plan-0009 §2.2, ADR-016 §4). No fog, no true volumetrics (ADR-012 §2). Sits behind the
 // sheddable flags.
 //
 // **The dust motes are gone (ADR-014 §5).** The owner's words at gate 10.1
@@ -21,13 +21,22 @@ import { useFrame } from "@react-three/fiber";
 import {
   AdditiveBlending,
   CanvasTexture,
+  Color,
   DoubleSide,
   Group,
+  Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
   SRGBColorSpace,
 } from "three";
+import { experienceState } from "@/lib/experienceState";
+import { nightAt } from "./nightfall";
 import { effectsState } from "./sheddable";
+
+/** The shafts' tint at dusk and by moonlight. */
+const DUSK_TINT = new Color("#ffffff");
+const MOON_TINT = new Color("#8fb0ff");
+const SHAFT_OPACITY = 0.07;
 
 function shaftTexture(): CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -47,15 +56,24 @@ function shaftTexture(): CanvasTexture {
   return texture;
 }
 
-export function Atmosphere() {
+export function Atmosphere({ root }: { root: Group }) {
   const shafts = useRef<Group>(null);
+  const night = useRef<Mesh | null>(null);
+
+  useEffect(() => {
+    const pane = root.getObjectByName("windowNight");
+    night.current = pane instanceof Mesh ? pane : null;
+    return () => {
+      night.current = null;
+    };
+  }, [root]);
 
   const shaftAssets = useMemo(() => {
     const texture = shaftTexture();
     const material = new MeshBasicMaterial({
       map: texture,
       transparent: true,
-      opacity: 0.07,
+      opacity: SHAFT_OPACITY,
       depthWrite: false,
       blending: AdditiveBlending,
       side: DoubleSide,
@@ -74,7 +92,24 @@ export function Atmosphere() {
   }, [shaftAssets]);
 
   useFrame(() => {
-    if (shafts.current) shafts.current.visible = effectsState.shafts;
+    const hour = nightAt(experienceState.scrollProgress);
+    const pane = night.current;
+    if (pane) {
+      pane.visible = hour > 0;
+      (pane.material as MeshBasicMaterial).opacity = hour;
+    }
+    const group = shafts.current;
+    if (!group) return;
+    group.visible = effectsState.shafts;
+    // Both billboards share one material, so the first child's is theirs.
+    const beam = group.children[0];
+    if (beam instanceof Mesh) {
+      (beam.material as MeshBasicMaterial).color.lerpColors(
+        DUSK_TINT,
+        MOON_TINT,
+        hour,
+      );
+    }
   });
 
   return (

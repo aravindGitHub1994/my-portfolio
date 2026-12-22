@@ -304,7 +304,7 @@ export function RoomScene({
   return (
     <>
       <Lighting screenPosition={[-0.22, TOWER_TOP + 0.19, -0.5]} />
-      <Atmosphere />
+      <Atmosphere root={scene.root} />
       {/* 4.3: steam off the mug. Reads `propHandles.mug` lazily each frame,
           so it does not care that the publish happens in an effect below —
           and it emits in world space, so the wisps stay put when the sip

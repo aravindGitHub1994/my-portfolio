@@ -152,6 +152,11 @@ light, the bloom and the audio hum. **Luminance is capped at 0.7 in `CrtScreen`
 and `CAST_MAX` is 2.6 in `Lighting`** — preserve both in every screen change, or
 a bright window blows out the room.
 
+**Dusk to night (ADR-016 §4).** `scene/nightfall.ts` turns scroll progress into the hour, and
+the sky, the moonlight and the light shafts all read it, so scrolling back restores the dusk
+exactly. Before power-on the room's fills drop to 45 %: the jump to screen light is made bigger
+by lowering the room, never by raising the screen.
+
 ### Shell surfaces
 
 | Surface | Notes |
