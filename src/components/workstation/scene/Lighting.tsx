@@ -9,10 +9,14 @@ import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   Color,
+  Mesh,
+  MeshStandardMaterial,
   type AmbientLight,
   type DirectionalLight,
+  type Group,
   type PointLight,
 } from "three";
+import { endingActive, endingProgress } from "@/lib/ending";
 import { experienceState } from "@/lib/experienceState";
 import { subscribeWin98, win98State } from "@/lib/win98State";
 import { nightAt } from "./nightfall";
@@ -76,31 +80,39 @@ const OFF_LAMP = 0.85;
 const POWER_RATE = 6;
 
 /**
- * Shutdown legibility (item 11).
+ * The ending (ADR-016 §5). It is lit by the moon and the corner lamp, then by
+ * the moon alone, so the lamp is brought UP on the way back to the wide: a lamp
+ * already dimmed for the closing shot would hardly be missed when it goes.
  *
- * Nothing about the animation needed fixing: `TowerPower.tsx:82` sets the
- * LED target from `phase === "off" ? 0 : 1`, so `shutdown` keeps both lamps
- * lit, and `character/typing.ts` never reads the boot phase, so typing and
- * its clacks carry on. What fails is *visibility* — the CRT is the room's
- * main light, so when the painter goes near-black the figure goes with it.
- *
- * So this raises the two lights that are not the screen. The CRT's own cast
- * is untouched: the brightness contract (luminance cap 0.7 in `CrtScreen`,
- * `CAST_MAX` above) is a screen contract, and a shutdown that brightened the
- * screen would be the opposite of the effect wanted.
+ * This replaces plan-0012 slice 6's shutdown lift, which brightened the room
+ * after a shutdown so that he could be seen still typing. He leaves now.
  */
-const LIFT_AMBIENT = 0.45;
-const LIFT_LAMP = 0.8;
-/** Approach rate, per second — ~95 % of the travel in 1.2 s, in both
- *  directions. Eyes adjusting to a room, not a switch being thrown; and
- *  because it ramps symmetrically there is no pop when a scrub crosses the
- *  dock and back. */
-const LIFT_RATE = 2.5;
+const ENDING_LAMP = 0.95;
+/** How much further the moonlight seems to come in once the lamp is out: eyes
+ *  getting used to the dark. */
+const ENDING_MOON = 0.55;
+/** Approach rate per second for the lamp's own switch: quick, not instant. */
+const LAMP_RATE = 14;
+
+/** A material that shines by itself, and how brightly it was built to. */
+interface Glow {
+  material: MeshStandardMaterial;
+  full: number;
+}
+
+function setGlow(parts: Glow[], amount: number): void {
+  for (const part of parts) part.material.emissiveIntensity = part.full * amount;
+}
+
+const smoothstep = (t: number) => t * t * (3 - 2 * t);
 
 export function Lighting({
+  root,
   screenPosition = [-0.22, 1.06, -0.5] as [number, number, number],
   moonShadow = false,
 }: {
+  /** The room set: the lamp's shade and bulb go dark with its light. */
+  root: Group;
   /** High tier only: the window light casts a real shadow (ADR-016 §4). */
   moonShadow?: boolean;
   screenPosition?: [number, number, number];
@@ -110,12 +122,29 @@ export function Lighting({
   const shaft = useRef<DirectionalLight>(null);
   const bounce = useRef<DirectionalLight>(null);
   const lamp = useRef<PointLight>(null);
-  /** 0..1, eased in the frame loop toward `liftTarget`. */
-  const lift = useRef(0);
-  const liftTarget = useRef(0);
+  /** 1 lit, 0 switched off. */
+  const lit = useRef(1);
+  const lampParts = useRef<Glow[]>([]);
   /** 0..1: 1 while the screen is dark, before and during the boot. */
   const unlit = useRef(win98State.phase === "off" ? 1 : 0);
   const unlitTarget = useRef(1);
+
+  useEffect(() => {
+    const parts: Glow[] = [];
+    for (const name of ["lampShade", "lampBulb"]) {
+      const mesh = root.getObjectByName(name);
+      if (mesh instanceof Mesh && mesh.material instanceof MeshStandardMaterial)
+        parts.push({
+          material: mesh.material,
+          full: mesh.material.emissiveIntensity,
+        });
+    }
+    lampParts.current = parts;
+    return () => {
+      setGlow(parts, 1);
+      lampParts.current = [];
+    };
+  }, [root]);
 
   // Event-driven, never a per-frame store read — the same shape as
   // `TowerPower.tsx:80-86`. The target changes only when the boot machine
@@ -123,7 +152,6 @@ export function Lighting({
   useEffect(() => {
     const sync = () => {
       const { phase } = win98State;
-      liftTarget.current = phase === "shutdown" ? 1 : 0;
       unlitTarget.current = phase === "off" || phase === "post" ? 1 : 0;
     };
     sync();
@@ -151,35 +179,35 @@ export function Lighting({
     // the CRT cast is untouched, so the screen becomes the last light.
     const dusk = 1 - 0.55 * experienceState.duskDeepen;
 
-    // Shutdown lift, eased toward its target so it reads as eyes adjusting.
-    lift.current +=
-      (liftTarget.current - lift.current) * (1 - Math.exp(-LIFT_RATE * delta));
-
-    // **`duskDeepen` wins.** Gating the lift on `1 - duskDeepen` is what
-    // stops the two fighting: the lift is at full strength through chapters
-    // 0–4, where a shutdown actually happens, and is gone by the end of
-    // chapter 5. That matters for more than taste — `LAMP_BASE`'s doc above
-    // bounds the lamp so `LAMP_BASE * 0.45 < CAST_BASE` keeps the screen the
-    // last light standing at chapter 5, and a lift still applied there would
-    // break exactly that inequality. At `duskDeepen === 1` the lift is zero
-    // and the bound holds as written.
-    const shutdownLift = lift.current * (1 - experienceState.duskDeepen);
+    // The ending settles the fills to their closing-wide level wherever it was
+    // started from, so the room it leaves is always the same one.
+    const settled = smoothstep(endingProgress("cameraReturns"));
+    const fillDusk = dusk + (0.45 - dusk) * settled;
+    const lampDusk = dusk + (ENDING_LAMP - dusk) * settled;
+    lit.current +=
+      ((endingProgress("lampOff") > 0 ? 0 : 1) - lit.current) *
+      (1 - Math.exp(-LAMP_RATE * delta));
+    setGlow(lampParts.current, lit.current);
 
     const night = nightAt(experienceState.scrollProgress);
+    // Off is dark before the film starts, not after it: the empty room is meant
+    // to be seen.
+    const dark = endingActive() ? 0 : unlitTarget.current;
     unlit.current +=
-      (unlitTarget.current - unlit.current) *
+      (dark - unlit.current) *
       (1 - Math.exp(-POWER_RATE * delta));
     const power = 1 - (1 - OFF_FILL) * unlit.current;
-    const fill = dusk * power * (1 - (1 - NIGHT_FILL) * night);
+    const fill = fillDusk * power * (1 - (1 - NIGHT_FILL) * night);
 
     if (ambient.current) {
-      ambient.current.intensity = 0.5 * (1 + LIFT_AMBIENT * shutdownLift) * fill;
+      ambient.current.intensity = 0.5 * fill;
     }
     if (shaft.current) {
       shaft.current.intensity =
         (WINDOW_INTENSITY[0] +
           (WINDOW_INTENSITY[1] - WINDOW_INTENSITY[0]) * night) *
-        power;
+        power *
+        (1 + ENDING_MOON * smoothstep(endingProgress("lampOff")));
       shaft.current.color.lerpColors(WINDOW_DUSK, WINDOW_MOON, night);
     }
     if (bounce.current) bounce.current.intensity = 0.25 * fill;
@@ -189,8 +217,8 @@ export function Lighting({
     if (lamp.current) {
       lamp.current.intensity =
         LAMP_BASE *
-        (1 + LIFT_LAMP * shutdownLift) *
-        dusk *
+        lit.current *
+        lampDusk *
         (1 - (1 - OFF_LAMP) * unlit.current);
     }
   });

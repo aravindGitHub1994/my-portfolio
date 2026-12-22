@@ -4,11 +4,16 @@ import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { PerspectiveCamera, Vector3, type Group } from "three";
+import { endingActive, endingProgress, endingState } from "@/lib/ending";
 import { experienceState } from "@/lib/experienceState";
 import { markLoad } from "@/lib/loadProgress";
 import { mulberry32 } from "@/lib/prng";
 import type { FidelityTier } from "@/lib/gpuTier";
-import { sampleCameraPath, setViewportAspect } from "./choreography/cameraPath";
+import {
+  sampleCameraPath,
+  sampleReturnPath,
+  setViewportAspect,
+} from "./choreography/cameraPath";
 import { journeyFov, REF_FOV_DEG } from "./choreography/viewport";
 import { HeadAnchor } from "./choreography/HeadAnchor";
 import { PowerButtonAnchor } from "./choreography/PowerButtonAnchor";
@@ -111,11 +116,21 @@ function JourneyCamera() {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    sampleCameraPath(
-      experienceState.scrollProgress,
-      camera.position,
-      target.current,
-    );
+    if (endingActive()) {
+      // The ending owns the camera (ADR-016 §5): one move, then stillness.
+      sampleReturnPath(
+        endingState.origin === "dock",
+        endingProgress("cameraReturns"),
+        camera.position,
+        target.current,
+      );
+    } else {
+      sampleCameraPath(
+        experienceState.scrollProgress,
+        camera.position,
+        target.current,
+      );
+    }
     camera.lookAt(target.current);
   });
   return null;

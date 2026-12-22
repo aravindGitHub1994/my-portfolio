@@ -441,6 +441,24 @@ export function setHumDucked(ducked: boolean): void {
   );
 }
 
+/** The machine is off (the ending) or on again: the hum goes with it. */
+function setHumOff(off: boolean): void {
+  if (!ctx || !humGain) return;
+  humGain.gain.setTargetAtTime(off ? 0 : HUM_FREE, ctx.currentTime, 0.12);
+}
+
+/** The picture collapsing: a falling whine and the tube's small tick. */
+function playTubeOff(): void {
+  tone({ bus: "machine", freq: 900, toFreq: 60, type: "sine", peak: 0.16, decay: 0.32 });
+  noise({ bus: "machine", peak: 0.2, attack: 0.001, decay: 0.05, filter: "bandpass", freq: 1500 });
+}
+
+/** The corner lamp's switch. */
+export function playLampSwitch(): void {
+  noise({ bus: "ui", peak: 0.4, attack: 0.001, decay: 0.022, filter: "bandpass", freq: 1900, q: 1.2 });
+  tone({ bus: "ui", freq: 210, toFreq: 120, type: "triangle", peak: 0.2, attack: 0.001, decay: 0.04 });
+}
+
 // -------------------------------------------------- tier-2/3 texture (6.2)
 
 /**
@@ -638,7 +656,11 @@ export function attachShellCues(): () => void {
         playStartupChime();
       } else if (phase === "shutdown") {
         playShutdown();
+      } else if (phase === "off") {
+        playTubeOff();
       }
+      // A dead tube does not hum, and waking it brings the hum back.
+      if (phase === "off" || phase === "post") setHumOff(phase === "off");
       lastPhase = phase;
     }
 

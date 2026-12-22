@@ -55,6 +55,8 @@ export interface RoomMaterials {
    *  the tower feet and the mouse pad, so it cannot be retuned in place. */
   coffee: MeshStandardMaterial;
   poster: MeshStandardMaterial;
+  /** The door he leaves by: painted, a shade off the wall. */
+  door: MeshStandardMaterial;
   windowDusk: MeshBasicMaterial;
   /** The same view at night, on a second pane just inside the first. Its
    *  opacity is the hour; `Atmosphere` writes it from `nightAt`. */
@@ -475,6 +477,7 @@ export function createRoomMaterials(seed: number): RoomMaterials {
     // the only reason the surface reads as liquid rather than as a hole.
     coffee: new MeshStandardMaterial({ color: "#32200f", roughness: 0.3 }),
     poster: new MeshStandardMaterial({ map: posterTex, roughness: 0.85 }),
+    door: new MeshStandardMaterial({ color: "#6d6a66", roughness: 0.7 }),
     windowDusk: new MeshBasicMaterial({ map: windowTex }),
     windowNight: new MeshBasicMaterial({
       map: windowNightTex,
@@ -578,6 +581,7 @@ export function createRoomMaterials(seed: number): RoomMaterials {
         materials.mug,
         materials.coffee,
         materials.poster,
+        materials.door,
         materials.windowDusk,
         materials.windowNight,
         materials.cdCase,

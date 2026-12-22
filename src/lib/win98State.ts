@@ -332,6 +332,18 @@ export function touchWin98(): void {
   notify();
 }
 
+/** Back to a machine nobody has switched on: what the film opens on. For the
+ *  ending's restart (ADR-016 §5). `solo` stays, it describes the device. */
+export function resetWin98(): void {
+  win98State.phase = "off";
+  win98State.postLines.length = 0;
+  win98State.windows.length = 0;
+  win98State.focusId = null;
+  win98State.startMenuOpen = false;
+  win98State.bsodReason = null;
+  notify();
+}
+
 /** Topmost window that isn't minimized, or null. */
 export function topVisibleWindow(): Win98Window | null {
   for (let i = win98State.windows.length - 1; i >= 0; i--) {

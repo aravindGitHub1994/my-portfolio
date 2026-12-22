@@ -41,6 +41,7 @@ import {
 } from "./guitarElectric";
 import { buildPlant, PLANT_X, PLANT_Z } from "./plant";
 import { buildFrame, disposeFrames } from "./frame";
+import { buildDoor, disposeDoor, DOORWAY } from "./door";
 import { buildCat } from "./cat";
 import { buildCatToy } from "./catToy";
 import { ROOM, WINDOW } from "./room";
@@ -99,7 +100,8 @@ const HANGINGS: {
     id: "portrait-01",
     viewer: true,
     long: 0.28,
-    position: [-0.9, 1.5, ROOM.backZ + WALL_PROUD],
+    // Moved 17 cm toward the desk for the door (ADR-016 §5).
+    position: [-0.73, 1.5, ROOM.backZ + WALL_PROUD],
     rotY: 0,
   },
   // Back wall, but on the poster's RIGHT — not its left, where the plan put
@@ -205,6 +207,7 @@ export function RoomScene({
       // walls nothing occupies. Its x/z are derived in `lamp.ts` from the
       // room and its baseboards, not chosen here.
       [buildLamp(opts), LAMP_X, 0, LAMP_Z, 0],
+      [buildDoor(opts), DOORWAY.x, 0, ROOM.backZ, 0],
       // Slice 7, item 8: the guitar corner, down the -X wall forward of the
       // lamp. Every x/z below is DERIVED in its builder off `ROOM.leftX`,
       // `BASEBOARD.proud` and `LAMP_Z` — nothing here is a chosen number, so
@@ -300,6 +303,7 @@ export function RoomScene({
       // below cannot see them. This also cancels any load still in flight,
       // which would otherwise hand a texture to a material nobody holds.
       disposeFrames(root);
+      disposeDoor(root);
       materials.dispose();
     };
   }, [scene, detail]);
@@ -307,6 +311,7 @@ export function RoomScene({
   return (
     <>
       <Lighting
+        root={scene.root}
         screenPosition={[-0.22, TOWER_TOP + 0.19, -0.5]}
         moonShadow={detail === "high"}
       />

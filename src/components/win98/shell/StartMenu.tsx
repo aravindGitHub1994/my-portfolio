@@ -2,8 +2,10 @@
 
 // Start menu (plan-0009 §3.2): sidebar + entries mapped to the same
 // APP_DEFS the icons use. Esc / outside-click closes (Desktop owns that);
-// Shut Down drives the boot machine's shutdown phase.
+// Shut Down plays the ending where there is a room to leave (ADR-016 §5), and
+// is the boot machine's plain shutdown screen everywhere else.
 
+import { requestEnding } from "@/lib/ending";
 import { setBootPhase, setStartMenuOpen } from "@/lib/win98State";
 import { PixelIcon } from "../pixelIcons";
 import { APP_DEFS, launchApp } from "./appDefs";
@@ -69,7 +71,7 @@ export function StartMenu() {
             style={rowStyle}
             onClick={() => {
               setStartMenuOpen(false);
-              setBootPhase("shutdown");
+              if (!requestEnding("dock")) setBootPhase("shutdown");
             }}
           >
             <PixelIcon glyph="computer" size={touch ? 20 : 16} />

@@ -17,6 +17,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLenisRef } from "@/components/LenisProvider";
+import { attachDockRelease } from "@/lib/dockRelease";
+import { endingActive } from "@/lib/ending";
 import { experienceState } from "@/lib/experienceState";
 import { DOCK_REST_INDEX, REST_POINTS, vhToProgress } from "@/lib/chapters";
 import { allWindowsIdle, DESKTOP_H, subscribeWin98 } from "@/lib/win98State";
@@ -225,10 +227,18 @@ export function DockSwap() {
       });
     };
 
+    let ending = false;
     const tick = () => {
       const progress = experienceState.scrollProgress;
+      // Power on puts the film back to its start in one jump. That is not a
+      // visitor scrolling past the glass, and must not be caught as one.
+      if (ending && !endingActive()) {
+        previous = progress;
+        armed = true;
+      }
+      ending = endingActive();
       const away = Math.abs(progress - rest);
-      if (!experienceState.docked) {
+      if (!experienceState.docked && !endingActive()) {
         if (!armed && away > REARM_EPS) armed = true;
         // Proximity catches the slow approach; the crossing test catches
         // everything else. A wheel flick moves further in one frame than
@@ -329,6 +339,20 @@ export function DockSwap() {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [phase, lenisRef]);
+
+  // Shut Down is the other way out (ADR-016 §5), windows open or not. Still the
+  // visitor's own click, so the rule that no timer releases the dock holds.
+  // Scroll is NOT handed back: the ending has the page now.
+  useEffect(
+    () =>
+      attachDockRelease(() => {
+        if (!experienceState.docked) return;
+        experienceState.docked = false;
+        setHumDucked(false);
+        setPhase("out");
+      }),
+    [],
+  );
 
   // Alignment is analytic from the viewport — recompute on resize (DPR
   // changes fire resize too).

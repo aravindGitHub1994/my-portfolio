@@ -3,7 +3,7 @@
 Implements [ADR-016](../decisions/ADR-016-the-figure-speaks-and-the-room-empties.md) and
 brings the site's content in line with the owner's new resume.
 
-**Status:** approved by the owner on 2026-12-22. In progress. Slices 0 to 8 are built.
+**Status:** approved by the owner on 2026-12-22. In progress. Slices 0 to 8 and 10 are built.
 The owner tried slice 3's scroll and passed it ("scrolling feels good"), then found that a hard
 scroll skipped lines, so one scroll now reaches one stop at most. Slices 1 and 2 still wait
 for the owner to read the PDF and the two write-ups.
@@ -325,8 +325,9 @@ before the risky animation.
 
 - `src/lib/ending.ts`, pure: `idle → screenDies → cameraReturns → stands → walks → lampOff →
   catOne → catTwo → empty → card`. Unfinished beats pass straight through for now.
-- A door on the left wall, its place set by measurement so the opening wide sees it and it clears
-  the guitars and the framed photograph.
+- A door on the back wall, between the corner lamp and the desk. *(Planned for the left wall, but
+  what the opening wide sees of that wall is full. Here it is in full view, has a clear lane, and
+  the lamp is beside it. The portrait moved 17 cm to make room.)*
 - Shut Down in the Start menu, and a Shut down button on the closing wide.
 - The contact card and a Power on button, reusing `SignOff.tsx`'s links.
 

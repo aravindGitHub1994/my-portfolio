@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { detectTier } from "@/lib/gpuTier";
 import { experienceState } from "@/lib/experienceState";
 import { dismissLoad, markLoad } from "@/lib/loadProgress";
@@ -10,6 +10,7 @@ import { WorkstationCanvas } from "./WorkstationCanvas";
 import { ExperienceBoundary } from "./ExperienceBoundary";
 import { PowerOn } from "./PowerOn";
 import { ScrollHint } from "./ScrollHint";
+import { Ending } from "./Ending";
 import { SignOff } from "./SignOff";
 import { SkipIntro } from "./SkipIntro";
 import { SpeechBubble } from "./SpeechBubble";
@@ -52,6 +53,10 @@ export default function WorkstationExperience() {
   // parallel demotion paths would.
   const [failed, setFailed] = useState(false);
   const runway = useRef<HTMLDivElement>(null);
+  /** How many times the film has started. The opening is a component that ends
+   *  itself, so starting again means a new one. */
+  const [run, setRun] = useState(0);
+  const startAgain = useCallback(() => setRun((n) => n + 1), []);
 
   const mounts =
     (detection.tier === "high" || detection.tier === "low") && !failed;
@@ -134,7 +139,7 @@ export default function WorkstationExperience() {
       <Choreography runway={runway} />
       {/* Ch. 0 entry gesture, and — since ADR-014 §9 — the title card
           that used to be `TitleBeats` playing across chapter 1. */}
-      <PowerOn />
+      <PowerOn key={run} />
       {/* What he says at each stop (ADR-016 §1). */}
       <SpeechBubble />
       {/* Straight to the desktop, from anywhere before it (ADR-016 §7). */}
@@ -145,6 +150,8 @@ export default function WorkstationExperience() {
       <DockSwap />
       {/* Ch. 5 contact layer — the journey's final rest point (5.3). */}
       <SignOff />
+      {/* What Shut Down plays, and Power on afterwards (ADR-016 §5). */}
+      <Ending onRestart={startAgain} />
       {/* Master mute (6.1) — always reachable, including during boot. */}
       <MuteToggle />
       {/* The ladder's terminal rung (7.2): renders only once the watchdog

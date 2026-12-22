@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLenisRef } from "@/components/LenisProvider";
 import { DOCK_REST_INDEX, REST_POINTS, stopProgress } from "@/lib/chapters";
+import { endingActive } from "@/lib/ending";
 import { experienceState } from "@/lib/experienceState";
 import { skipOpening, openingActive } from "@/lib/openingSkip";
 import { win98State } from "@/lib/win98State";
@@ -32,6 +33,7 @@ const SCROLL_KEYS = [
 ];
 
 const available = () =>
+  !endingActive() &&
   !experienceState.docked &&
   experienceState.scrollProgress <= LAST_P &&
   (openingActive() || win98State.phase === "desktop");

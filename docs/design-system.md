@@ -328,6 +328,7 @@ fallback are complete diagrams.
 | `crt/CrtScreen` | Canvas → `CanvasTexture` → CRT shader; writes `screenLight` per frame |
 | `crt/DockSwap` · `crt/dockAlignment` | Texture ⇄ DOM cross-fade and pixel alignment |
 | `PowerOn` · `SignOff` | Entry gesture **and the title card** (ADR-014 §9 folded `TitleBeats` into `PowerOn`, so chapter 1 has no overlay), sign-off layer. `PowerOn`'s root no longer carries one fade for the whole overlay — the controls and the title have their own |
+| `Ending` · `SignOff` | What Shut Down plays, on a clock (`src/lib/ending.ts` is the order of events; readers ask `endingProgress`, so a skip lands them all at the end), and the contact card it finishes on. Power on returns to the exact first frame |
 | `SpeechBubble` · `SkipIntro` | What the figure says, one line per stop (`choreography/HeadAnchor` tells it where his head is and what not to cover), and the one way to skip to the desktop (ADR-016 §1, §7) |
 | `FidelityWatchdog` · `FidelityPrompt` · `DynamicResolution` | The three fidelity mechanisms above |
 | `AudioTextures` · `MuteToggle` | One frame reader driving every cue off existing rig state; mute at the experience root (boot audio precedes the dock) |

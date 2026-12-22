@@ -10,6 +10,7 @@ import {
   STOPS,
   chapterAtProgress,
 } from "@/lib/chapters";
+import { endingActive } from "@/lib/ending";
 import { experienceState } from "@/lib/experienceState";
 import {
   DOCK_STOP,
@@ -77,6 +78,9 @@ export function Choreography({
       start: "top top",
       end: "bottom bottom",
       onUpdate: (self) => {
+        // The ending runs on a clock; a dragged scrollbar must not change the
+        // hour or dock the camera underneath it.
+        if (endingActive()) return;
         const progress = touchRange
           ? Math.min(Math.max(self.progress, touchRange[0]), touchRange[1])
           : self.progress;
@@ -269,7 +273,7 @@ export function Choreography({
         if (lenis?.isScrolling !== "smooth") lastInput = now;
       }
       // Parked during the opening and while docked; both own the page.
-      if (experienceState.docked || lenis?.isStopped) {
+      if (experienceState.docked || endingActive() || lenis?.isStopped) {
         heading = -1;
         lastInput = now;
         return;
@@ -315,7 +319,7 @@ export function Choreography({
     // to stop. A second press during a step moves on from where the first
     // was heading.
     const onKeyDown = (e: KeyboardEvent) => {
-      if (experienceState.docked) return; // 4.2: dock owns input
+      if (experienceState.docked || endingActive()) return; // they own input
       if (e.defaultPrevented) return; // a skip already used this press
       const forward = ["ArrowDown", "ArrowRight", "PageDown", " "].includes(
         e.key,

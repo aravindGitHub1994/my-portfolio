@@ -1,9 +1,9 @@
-# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 8 built, Gate A next (2026-12-22)
+# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 8 and 10 built (2026-12-22)
 
 ## Start here next session
 
-**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 7
-are committed locally (last `884c64a`), not pushed. Slice 8 is built and uncommitted. Check `git status` first.
+**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 8
+are committed locally (last `d36577c`), not pushed. Slice 10 is built and uncommitted. Check `git status` first.
 
 **Waiting on the owner:**
 
@@ -11,8 +11,11 @@ are committed locally (last `884c64a`), not pushed. Slice 8 is built and uncommi
 
 Slice 3's scroll feel **passed**: the owner tried it and said it feels good.
 
-**Next:** slice 9, the owner's gate on the whole film (checklist:
-`docs/qa/13.1-figure-speaks-checklist.md`). Slice 11 (leg joints) does not depend on it.
+**Gate A (slice 9) was never formally answered.** The owner gave notes on the cats, which were
+fixed, then said to start on the ending. Their questions still stand in
+`docs/qa/13.1-figure-speaks-checklist.md`.
+
+**Next:** slice 11 (leg joints, no visible change), then 12 (he gets up and leaves).
 
 **Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It carries the owner's phone number and
 is now gitignored. `graphify-out/` is untracked and the owner said to leave it alone.
@@ -33,6 +36,12 @@ is now gitignored. `graphify-out/` is untracked and the owner said to leave it a
   The moonlight shadow redraws every other frame; revisit that if a walking foot looks late.
 - **For slice 13:** a cat's body is a capsule lying ACROSS it, which is right for a loaf and wrong
   for walking. Morph `catBody{n}` by scale. Back legs exist, solved and hidden, and are not driven.
+- **The door is on the BACK wall** at x -1.355 (`builders/door.ts`), not the left one: see the plan.
+  It opens away from the room on `doorLeaf`, hinged on the lamp's side. His lane is between the desk's
+  left end (x -0.85) and the amp (x -1.8).
+- **Beats nobody performs have length 0** in `ending.ts`. Slices 12 and 13 give them one.
+- **Anything that jumps the scroll across the dock gets caught by it.** `DockSwap` ignores the jump
+  that ends the ending; a new jump would need the same.
 - **Compare speed inside one page, switching the feature on and off.** Separate runs of the same
   code here have differed by 2x.
 - **Where each bubble goes** is `PLACEMENTS` in `SpeechBubble.tsx`. Line 11 waits for the ending.

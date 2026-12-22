@@ -3,7 +3,16 @@
 // comes from there). World-anchored: the figure sits at the origin facing
 // -Z, desk against the back wall.
 
-import { BoxGeometry, Group, Mesh, PlaneGeometry } from "three";
+import {
+  BoxGeometry,
+  Group,
+  Mesh,
+  Path,
+  PlaneGeometry,
+  Shape,
+  ShapeGeometry,
+} from "three";
+import { DOOR_EDGES, DOORWAY } from "./door";
 import type { RoomBuilderOptions } from "./materials";
 
 export const ROOM = {
@@ -81,8 +90,33 @@ export function buildRoom({ materials }: RoomBuilderOptions): Group {
   ceiling.position.set(centerX, ROOM.ceilingY, centerZ);
   group.add(ceiling);
 
-  const backWall = new Mesh(new PlaneGeometry(width, ROOM.ceilingY), materials.wall);
-  backWall.position.set(centerX, ROOM.ceilingY / 2, ROOM.backZ);
+  // The back wall has the doorway cut out of it. A shape's texture coordinates
+  // are in metres, so they are put back to the 0..1 the plane had and the wall's
+  // grain does not change.
+  const outline = new Shape()
+    .moveTo(ROOM.leftX, 0)
+    .lineTo(ROOM.rightX, 0)
+    .lineTo(ROOM.rightX, ROOM.ceilingY)
+    .lineTo(ROOM.leftX, ROOM.ceilingY)
+    .closePath();
+  const doorLeft = DOORWAY.x - DOORWAY.width / 2;
+  const doorRight = DOORWAY.x + DOORWAY.width / 2;
+  outline.holes.push(
+    new Path()
+      .moveTo(doorLeft, 0.0005)
+      .lineTo(doorLeft, DOORWAY.height)
+      .lineTo(doorRight, DOORWAY.height)
+      .lineTo(doorRight, 0.0005)
+      .closePath(),
+  );
+  const backGeometry = new ShapeGeometry(outline);
+  const at = backGeometry.attributes.position;
+  const uv = backGeometry.attributes.uv;
+  for (let i = 0; i < at.count; i++) {
+    uv.setXY(i, (at.getX(i) - ROOM.leftX) / width, at.getY(i) / ROOM.ceilingY);
+  }
+  const backWall = new Mesh(backGeometry, materials.wall);
+  backWall.position.z = ROOM.backZ;
   group.add(backWall);
 
   const leftWall = new Mesh(new PlaneGeometry(depth, ROOM.ceilingY), materials.wall);
@@ -101,9 +135,18 @@ export function buildRoom({ materials }: RoomBuilderOptions): Group {
       new BoxGeometry(w, BASEBOARD.height, BASEBOARD.thickness),
       materials.wood,
     );
-  const backBase = base(width);
-  backBase.position.set(centerX, BASEBOARD.height / 2, ROOM.backZ + BASEBOARD.offset);
-  group.add(backBase);
+  for (const [from, to] of [
+    [ROOM.leftX, DOOR_EDGES.left],
+    [DOOR_EDGES.right, ROOM.rightX],
+  ]) {
+    const backBase = base(to - from);
+    backBase.position.set(
+      (from + to) / 2,
+      BASEBOARD.height / 2,
+      ROOM.backZ + BASEBOARD.offset,
+    );
+    group.add(backBase);
+  }
   for (const [x, sign] of [
     [ROOM.leftX, 1],
     [ROOM.rightX, -1],

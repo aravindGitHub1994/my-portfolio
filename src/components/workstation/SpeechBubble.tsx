@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { STOPS, vhToProgress } from "@/lib/chapters";
+import { endingActive } from "@/lib/ending";
 import { experienceState } from "@/lib/experienceState";
 import { INTRO_LINES, type IntroLine } from "@/lib/introScript";
 import { powerPressState } from "@/lib/powerPress";
@@ -165,13 +166,20 @@ export function SpeechBubble() {
       const { scrollProgress, docked } = experienceState;
       let due: IntroLine | null = null;
       const { phase } = win98State;
-      if (phase === "off" && powerPressState.phase === "armed") {
+      const opening =
+        !endingActive() &&
+        phase === "off" &&
+        powerPressState.phase === "armed";
+      // The film can start again, and he greets that visitor too.
+      if (!opening) openedAt = -1;
+      if (opening) {
         const loading = document.documentElement.hasAttribute("data-loader");
         if (openedAt < 0 && !loading) openedAt = now;
         const t = openedAt < 0 ? 0 : now - openedAt;
         if (t >= INVITATION_AT_MS) due = INVITATION;
         else if (t >= HELLO_AT_MS && t < HELLO_UNTIL_MS) due = HELLO;
       } else if (
+        !endingActive() &&
         !docked &&
         (phase === "post" || phase === "splash" || phase === "desktop")
       ) {

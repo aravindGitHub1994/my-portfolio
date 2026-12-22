@@ -157,6 +157,59 @@ const LEGS: Leg[] = STOPS.slice(1).map((stop, i) => ({
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
+/** From the glass to the opening wide, round his right side. */
+const RETURN_STEER: [Vector3, Vector3] = [
+  v(0.75, 1.24, -0.5),
+  v(1.35, 1.75, 0.3),
+];
+
+function bezier(
+  a: Vector3,
+  c1: Vector3,
+  c2: Vector3,
+  b: Vector3,
+  t: number,
+  out: Vector3,
+): void {
+  const u = 1 - t;
+  out
+    .copy(a)
+    .multiplyScalar(u * u * u)
+    .addScaledVector(c1, 3 * u * u * t)
+    .addScaledVector(c2, 3 * u * t * t)
+    .addScaledVector(b, t * t * t);
+}
+
+/**
+ * The ending's one camera move (ADR-016 §5): from wherever the visitor shut
+ * down to the opening wide, which it then holds. `t` is 0..1 and unmoving at
+ * both ends. It finishes exactly on the opening shot, so restarting the film
+ * from there needs no cut.
+ */
+export function sampleReturnPath(
+  fromDock: boolean,
+  t: number,
+  outPosition: Vector3,
+  outTarget: Vector3,
+): void {
+  const from = fromDock ? SHOTS.dock : SHOTS["sign-off"];
+  const to = SHOTS.opening;
+  const k = smooth(Math.min(Math.max(t, 0), 1));
+  if (fromDock) {
+    bezier(
+      from.position,
+      RETURN_STEER[0],
+      RETURN_STEER[1],
+      to.position,
+      k,
+      outPosition,
+    );
+  } else {
+    outPosition.lerpVectors(from.position, to.position, k);
+  }
+  outTarget.lerpVectors(from.target, to.target, k);
+}
+
 /**
  * Sample the path at `progress`, writing into the provided vectors
  * (allocation-free — called from the frame loop).
@@ -173,13 +226,7 @@ export function sampleCameraPath(
   const t = smooth((p - from) / (to - from));
   if (steer) {
     // Cubic Bézier: through both stops, bent by the two handles.
-    const u = 1 - t;
-    outPosition
-      .copy(a.position)
-      .multiplyScalar(u * u * u)
-      .addScaledVector(steer[0], 3 * u * u * t)
-      .addScaledVector(steer[1], 3 * u * t * t)
-      .addScaledVector(b.position, t * t * t);
+    bezier(a.position, steer[0], steer[1], b.position, t, outPosition);
   } else {
     outPosition.lerpVectors(a.position, b.position, t);
   }
