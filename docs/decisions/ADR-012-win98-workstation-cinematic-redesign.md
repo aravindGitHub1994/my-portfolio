@@ -54,6 +54,19 @@ branch and never reached `main`; this document reuses the number cleanly.
 >   through explicit escape hatches. The floor's role as SEO surface, no-JS
 >   fallback and reduced-motion/low-power destination is **unchanged**.
 
+> **AMENDED IN PART by [ADR-016](ADR-016-the-figure-speaks-and-the-room-empties.md)
+> (2026-12-22, branch `figure-speaks`).** Same convention — the content below is
+> **not rewritten**; read it with these amendments in hand:
+>
+> - **§2 (the figure) — ADR-016 §1 and §6.** The legs gain hip, knee and ankle
+>   pivots, with the seated pose unchanged to the vertex. The figure speaks in
+>   comic bubbles that are page elements; "no eyes, no mouth" is **unchanged**.
+> - **§5 (the six-chapter journey) — ADR-016 §2, §3 and §5.** Still six chapters
+>   with the dock at index 4, but chapters 1 to 3 are now the reveal, the details
+>   and over the shoulder. A **stop** is separate from a chapter, the page always
+>   settles on one, and the soft proximity snap is replaced. Shutting down plays a
+>   timed ending that is not a chapter and is not scrubbed.
+
 ## Date
 2026-07-18
 

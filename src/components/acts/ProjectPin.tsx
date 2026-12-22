@@ -12,7 +12,7 @@ import { buildDrawTimeline, spawnPackets } from "@/lib/diagramAnimation";
 import type { Project } from "@/lib/projects";
 
 /**
- * Panel width per diagram so tall diagrams (gmc 420×580, budget 440×492)
+ * Panel width per diagram so tall diagrams (gmc 440×560, budget 440×492)
  * never outgrow a pinned laptop viewport, and wider ones don't shrink to a
  * sliver. Keyed by slug; scales with the SVG's intrinsic ratio.
  */

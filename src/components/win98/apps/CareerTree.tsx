@@ -2,7 +2,7 @@
 
 // C:\Career\ tree (plan-0009 §5.2, ADR-012 §6): the five-role timeline
 // as nested folders, oldest nested deepest — opening folders digs back
-// through time (Assembly on top, Sutherland at the bottom of the
+// through time (the current job on top, Sutherland at the bottom of the
 // stack). Renders inside Explorer's Career view. Each folder's "files"
 // are the role's bullet points from resume.ts.
 //
@@ -11,7 +11,7 @@
 // collapses, Enter/Space selects into the file pane.
 
 import { useRef, useState } from "react";
-import { EXPERIENCE } from "@/lib/resume";
+import { EXPERIENCE, formatPeriod } from "@/lib/resume";
 import { PixelIcon } from "../pixelIcons";
 
 // EXPERIENCE is newest-first; index doubles as tree depth (each older
@@ -112,7 +112,9 @@ export function CareerTree() {
           {role.role}
         </h4>
         <p className="font-w98-mono text-[11px] italic text-w98-ink">
-          {role.org} · {role.location}
+          {[role.org, role.location, formatPeriod(role.period)]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
         <ul className="mt-2 flex flex-col gap-2">
           {role.points.map((point, i) => (

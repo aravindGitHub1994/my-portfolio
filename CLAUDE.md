@@ -9,8 +9,9 @@ The experience is **The Workstation**
 ([ADR-012](docs/decisions/ADR-012-win98-workstation-cinematic-redesign.md)):
 a cinematic, procedurally-built three.js scene of the owner's first
 computer — a Windows 98 machine at dusk — with the portfolio living *inside*
-it. Scroll scrubs a six-chapter camera journey (POWER ON · THE GLOW · THE MAN ·
-THE ROOM · THE DOCK · SIGN-OFF; ADR-012 §5) around one constant object, the CRT.
+it. Scroll scrubs a six-chapter camera journey (POWER ON · THE REVEAL · THE
+DETAILS · OVER THE SHOULDER · THE DOCK · SIGN-OFF; ADR-016 §2) around one constant
+object, the CRT. Words like *stop*, *line* and *ending* are defined in `CONTEXT.md`.
 It **supersedes ADR-005…ADR-011 as the experience layer** — the Lens
 (`src/components/lens/`, prism, refraction pass, kinetic text) is retired
 wholesale; git history is its archive.
@@ -34,6 +35,16 @@ space** (`DESKTOP_W/H`); `Window.tsx` divides client px by a `scale` prop.
 
 Other standing contracts:
 
+- **The figure speaks (ADR-016, being built by plan-0013 on `figure-speaks`):**
+  a **stop** is a composed frame where the page may rest, separate from a chapter;
+  `chapters.ts` owns `STOPS` and derives `REST_POINTS` from it. The page always
+  settles on a stop. Bubbles are DOM placed from a projected head point, their
+  lines live in `src/lib/introScript.ts` and are the owner's settled words, and
+  `idle.ts` stays the **only** writer of head rotation.
+- **The ending is not a chapter (ADR-016 §5):** Shut Down plays a timed, pure
+  state machine (`src/lib/ending.ts`), never scrubbed. It releases the dock by
+  the visitor's action, any click or key goes to the contact card, and only the
+  ending may move the figure's root.
 - **Brightness (gate 2.3):** luminance cap 0.7 in `CrtScreen` + `CAST_MAX 2.6`
   in `Lighting` — preserve in every screen change.
 - **The arm rig (ADR-013 §1):** the figure's arms are two-bone rotational chains

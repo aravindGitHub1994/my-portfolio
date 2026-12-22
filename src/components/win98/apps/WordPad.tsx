@@ -5,7 +5,12 @@
 // pastiche; Download... serves the real public/resume.pdf (a plain <a>,
 // static-export safe). Original chrome only (ADR-012 §10).
 
-import { EDUCATION, EXPERIENCE, SKILL_TIERS } from "@/lib/resume";
+import {
+  EDUCATION,
+  EXPERIENCE,
+  formatPeriod,
+  SKILL_TIERS,
+} from "@/lib/resume";
 import { SITE } from "@/lib/nav";
 
 function DocHeading({ children }: { children: string }) {
@@ -64,7 +69,9 @@ export function WordPad() {
                 {item.role} — {item.org}
               </h4>
               <p className="font-w98-mono text-[11px] italic">
-                {item.location}
+                {[item.location, formatPeriod(item.period)]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
               <ul className="mt-1 ml-4 list-disc">
                 {item.points.map((point) => (

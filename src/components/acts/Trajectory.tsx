@@ -4,20 +4,9 @@ import { useState } from "react";
 import { SectionHeader } from "@/components/SectionHeader";
 import {
   EXPERIENCE,
+  formatPeriod,
   type ExperienceItem,
-  type ExperiencePeriod,
 } from "@/lib/resume";
-
-/**
- * Order-only today (no dates in resume.ts yet — none invented, slice 3.1);
- * auto-upgrades to a dated timeline the moment period years are supplied.
- */
-function formatPeriod(period?: ExperiencePeriod): string | null {
-  if (!period) return null;
-  if (period.start && period.end) return `${period.start} – ${period.end}`;
-  if (period.start) return `${period.start} – Present`;
-  return period.end ?? null;
-}
 
 const idFor = (org: string) =>
   `trajectory-${org.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;

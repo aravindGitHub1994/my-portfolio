@@ -1,59 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 580" width="420" height="580" role="img" aria-labelledby="gmc-title" data-diagram="gmc" font-family="Geist, ui-sans-serif, system-ui, sans-serif">
-  <title id="gmc-title">GMC Insights pipeline: a service account authenticated as admin on the parent MCA discovers 44 Merchant Center sub-accounts, aggregates product disapproval statuses, caches results in SQLite, and serves them through a FastAPI backend to a filterable React table.</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 560" width="440" height="560" role="img" aria-labelledby="gmc-title" data-diagram="gmc" font-family="Geist, ui-sans-serif, system-ui, sans-serif">
+  <title id="gmc-title">How the Merchant Center governance report decides what comes first: data from 44 accounts feeds approval rates, a disapproval spike radar and per-account issue filters; the issues are ranked by product impressions, so problems on the most-seen products lead the daily report.</title>
 
   <g class="dg-edges">
-    <path class="dg-edge" id="gmc-e1" data-from="sa" data-to="subs" data-step="1" d="M210,84 L210,107" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
-    <path class="dg-arrow" data-step="1" d="M205,104 L215,104 L210,113 Z" fill="rgba(162,168,180,0.65)"/>
-
-    <path class="dg-edge" id="gmc-e2" data-from="subs" data-to="agg" data-step="3" d="M210,180 L210,203" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
-    <path class="dg-arrow" data-step="3" d="M205,200 L215,200 L210,209 Z" fill="rgba(162,168,180,0.65)"/>
-
-    <path class="dg-edge" id="gmc-e3" data-from="agg" data-to="cache" data-step="5" d="M210,276 L210,299" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
-    <path class="dg-arrow" data-step="5" d="M205,296 L215,296 L210,305 Z" fill="rgba(162,168,180,0.65)"/>
-
-    <path class="dg-edge" id="gmc-e4" data-from="cache" data-to="api" data-step="7" d="M210,372 L210,395" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
-    <path class="dg-arrow" data-step="7" d="M205,392 L215,392 L210,401 Z" fill="rgba(162,168,180,0.65)"/>
-
-    <path class="dg-edge" id="gmc-e5" data-from="api" data-to="table" data-step="9" d="M210,468 L210,491" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
-    <path class="dg-arrow" data-step="9" d="M205,488 L215,488 L210,497 Z" fill="rgba(162,168,180,0.65)"/>
+    <path class="dg-edge" id="gmc-e1" data-from="data" data-to="rate" data-step="1" d="M220,84 C220,118 76,106 76,139" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="1" d="M71,139 L81,139 L76,148 Z" fill="rgba(162,168,180,0.65)"/>
+    <path class="dg-edge" id="gmc-e2" data-from="data" data-to="spike" data-step="1" d="M220,84 L220,139" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="1" d="M215,139 L225,139 L220,148 Z" fill="rgba(162,168,180,0.65)"/>
+    <path class="dg-edge" id="gmc-e3" data-from="data" data-to="filter" data-step="1" d="M220,84 C220,118 364,106 364,139" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="1" d="M359,139 L369,139 L364,148 Z" fill="rgba(162,168,180,0.65)"/>
+    <path class="dg-edge" id="gmc-e4" data-from="rate" data-to="rank" data-step="3" d="M76,216 C76,250 160,240 160,273" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="3" d="M155,273 L165,273 L160,282 Z" fill="rgba(162,168,180,0.65)"/>
+    <path class="dg-edge" id="gmc-e5" data-from="spike" data-to="rank" data-step="3" d="M220,216 L220,273" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="3" d="M215,273 L225,273 L220,282 Z" fill="rgba(162,168,180,0.65)"/>
+    <path class="dg-edge" id="gmc-e6" data-from="filter" data-to="rank" data-step="3" d="M364,216 C364,250 280,240 280,273" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="3" d="M275,273 L285,273 L280,282 Z" fill="rgba(162,168,180,0.65)"/>
+    <path class="dg-edge" id="gmc-e7" data-from="rank" data-to="top" data-step="5" d="M220,350 L220,391" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="5" d="M215,391 L225,391 L220,400 Z" fill="rgba(162,168,180,0.65)"/>
+    <path class="dg-edge" id="gmc-e8" data-from="top" data-to="mail" data-step="7" d="M220,468 L220,481" pathLength="1" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="2" stroke-linecap="round"/>
+    <path class="dg-arrow" data-step="7" d="M215,481 L225,481 L220,490 Z" fill="rgba(162,168,180,0.65)"/>
   </g>
 
   <g class="dg-nodes">
-    <g class="dg-node" id="gmc-n-sa" data-node="sa" data-step="0">
-      <rect x="60" y="20" width="300" height="64" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
-      <text x="210" y="48" text-anchor="middle" font-size="16.5" font-weight="600" fill="#f2f4f8">Service account</text>
-      <text x="210" y="70" text-anchor="middle" font-size="13" fill="#a2a8b4">admin on parent MCA</text>
+    <g class="dg-node" id="gmc-n-data" data-node="data" data-step="0">
+      <rect x="60" y="16" width="320" height="68" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <path d="M60,28 A160,10 0 0 0 380,28" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="1"/>
+      <text x="220" y="55" text-anchor="middle" font-size="17" font-weight="600" fill="#f2f4f8">44 Merchant Center accounts</text>
+      <text x="220" y="74" text-anchor="middle" font-size="13" fill="#a2a8b4">products, issues, impressions</text>
     </g>
-
-    <g class="dg-node" id="gmc-n-subs" data-node="subs" data-key="true" data-step="2">
-      <rect x="60" y="116" width="300" height="64" rx="10" fill="#0e0e14" stroke="#3d74ff" stroke-opacity="0.8" stroke-width="2"/>
-      <text x="210" y="144" text-anchor="middle" font-size="16.5" font-weight="600" fill="#f2f4f8">44 GMC sub-accounts</text>
-      <text x="210" y="166" text-anchor="middle" font-size="13" fill="#a2a8b4">discovered via Merchant API</text>
+    <g class="dg-node" id="gmc-n-rate" data-node="rate" data-step="2">
+      <rect x="8" y="148" width="136" height="68" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="76" y="176" text-anchor="middle" font-size="15.5" font-weight="600" fill="#f2f4f8">Approval rate</text>
+      <text x="76" y="197" text-anchor="middle" font-size="13" fill="#a2a8b4">how healthy?</text>
     </g>
-
-    <g class="dg-node" id="gmc-n-agg" data-node="agg" data-step="4">
-      <rect x="60" y="212" width="300" height="64" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
-      <text x="210" y="240" text-anchor="middle" font-size="16.5" font-weight="600" fill="#f2f4f8">aggregateProductStatuses</text>
-      <text x="210" y="262" text-anchor="middle" font-size="13" fill="#a2a8b4">disapproval data · on demand</text>
+    <g class="dg-node" id="gmc-n-spike" data-node="spike" data-step="2">
+      <rect x="152" y="148" width="136" height="68" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="220" y="176" text-anchor="middle" font-size="15.5" font-weight="600" fill="#f2f4f8">Spike radar</text>
+      <text x="220" y="197" text-anchor="middle" font-size="13" fill="#a2a8b4">what changed?</text>
     </g>
-
-    <g class="dg-node" id="gmc-n-cache" data-node="cache" data-step="6">
-      <rect x="60" y="308" width="300" height="64" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.5)" stroke-width="2"/>
-      <path d="M60,320 A150,10 0 0 0 360,320" fill="none" stroke="rgba(162,168,180,0.5)" stroke-width="1"/>
-      <text x="210" y="343" text-anchor="middle" font-size="16.5" font-weight="600" fill="#f2f4f8">SQLite cache</text>
-      <text x="210" y="363" text-anchor="middle" font-size="13" fill="#a2a8b4">stays inside API quota</text>
+    <g class="dg-node" id="gmc-n-filter" data-node="filter" data-step="2">
+      <rect x="296" y="148" width="136" height="68" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="364" y="176" text-anchor="middle" font-size="15.5" font-weight="600" fill="#f2f4f8">Issue filters</text>
+      <text x="364" y="197" text-anchor="middle" font-size="13" fill="#a2a8b4">what kind?</text>
     </g>
-
-    <g class="dg-node" id="gmc-n-api" data-node="api" data-step="8">
-      <rect x="60" y="404" width="300" height="64" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
-      <text x="210" y="432" text-anchor="middle" font-size="16.5" font-weight="600" fill="#f2f4f8">FastAPI backend</text>
-      <text x="210" y="454" text-anchor="middle" font-size="13" fill="#a2a8b4">serves cached aggregates</text>
+    <g class="dg-node" id="gmc-n-rank" data-node="rank" data-key="true" data-step="4">
+      <rect x="60" y="282" width="320" height="68" rx="10" fill="#0e0e14" stroke="#3d74ff" stroke-opacity="0.8" stroke-width="2"/>
+      <text x="220" y="310" text-anchor="middle" font-size="17" font-weight="600" fill="#f2f4f8">Rank by product impressions</text>
+      <text x="220" y="331" text-anchor="middle" font-size="13" fill="#a2a8b4">how many people see this product?</text>
     </g>
-
-    <g class="dg-node" id="gmc-n-table" data-node="table" data-step="10">
-      <rect x="60" y="500" width="300" height="64" rx="10" fill="#0e0e14" stroke="#8fb3ff" stroke-opacity="0.75" stroke-width="2"/>
-      <text x="210" y="528" text-anchor="middle" font-size="16.5" font-weight="600" fill="#f2f4f8">React disapprovals table</text>
-      <text x="210" y="550" text-anchor="middle" font-size="13" fill="#a2a8b4">filters + search</text>
+    <g class="dg-node" id="gmc-n-top" data-node="top" data-step="6">
+      <rect x="60" y="400" width="320" height="68" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="220" y="428" text-anchor="middle" font-size="17" font-weight="600" fill="#f2f4f8">Most-seen problems first</text>
+      <text x="220" y="449" text-anchor="middle" font-size="13" fill="#a2a8b4">the order the team works in</text>
+    </g>
+    <g class="dg-node" id="gmc-n-mail" data-node="mail" data-step="8">
+      <rect x="60" y="490" width="320" height="62" rx="10" fill="#0e0e14" stroke="rgba(162,168,180,0.35)" stroke-width="2"/>
+      <text x="220" y="518" text-anchor="middle" font-size="17" font-weight="600" fill="#f2f4f8">One report, every day</text>
+      <text x="220" y="539" text-anchor="middle" font-size="13" fill="#a2a8b4">same order in every inbox</text>
     </g>
   </g>
 </svg>

@@ -1,8 +1,8 @@
 # ADR-016: The figure speaks, the film stops on every line, and the room empties
 
 ## Status
-Proposed — becomes Accepted when the owner signs off this text. The decisions in it were
-made with the owner one at a time on 2026-12-22; the wording has not been reviewed.
+Accepted — the owner approved this text and plan-0013 on 2026-12-22. The decisions in it were
+made with them one at a time the same day.
 
 **Amends:**
 

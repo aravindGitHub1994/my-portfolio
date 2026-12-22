@@ -17,13 +17,13 @@ function figure(index: number): string {
 }
 
 // Index map into APPROACH_STATS (order documented there):
-// 0 client accounts · 1 GMC sub-accounts · 2 websites · 3 consultants ·
+// 0 client accounts · 1 GMC accounts · 2 websites · 3 consultants ·
 // 4 projects · 5 capability areas.
 export const POST_LINES: BootLine[] = [
   { text: "WORKSTATION-98 BIOS  v1.0", minMs: 280 },
   { text: "CPU: Self-taught analyst @ 1998 MHz", minMs: 240 },
   { text: `Memory: ${figure(0)} client accounts .......... OK`, minMs: 340 },
-  { text: `Detecting drives: ${figure(1)} GMC sub-accounts found`, minMs: 340 },
+  { text: `Detecting drives: ${figure(1)} GMC accounts found`, minMs: 340 },
   { text: `System bus: ${figure(2)} websites on one tagging bus`, minMs: 300 },
   { text: `Peripherals: ${figure(3)} consultants supported`, minMs: 300 },
   {

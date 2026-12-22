@@ -21,7 +21,7 @@ const geistMono = Geist_Mono({
 });
 
 const description =
-  "Data Analytics Manager who ships production software by directing AI coding agents — real projects across taxonomy engines, Bayesian budget models, and analytics tooling.";
+  "Data Manager who ships production software by directing AI coding agents — real projects across taxonomy engines, Bayesian budget models, and analytics tooling.";
 
 export const viewport: Viewport = {
   themeColor: "#050507",

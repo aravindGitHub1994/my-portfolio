@@ -33,6 +33,10 @@ recovery-codes.txt
 # committed (ADR-012 §3) and "nobody types `git add -A`" is not a control.
 /assets-src/
 
+# the owner's original resume — it carries their phone number. The website
+# version, public/resume.pdf, is generated without it (plan-0013 slice 1).
+/docs/Aravind Krishna Kumar Resume.pdf
+
 # confidential client screenshots (ADR-006 §7a) — raw product captures must
 # never be committed; published imagery is recreated with dummy data only.
 # Nothing under docs/projects/ is ever a publishable image: recreations are

@@ -20,7 +20,7 @@ export function Work() {
         <SectionHeader
           eyebrow="Work"
           title="Measurement craft, then systems shipped by directing AI"
-          description="Hands-on tagging and measurement work across hundreds of client accounts, then real production systems — taxonomy engines, Bayesian budget models, feed monitoring, synthetic personas. Each architecture resolves as it enters."
+          description="Hands-on tagging and measurement work across hundreds of client accounts, then real production systems — taxonomy engines, Bayesian budget models, a daily feed-governance report, synthetic A/B testing. Each architecture resolves as it enters."
         />
       </div>
 

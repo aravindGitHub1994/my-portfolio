@@ -13,7 +13,7 @@ last_reviewed: 2026-07-21
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Deploy](https://img.shields.io/badge/Vercel-static%20export-black?logo=vercel)
 
-A personal portfolio for a **Data Analytics Manager who ships production software by directing AI coding agents** — a cinematic, scroll-driven WebGL experience called **The Workstation** ([ADR-012](docs/decisions/ADR-012-win98-workstation-cinematic-redesign.md)): the owner's first computer, a **Windows 98 machine at dusk**, with the portfolio living *inside* the CRT.
+A personal portfolio for a **Data Manager who ships production software by directing AI coding agents** — a cinematic, scroll-driven WebGL experience called **The Workstation** ([ADR-012](docs/decisions/ADR-012-win98-workstation-cinematic-redesign.md)): the owner's first computer, a **Windows 98 machine at dusk**, with the portfolio living *inside* the CRT.
 
 > [!NOTE]
 > Built as a **fully static site** (Next.js `output: "export"`). The published output is plain HTML/CSS/JS — no server runtime, no database, no forms. The 3D layer is decoration: every heading, figure, and body string ships as real semantic DOM for crawlers, ATS, and screen readers.

@@ -129,38 +129,40 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: "gmc",
-    title: "GMC Insights",
+    title: "Merchant Center Governance Report",
     tagline:
-      "A monitoring dashboard that aggregates product disapprovals across 44 Google Merchant Center sub-accounts into one searchable table.",
-    capabilities: ["api-integration", "full-stack", "data-pipeline"],
+      "One daily report across 44 Google Merchant Center accounts that says what broke, where, and which problem to fix first.",
+    capabilities: ["automation", "api-integration", "governance"],
     problem:
-      "Feed health had to be checked sub-account by sub-account across 44 separate Google Merchant Center accounts, with no consolidated view — making it slow to spot a widespread disapproval issue versus a one-off.",
+      "A disapproved product stops showing in ads and listings, and nothing announces it. Spread across 44 Merchant Center accounts, that means a lot of places to look, and a long list of issues says nothing about which ones matter. A problem on a product nobody sees and a problem on a bestseller look exactly the same.",
     approach:
-      "Authenticated a single service account as admin on the parent multi-client account, then used the Merchant API's account and product-status endpoints to discover sub-accounts and pull aggregate disapproval data on demand. Cached results in SQLite to stay well inside API quota, and exposed it through a FastAPI backend to a React table with sub-account, issue-type, and free-text filtering.",
+      "A Python job calls the Merchant API for every account and builds one consolidated Excel report. It tracks approval rates per account, runs a daily spike radar that flags unusual jumps in disapprovals, and gives each account its own issue filters across feeds. Issues are then ranked by product impressions, so the problems on the most visible products sit at the top. Power Automate picks up the finished file and emails it to stakeholders through Outlook, every day, without anyone pressing a button.",
     outcome:
-      "Replaced manual per-account checking with a single live table covering all 44 stores — filterable by sub-account or issue type, with a direct link to Google's fix guidance per issue code, so the team can triage by scope (one store vs. a feed-wide problem) instead of guessing.",
-    stack: ["Python", "FastAPI", "React", "TypeScript", "SQLite"],
+      "Stakeholders get the state of all 44 accounts in their inbox each day, already in the order it should be worked through. The team starts from the issue that affects the most-seen products instead of from whichever account someone happened to open.",
+    stack: ["Python", "Merchant API", "Excel", "Power Automate", "Outlook"],
     howAI:
-      "Had Claude Code drive the build from a written PRD and ADRs — the service-account auth decision, the API call strategy (discovery → aggregate status → on-demand drill-down), and the SQLite caching layer were all specified first and implemented against that spec, keeping Merchant API quota usage predictable from day one.",
+      "Built with agentic AI coding in Claude Code: I decided what the report had to answer and how issues should be ranked, and directed the agent through writing the automation.",
     diagram: "/diagrams/gmc.svg",
+    // An illustration of the pipeline with invented report data, not a
+    // capture (docs/projects/recreations/gmc-recreation.html).
     screenshot: "/screens/gmc.png",
-    domain: "gmc-insights.app",
+    domain: "reports.veyra-electronics.com",
   },
   {
     slug: "personas",
-    title: "Personas",
+    title: "Synthetic Campaign A/B Testing",
     tagline:
-      "Exploring synthetic, privacy-safe personas — built from a large demographic dataset — as a stand-in audience for testing campaign messaging.",
+      "A personal project: AI personas visit an ad's landing page and decide whether to buy, so two versions can be compared before real budget is spent.",
     capabilities: ["data-pipeline", "agentic-build"],
     problem:
-      "Testing campaign messaging or product copy against real demographic and psychographic segments usually means either expensive panel research or handling real user data with all its privacy overhead.",
+      "An A/B test needs real visitors, and visitors cost media budget. By the time a weak landing page has proved it is weak, the money that proved it is gone. I wanted a cheap first look: a way to compare a control page with a challenger before either one meets a real audience.",
     approach:
-      "Working with a large, commercially-permissive synthetic persona dataset (millions of records, OCEAN personality traits plus socio-professional and geographic fields) to select representative segments and simulate how different personas would respond to campaign messaging or product copy, entirely without touching real PII.",
+      "The audience comes from NVIDIA's open persona datasets, which are synthetic, so no real person's data is involved. Two AI models are chained. TypeSafe AI's Jev decision model profiles each persona with seven typed questions: the Big Five personality traits, an income band relative to their country, and how familiar they are with the category. A persona joins the panel only when Jev is at least 70% confident they are interested in that type of product. DeepSeek then role-plays each one from the ad's landing page through the shop to a convert-or-drop decision, and a significance test compares control against challenger.",
     outcome:
-      "In progress — early use cases under evaluation include market-segmentation pitch testing, cross-market message resonance checks, and bias/localization stress-testing for AI-generated copy, with no real user data involved at any stage.",
-    stack: ["Python", "LLM APIs", "Pandas"],
+      "In progress. It works end to end: profiling, screening, simulated visits, and the comparison at the end. The one experiment so far used a fictional electronics shop, with tax shown on the product pages against tax added at checkout. The personas preferred seeing it up front, which is what you would expect. I treat that as a sanity check and not as evidence that the method is accurate. No evals have been run yet, so how well simulated shoppers match real ones is still an open question.",
+    stack: ["Python", "Jev", "DeepSeek", "NVIDIA persona datasets"],
     howAI:
-      "Using Claude Code to prototype the segment-selection and persona-simulation logic conceptually before any production use — this is the earliest-stage project on this page and is explicitly framed as exploratory, not shipped.",
+      "AI is the material here as well as the tool. One model answers narrow, typed questions, a second one role-plays, and keeping those jobs separate means the panel is chosen before any shopping behaviour is simulated.",
     diagram: "/diagrams/personas.svg",
     status: "in-progress",
   },

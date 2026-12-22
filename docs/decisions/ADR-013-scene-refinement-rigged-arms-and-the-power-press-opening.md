@@ -7,6 +7,18 @@ else in ADR-012 stands unchanged: one store / two renderers (§4), zero Microsof
 model in `src/lib/`. This is a refinement of the experience ADR-012 specified, not a
 replacement for it.
 
+> **AMENDED IN PART by [ADR-016](ADR-016-the-figure-speaks-and-the-room-empties.md)
+> (2026-12-22, branch `figure-speaks`).** The content below is **not rewritten**;
+> read it with these amendments in hand:
+>
+> - **§1 (the arm rig) — ADR-016 §6.** The arm rule is **unchanged**. Legs gain
+>   joints under the same discipline, and the ending alone may move the figure's root.
+> - **§3a (the entry frame's copy) — ADR-016 §7.** Bubbles 1 and 2 replace the
+>   captions, bubble 3 may appear during the boot but never over the boot text or
+>   the splash, and "skip" means "take me to the desktop".
+> - **§8 (the cats) — ADR-016 §6.** Both cats are rebuilt with four jointed legs,
+>   resting in the same silhouette.
+
 ## Date
 2026-07-28
 

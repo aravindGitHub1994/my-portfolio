@@ -38,6 +38,12 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
   - **Choreography owns scroll.** `workstation/choreography/` is the sole owner
     of scroll inputs; frame loops read mutable module state, never React state.
     Scroll is suspended while docked.
+  - **Stops, bubbles and the ending (ADR-016, plan-0013, in progress):** a stop is
+    a composed frame where the page may rest and is not the same as a chapter
+    (`CONTEXT.md` has the glossary). `chapters.ts` owns `STOPS`; `REST_POINTS` and
+    `DOCK_REST_INDEX` are derived. Bubble lines live in `src/lib/introScript.ts`
+    and are not reworded without the owner. `idle.ts` is the only writer of head
+    rotation. Shut Down plays `src/lib/ending.ts`, which runs on time, not scroll.
   - **Shell space is 640×480 virtual units** (`DESKTOP_W/H`); `Window.tsx`
     divides client px by `scale`. The taskbar must stay a `<div>` (globals.css
     hides `<footer>`s while the experience mounts).

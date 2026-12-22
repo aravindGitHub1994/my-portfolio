@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p 3004",
     "lint": "eslint",
-    "pictures": "node scripts/build-pictures.mjs"
+    "pictures": "node scripts/build-pictures.mjs",
+    "resume": "node scripts/build-resume.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

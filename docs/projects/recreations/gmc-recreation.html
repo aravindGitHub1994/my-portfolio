@@ -2,180 +2,108 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>GMC Insights — recreation (fictional data)</title>
+<title>Merchant Center governance report — illustration (fictional data)</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 1440px; height: 900px; overflow: hidden; }
   body {
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: #ffffff; color: #111827;
+    background: #f4f5f8; color: #161b26; padding: 36px 44px;
   }
-  .wrap { max-width: 1400px; margin: 0 auto; padding: 28px 40px 0; }
-  /* tabs */
-  .tabs { display: flex; gap: 8px; align-items: center; }
-  .tab { font-size: 15px; padding: 10px 18px; border-radius: 8px; color: #374151; }
-  .tab.active { background: #f3e8ff; color: #7c3aed; font-weight: 500; }
-  .rule { border: 0; border-top: 1px solid #e5e7eb; margin: 18px -40px 0; }
-  /* header */
-  .head { display: flex; align-items: flex-start; justify-content: space-between; margin-top: 26px; }
-  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; }
-  .meta { margin-top: 8px; font-size: 14.5px; color: #4b5563; }
-  .refresh {
-    background: #9333ea; color: #fff; font-size: 14.5px; font-weight: 500;
-    padding: 11px 20px; border-radius: 8px; border: 0;
-    box-shadow: 0 1px 2px rgba(0,0,0,.08);
-  }
-  /* filters */
-  .filters { display: flex; gap: 14px; margin-top: 26px; }
-  .select, .search {
-    border: 1px solid #d1d5db; border-radius: 8px; background: #fff;
-    font-size: 14.5px; color: #111827; padding: 12px 14px;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .select { width: 260px; }
-  .select.wide { width: 340px; }
-  .select .chev { color: #6b7280; font-size: 12px; margin-left: 12px; }
-  .search { flex: 1; color: #9ca3af; }
-  /* table */
-  table { width: 100%; border-collapse: collapse; margin-top: 22px; table-layout: fixed; }
-  thead th {
-    background: #f9fafb; text-align: left; font-size: 13.5px; font-weight: 600;
-    color: #374151; padding: 12px 12px; border-bottom: 1px solid #e5e7eb;
-  }
-  tbody td {
-    vertical-align: top; padding: 18px 12px; font-size: 14px; color: #374151;
-    border-bottom: 1px solid #f3f4f6;
-  }
-  .prod { font-weight: 500; color: #111827; line-height: 1.45; }
-  .offer {
-    font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px;
-    background: #f3f4f6; border-radius: 6px; padding: 3px 8px; color: #374151;
-    display: inline-block;
-  }
-  .issue {
-    font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px;
-    background: #f3e8ff; border: 1px solid #e9d5ff; color: #7c3aed;
-    border-radius: 999px; padding: 4px 12px; display: inline-block;
-  }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip {
-    font-family: Consolas, "Cascadia Mono", monospace; font-size: 11px;
-    border: 1px solid #e5e7eb; background: #fafafa; color: #4b5563;
-    border-radius: 6px; padding: 3px 8px; white-space: nowrap;
-  }
-  .reason b { display: block; font-weight: 600; color: #111827; margin-bottom: 4px; }
-  .reason span { font-size: 13px; color: #6b7280; line-height: 1.5; }
-  .fix { color: #7c3aed; font-weight: 500; white-space: nowrap; }
+  h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.01em; }
+  .sub { margin-top: 6px; font-size: 18px; color: #556074; }
+  .steps { display: grid; grid-template-columns: 1fr 44px 1fr 44px 1fr 44px 1fr; align-items: center; margin-top: 26px; }
+  .step { background: #fff; border: 1px solid #dde1ea; border-radius: 14px; padding: 18px 20px; height: 132px; display: flex; gap: 16px; }
+  .step svg { flex: none; width: 48px; height: 48px; }
+  .step b { display: block; font-size: 20px; }
+  .step span { display: block; margin-top: 5px; font-size: 16px; line-height: 1.4; color: #556074; }
+  .arrow { justify-self: center; width: 26px; height: 20px; }
+  .lower { display: grid; grid-template-columns: 980px 1fr; gap: 24px; margin-top: 26px; }
+  .sheet, .mail { background: #fff; border: 1px solid #dde1ea; border-radius: 14px; overflow: hidden; height: 540px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; background: #1f5f4a; color: #fff; padding: 13px 20px; font-size: 17px; font-weight: 600; }
+  .bar i { font-style: normal; font-weight: 400; opacity: .85; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid #dde1ea; }
+  .cards div { padding: 14px 20px; border-right: 1px solid #dde1ea; font-size: 15px; color: #556074; }
+  .cards div:last-child { border: 0; }
+  .cards b { display: block; font-size: 25px; color: #161b26; }
+  .cards .hot b { color: #b3402a; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th { text-align: left; background: #eef1f5; color: #45506a; font-weight: 600; padding: 10px 16px; border-right: 1px solid #dde1ea; border-bottom: 1px solid #dde1ea; }
+  td { padding: 0 16px; height: 57px; border-right: 1px solid #e8ebf1; border-bottom: 1px solid #e8ebf1; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  td.r { font-weight: 700; text-align: center; }
+  tr.first td { background: #fdf1ec; }
+  .tag { display: inline-block; border-radius: 6px; background: #eef1f5; padding: 4px 9px; font-size: 14.5px; }
+  .mail .bar { background: #2d3f63; }
+  .mail .body { padding: 20px 22px; font-size: 17px; line-height: 1.5; }
+  .mail dl { display: grid; grid-template-columns: 76px 1fr; row-gap: 6px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid #e8ebf1; font-size: 16px; }
+  .mail dt { color: #7a8499; }
+  .mail ol { margin: 10px 0 0 22px; }
+  .mail li { margin-bottom: 7px; }
+  .file { display: flex; align-items: center; gap: 12px; margin-top: 18px; border: 1px solid #dde1ea; border-radius: 10px; padding: 11px 14px; font-size: 16px; }
+  .file svg { width: 28px; height: 28px; }
 </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="tabs">
-      <div class="tab active">Disapprovals</div>
-      <div class="tab">Leaderboard</div>
-      <div class="tab">History</div>
-    </div>
-    <hr class="rule">
+  <h1>Merchant Center governance report</h1>
+  <p class="sub">What happens every morning, from 44 accounts to one email. All data shown is invented.</p>
 
-    <div class="head">
-      <div>
-        <h1>Disapproved Products</h1>
-        <div class="meta">231 issues &middot; 12 products affected &middot; last synced 7/9/2026, 9:41:22 AM</div>
+  <div class="steps">
+    <div class="step">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#2f5fd0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="38" height="32" rx="5"/><path d="M14 19l6 5-6 5M25 30h9"/></svg>
+      <div><b>Python calls the Merchant API</b><span>All 44 accounts, one run</span></div>
+    </div>
+    <svg class="arrow" viewBox="0 0 26 20" fill="none" stroke="#7a8499" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h21M15 3l8 7-8 7"/></svg>
+    <div class="step">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#2f5fd0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h36L29 25v14l-10-5v-9z"/></svg>
+      <div><b>Processes the data</b><span>Rates, spikes, then ranking by impressions</span></div>
+    </div>
+    <svg class="arrow" viewBox="0 0 26 20" fill="none" stroke="#7a8499" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h21M15 3l8 7-8 7"/></svg>
+    <div class="step">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#1f7a5c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="36" height="34" rx="4"/><path d="M6 18h36M6 29h36M18 7v34"/></svg>
+      <div><b>Writes the Excel report</b><span>One file, every account</span></div>
+    </div>
+    <svg class="arrow" viewBox="0 0 26 20" fill="none" stroke="#7a8499" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h21M15 3l8 7-8 7"/></svg>
+    <div class="step">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#2f5fd0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="38" height="28" rx="4"/><path d="M6 13l18 14 18-14"/></svg>
+      <div><b>Power Automate sends it</b><span>By Outlook, to stakeholders</span></div>
+    </div>
+  </div>
+
+  <div class="lower">
+    <div class="sheet">
+      <div class="bar">governance_report.xlsx <i>Sheet: Fix first</i></div>
+      <div class="cards">
+        <div><b>44</b>accounts checked</div>
+        <div><b>96.2%</b>products approved</div>
+        <div class="hot"><b>1 spike</b>Veyra Portugal, price mismatch</div>
       </div>
-      <button class="refresh">Refresh data</button>
+      <table>
+        <colgroup><col style="width:66px"><col style="width:206px"><col style="width:250px"><col><col style="width:150px"><col style="width:112px"></colgroup>
+        <thead><tr><th>#</th><th>Account</th><th>Product</th><th>Issue</th><th class="n">Impressions</th><th class="n">Affected</th></tr></thead>
+        <tbody>
+          <tr class="first"><td class="r">1</td><td>Veyra Portugal</td><td>AeroBook 14 laptop</td><td><span class="tag">Price mismatch</span></td><td class="n">48,200</td><td class="n">12</td></tr>
+          <tr><td class="r">2</td><td>Veyra Spain</td><td>HomeCam 2K</td><td><span class="tag">Page unavailable</span></td><td class="n">31,900</td><td class="n">4</td></tr>
+          <tr><td class="r">3</td><td>Solstice Italy</td><td>Citrus Fizz, 12 pack</td><td><span class="tag">Broken image</span></td><td class="n">17,450</td><td class="n">9</td></tr>
+          <tr><td class="r">4</td><td>Veyra Portugal</td><td>SoundPod Go speaker</td><td><span class="tag">Broken image</span></td><td class="n">8,300</td><td class="n">3</td></tr>
+          <tr><td class="r">5</td><td>Solstice France</td><td>Ginger Tonic, 6 pack</td><td><span class="tag">Missing GTIN</span></td><td class="n">2,150</td><td class="n">41</td></tr>
+          <tr><td class="r">6</td><td>Veyra Poland</td><td>Travel charger 65W</td><td><span class="tag">Missing GTIN</span></td><td class="n">640</td><td class="n">87</td></tr>
+        </tbody>
+      </table>
     </div>
 
-    <div class="filters">
-      <div class="select">Veyra Electronics Portugal <span class="chev">&#9662;</span></div>
-      <div class="select wide">All issue types <span class="chev">&#9662;</span></div>
-      <div class="search">Search product title or ID&hellip;</div>
+    <div class="mail">
+      <div class="bar">Inbox <i>07:30</i></div>
+      <div class="body">
+        <dl><dt>To</dt><dd>Feed stakeholders</dd><dt>Subject</dt><dd><b>Daily Merchant Center report</b></dd></dl>
+        <p>Good morning. Today&rsquo;s first three:</p>
+        <ol><li>Price mismatch, Veyra Portugal</li><li>Page unavailable, Veyra Spain</li><li>Broken image, Solstice Italy</li></ol>
+        <div class="file">
+          <svg viewBox="0 0 48 48" fill="none" stroke="#1f7a5c" stroke-width="4" stroke-linejoin="round"><rect x="6" y="7" width="36" height="34" rx="4"/><path d="M6 18h36M6 29h36M18 7v34"/></svg>
+          governance_report.xlsx
+        </div>
+      </div>
     </div>
-
-    <table>
-      <colgroup>
-        <col style="width:112px"><col style="width:206px"><col style="width:158px">
-        <col style="width:168px"><col style="width:228px"><col style="width:70px">
-        <col style="width:222px"><col style="width:66px"><col style="width:50px">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>Sub-account</th><th>Product</th><th>Offer ID</th><th>Issue</th>
-          <th>Surfaces</th><th>Attribute</th><th>Reason</th><th>Countries</th><th>Help</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Veyra Electronics Portugal</td>
-          <td class="prod">Veyra AeroBook&nbsp;14&Prime; | Ultra-light | 16:10 anti-glare IPS | VCore&nbsp;7 - AB14X</td>
-          <td><span class="offer">14AVX-B.VE21P.PT.C</span></td>
-          <td><span class="issue">landing_page_error</span></td>
-          <td>
-            <div class="chips">
-              <span class="chip">DEMAND_GEN_ADS</span>
-              <span class="chip">DEMAND_GEN_ADS_DISCOVER_SURFACE</span>
-              <span class="chip">DISPLAY_ADS</span><span class="chip">FREE_LISTINGS</span>
-              <span class="chip">SHOPPING_ADS</span><span class="chip">VIDEO_ADS</span>
-            </div>
-          </td>
-          <td>link</td>
-          <td class="reason"><b>Product page unavailable</b>
-            <span>Ensure your product page can be accessed from desktop and mobile devices and is not restricted from Google crawling</span></td>
-          <td>PT</td>
-          <td><span class="fix">Fix &nearr;</span></td>
-        </tr>
-        <tr>
-          <td>Veyra Electronics Portugal</td>
-          <td class="prod">Veyra AeroBook&nbsp;15.6&Prime; | FHD anti-glare | VCore&nbsp;7 - AB15X</td>
-          <td><span class="offer">15AVX-B.VE21P.PT.C</span></td>
-          <td><span class="issue">landing_page_error</span></td>
-          <td>
-            <div class="chips">
-              <span class="chip">DEMAND_GEN_ADS</span>
-              <span class="chip">DEMAND_GEN_ADS_DISCOVER_SURFACE</span>
-              <span class="chip">DISPLAY_ADS</span><span class="chip">FREE_LISTINGS</span>
-              <span class="chip">SHOPPING_ADS</span><span class="chip">VIDEO_ADS</span>
-            </div>
-          </td>
-          <td>link</td>
-          <td class="reason"><b>Product page unavailable</b>
-            <span>Ensure your product page can be accessed from desktop and mobile devices and is not restricted from Google crawling</span></td>
-          <td>PT</td>
-          <td><span class="fix">Fix &nearr;</span></td>
-        </tr>
-        <tr>
-          <td>Veyra Electronics Portugal</td>
-          <td class="prod">Veyra SoundPod&nbsp;Go | Portable BT speaker | IPX5 - SPG02</td>
-          <td><span class="offer">SPG02-K.VE10B.PT.C</span></td>
-          <td><span class="issue">image_link_broken</span></td>
-          <td>
-            <div class="chips">
-              <span class="chip">FREE_LISTINGS</span><span class="chip">SHOPPING_ADS</span>
-            </div>
-          </td>
-          <td>image link</td>
-          <td class="reason"><b>Image cannot be retrieved</b>
-            <span>Ensure the image URL responds with a valid image format and is publicly accessible</span></td>
-          <td>PT</td>
-          <td><span class="fix">Fix &nearr;</span></td>
-        </tr>
-        <tr>
-          <td>Veyra Electronics Portugal</td>
-          <td class="prod">Veyra HomeCam&nbsp;2K | Indoor security camera | Wi-Fi - HC2K</td>
-          <td><span class="offer">HC2K-D.VE30C.PT.C</span></td>
-          <td><span class="issue">price_mismatch</span></td>
-          <td>
-            <div class="chips">
-              <span class="chip">FREE_LISTINGS</span><span class="chip">SHOPPING_ADS</span>
-            </div>
-          </td>
-          <td>price</td>
-          <td class="reason"><b>Mismatched value (page crawl)</b>
-            <span>Ensure the price in your feed matches the price shown on your product page</span></td>
-          <td>PT</td>
-          <td><span class="fix">Fix &nearr;</span></td>
-        </tr>
-      </tbody>
-    </table>
   </div>
 </body>
 </html>

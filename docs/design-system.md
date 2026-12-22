@@ -107,11 +107,22 @@ frame loops read mutable module state, never React state.
 | # | Chapter | Camera | Beat |
 |---|---|---|---|
 | 0 | POWER ON | Black → power-button close-up | Visitor presses power; audio unlocks; BIOS POST counts the owner's real stats as hardware; splash; desktop settles. Auto-plays, skippable |
-| 1 | THE GLOW | Extreme CRT close-up, slow pull-back | Phosphor triads and scanline crawl; name + role typed into the machine |
-| 2 | THE MAN | Orbit right around the monitor edge | The owner in profile, typing, lit by the screen |
-| 3 | THE ROOM | Dolly back + crane up | Dusk reveal — props, window light, cables |
-| 4 | THE DOCK | Arc over the shoulder, push in until the screen fills frame | Texture→DOM cross-fade; **scroll suspends**; the visitor explores Windows |
-| 5 | SIGN-OFF | Pull back to widest; dusk deepened | Shut Down… → amber "safe to turn off" → contact layer |
+| 1 | THE REVEAL | Round to a three-quarter view of his face; three stops near one framing | He introduces himself: lines 4, 5, 6 |
+| 2 | THE DETAILS | Keyboard, then mug, then cat | Lines 7, 8, 9 |
+| 3 | OVER THE SHOULDER | Behind him, head in the left third, screen clear | Line 10 |
+| 4 | THE DOCK | Push in until the screen fills frame | Texture→DOM cross-fade; **scroll suspends**; the visitor explores Windows |
+| 5 | SIGN-OFF | Pull back to the closing wide; full night | Contact links and a Shut down button |
+
+A chapter is a stretch of scroll; a **stop** is a composed frame where the page may
+rest, with at most one bubble ([ADR-016](decisions/ADR-016-the-figure-speaks-and-the-room-empties.md)
+§2). The camera eases only at stops and passes steering keys without slowing.
+
+**The ending is not a chapter.** Shut Down, from the Start menu or the closing wide,
+plays it on a clock: the screen dies, the camera returns to the opening wide and holds,
+he says line 11 and walks out switching off the lamp, the cats follow, the empty room
+sits in moonlight, and the contact card appears. Any click or key goes straight to the
+card. *(ADR-016 is being built by plan-0013; until its slice 15 passes, parts of this
+section describe the target rather than the code.)*
 
 ### The dock contract (ADR-012 §4)
 
@@ -299,12 +310,13 @@ fallback are complete diagrams.
 | Component | Purpose |
 |---|---|
 | `WorkstationRoot` → `WorkstationExperience` → `WorkstationCanvas` | Mount chain: boundary, tier resolution, then the client-only canvas |
-| `choreography/` | Scroll → 6-chapter camera scrub (`cameraPath.ts` keyframes; `HEAD_FOCUS` is the one head point the ch. 2 shot and the audio leak both measure against) |
+| `choreography/` | Scroll → 6-chapter camera scrub (`cameraPath.ts` keyframes; `HEAD_FOCUS` is the one head point the reveal shot and the audio leak both measure against) |
 | `builders/` | Pure seeded geometry — room, desk, tower, CRT, props; `detail` param driven by tier |
 | `character/` | Parametric figure + idle-animation driver (faces **−Z**; `DESK_TOP_Y` 0.72) |
 | `crt/CrtScreen` | Canvas → `CanvasTexture` → CRT shader; writes `screenLight` per frame |
 | `crt/DockSwap` · `crt/dockAlignment` | Texture ⇄ DOM cross-fade and pixel alignment |
 | `PowerOn` · `SignOff` | Entry gesture **and the title card** (ADR-014 §9 folded `TitleBeats` into `PowerOn`, so chapter 1 has no overlay), sign-off layer. `PowerOn`'s root no longer carries one fade for the whole overlay — the controls and the title have their own |
+| `SpeechBubble` · `SkipIntro` | What the figure says, one line per stop (`choreography/HeadAnchor` tells it where his head is and what not to cover), and the one way to skip to the desktop (ADR-016 §1, §7) |
 | `FidelityWatchdog` · `FidelityPrompt` · `DynamicResolution` | The three fidelity mechanisms above |
 | `AudioTextures` · `MuteToggle` | One frame reader driving every cue off existing rig state; mute at the experience root (boot audio precedes the dock) |
 | `PerfCounter` | **Dev-only** frame/draw/texture readout |
