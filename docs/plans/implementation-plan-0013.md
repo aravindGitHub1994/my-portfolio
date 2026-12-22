@@ -4,7 +4,8 @@ Implements [ADR-016](../decisions/ADR-016-the-figure-speaks-and-the-room-empties
 brings the site's content in line with the owner's new resume.
 
 **Status:** approved by the owner on 2026-12-22. In progress. Slices 0 to 8 and 10 to 14 are
-built. The owner passed the walk ("rest is fine", with the card a second sooner). Ivy looks back just
+built, and slice 15's own checks are done; what is left is the owner's word to merge. They will
+look at it on a real phone once it is live, by their own choice. The owner passed the walk ("rest is fine", with the card a second sooner). Ivy looks back just
 short of the door, not in it: the desk hides the doorway's foot from the held shot.
 The owner tried slice 3's scroll and passed it ("scrolling feels good"), then found that a hard
 scroll skipped lines, so one scroll now reaches one stop at most. Slices 1 and 2 still wait

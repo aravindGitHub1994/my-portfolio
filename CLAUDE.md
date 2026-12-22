@@ -35,7 +35,7 @@ space** (`DESKTOP_W/H`); `Window.tsx` divides client px by a `scale` prop.
 
 Other standing contracts:
 
-- **The figure speaks (ADR-016, being built by plan-0013 on `figure-speaks`):**
+- **The figure speaks (ADR-016):**
   a **stop** is a composed frame where the page may rest, separate from a chapter;
   `chapters.ts` owns `STOPS` and derives `REST_POINTS` from it. The page always
   settles on a stop. Bubbles are DOM placed from a projected head point, their

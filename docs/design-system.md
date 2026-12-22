@@ -126,8 +126,7 @@ rest, with at most one bubble ([ADR-016](decisions/ADR-016-the-figure-speaks-and
 plays it on a clock: the screen dies, the camera returns to the opening wide and holds,
 he says line 11 and walks out switching off the lamp, the cats follow, the empty room
 sits in moonlight, and the contact card appears. Any click or key goes straight to the
-card. *(ADR-016 is being built by plan-0013; until its slice 15 passes, parts of this
-section describe the target rather than the code.)*
+card.
 
 ### The dock contract (ADR-012 §4)
 

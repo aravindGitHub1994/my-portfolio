@@ -194,11 +194,9 @@ export const PROJECTS: Project[] = [
     howAI:
       "This is the clearest example of the working method on the site: the specs, the architecture and the review are the owner's; the implementation is the agents'. Each slice arrives with acceptance criteria written before any code, and the ones that can be measured are — an early version of the figure's reach for the coffee mug dragged nine millimetres through the desk on the way, which no one saw and a script caught. The essay at /how-i-built/ covers what the agents were good at, and the two things they were not.",
     diagram: "/diagrams/portfolio.svg",
-    // The one real capture on the site: chapter 3's wide at 1440 × 900,
-    // driven through the actual experience (power pressed, boot watched
-    // out, scrolled to the rest point) and pinned to `?tier=high`, because
-    // a headless browser renders this scene at 2–6 fps and the fidelity
-    // watchdog had already shed it to `low` on the first attempt.
+    // The one real capture on the site: the over-the-shoulder stop at
+    // 1440 × 900 with its line on screen, taken from a production build driven
+    // through the actual experience and pinned to `?tier=high`.
     screenshot: "/screens/portfolio.jpg",
     screenshotIsReal: true,
     domain: SITE_HOST,

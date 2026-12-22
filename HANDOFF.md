@@ -1,9 +1,9 @@
-# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 14 built, release gate next (2026-12-22)
+# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): merged to `main` 2026-12-23 (2026-12-22)
 
 ## Start here next session
 
-**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 8 and 10 to 14
-are committed locally, not pushed. Check `git status` first.
+**State:** all of plan-0013 is merged to `main` and pushed, on the owner's word (2026-12-23). Check
+`git log` before trusting this.
 
 **Waiting on the owner:**
 
@@ -15,8 +15,9 @@ Slice 3's scroll feel **passed**: the owner tried it and said it feels good.
 fixed, then said to start on the ending. Their questions still stand in
 `docs/qa/13.1-figure-speaks-checklist.md`.
 
-The owner **passed the walk**. **Next:** slice 15, the
-release gate: the owner on a computer AND a real phone, then the documents.
+The owner **passed the walk**. **Still open after the merge:** the owner's look on a real phone, two stale passages in the essay
+("Dusk, not night" and "Scrolling doesn't scroll": they said later, and the words are theirs), and
+whether `NEXT_PUBLIC_SITE_URL` is set in Vercel.
 
 **Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It carries the owner's phone number and
 is now gitignored. `graphify-out/` is untracked and the owner said to leave it alone.
