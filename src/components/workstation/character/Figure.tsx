@@ -25,6 +25,8 @@ import { effectsState } from "../scene/sheddable";
 import { createTyping, type TypingUpdate } from "./typing";
 import { createMugSip, type MugSip } from "./mugSip";
 import { armPoseRef, createArmPose, type ArmPoseDriver } from "./armPose";
+import { createWalk, type Walk } from "./walk";
+import { endingActive, endingSeconds, endingState } from "@/lib/ending";
 import { markLoad } from "@/lib/loadProgress";
 
 /**
@@ -45,6 +47,8 @@ export function Figure({
   const typing = useRef<TypingUpdate | null>(null);
   const armPose = useRef<ArmPoseDriver | null>(null);
   const sip = useRef<MugSip | null>(null);
+  const walk = useRef<Walk | null>(null);
+  const walking = useRef(false);
   /** Dev-only: a hold time parked here by `window.__sipNow()`, consumed on
    *  the next frame. It cannot be started straight from the console —
    *  `start` has to be handed the same clock the ticks read, and only the
@@ -104,7 +108,10 @@ export function Figure({
     if (!elbowL) throw new Error("[character] elbowPivotL missing from body rig");
     elbowL.add(buildWardrobe(opts));
 
-    root.add(body, headPivot);
+    const torso = body.getObjectByName("torso");
+    if (!torso) throw new Error("[character] torso missing from body rig");
+    torso.add(headPivot);
+    root.add(body);
     return { root, material, hairMaterial, palette };
   }, [seed, detail]);
 
@@ -144,6 +151,30 @@ export function Figure({
     // the rig is missing, which is why `powerPress` has a reach timeout
     // rather than waiting forever for a contact that cannot come.
     armPoseRef.current = armPose.current;
+
+    // The way out (ADR-016 §6). Missing joints cost him the walk and nothing
+    // else: the ending still plays around a man who stays put.
+    const part = (name: string) => root.getObjectByName(name);
+    const torso = part("torso");
+    const legs = ["R", "L"].flatMap((side) => {
+      const hip = part(`hipPivot${side}`);
+      const knee = part(`kneePivot${side}`);
+      const ankle = part(`anklePivot${side}`);
+      return hip && knee && ankle ? [{ hip, knee, ankle }] : [];
+    });
+    if (torso && legs.length === 2 && shoulderR && shoulderL && elbowR && elbowL) {
+      walk.current = createWalk({
+        root,
+        torso,
+        legs,
+        arms: [
+          { shoulder: shoulderR, elbow: elbowR },
+          { shoulder: shoulderL, elbow: elbowL },
+        ],
+      });
+    } else {
+      console.error("[character] leg rig missing — he cannot leave");
+    }
 
     // Typing rig: the eight named fingers + both hands + the chest. The
     // finger ORDER is load-bearing — 4.1 maps indices 0–3 to the right arm
@@ -211,6 +242,9 @@ export function Figure({
       // mid-sip must not leave it floating where the hand happened to be.
       sip.current?.release();
       sip.current = null;
+      if (walking.current) walk.current?.reset();
+      walking.current = false;
+      walk.current = null;
       idle.current = null;
       typing.current = null;
       armPose.current = null;
@@ -263,6 +297,26 @@ export function Figure({
       }
     }
     typing.current?.(clock.elapsedTime);
+
+    // Last, so that when he is on his feet nothing else has the final word on
+    // his arms. Both hands are home by then: the ending waits for them.
+    const driver = armPose.current;
+    endingState.handsBusy = driver
+      ? driver.busy("L") || driver.busy("R")
+      : false;
+    const stands = endingActive() ? endingSeconds("stands") : 0;
+    if (stands > 0) {
+      if (!walking.current) sip.current?.release();
+      walking.current = true;
+      walk.current?.apply(
+        stands,
+        endingSeconds("walks"),
+        endingSeconds("lampOff"),
+      );
+    } else if (walking.current) {
+      walking.current = false;
+      walk.current?.reset();
+    }
   });
 
   return <primitive object={figure.root} />;

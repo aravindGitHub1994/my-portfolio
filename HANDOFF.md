@@ -1,9 +1,9 @@
-# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 8 and 10 built (2026-12-22)
+# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 12 built except the owner's gates (2026-12-22)
 
 ## Start here next session
 
-**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 8
-are committed locally (last `d36577c`), not pushed. Slice 10 is built and uncommitted. Check `git status` first.
+**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 8 and 10
+are committed locally (last `bf2b336`), not pushed. Slices 11 and 12 are built and uncommitted. Check `git status` first.
 
 **Waiting on the owner:**
 
@@ -15,7 +15,7 @@ Slice 3's scroll feel **passed**: the owner tried it and said it feels good.
 fixed, then said to start on the ending. Their questions still stand in
 `docs/qa/13.1-figure-speaks-checklist.md`.
 
-**Next:** slice 11 (leg joints, no visible change), then 12 (he gets up and leaves).
+**Waiting on the owner:** slice 12, the walk, on real hardware. Then slice 13 (the cats follow him).
 
 **Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It carries the owner's phone number and
 is now gitignored. `graphify-out/` is untracked and the owner said to leave it alone.
@@ -39,7 +39,11 @@ is now gitignored. `graphify-out/` is untracked and the owner said to leave it a
 - **The door is on the BACK wall** at x -1.355 (`builders/door.ts`), not the left one: see the plan.
   It opens away from the room on `doorLeaf`, hinged on the lamp's side. His lane is between the desk's
   left end (x -0.85) and the amp (x -1.8).
-- **Beats nobody performs have length 0** in `ending.ts`. Slices 12 and 13 give them one.
+- **Beats nobody performs have length 0** in `ending.ts`. Slice 13 gives the cats theirs.
+- **`walk.ts` is pure in time**: give it the seconds of each beat and it writes the whole body. To
+  change the walk, change the route's curves, `STEP_S` or the step counts, then re-measure foot slide,
+  sole height and clearances over the whole run.
+- **The door stays open** behind him; the second cat needs it.
 - **Anything that jumps the scroll across the dock gets caught by it.** `DockSwap` ignores the jump
   that ends the ending; a new jump would need the same.
 - **Compare speed inside one page, switching the feature on and off.** Separate runs of the same

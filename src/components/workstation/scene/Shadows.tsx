@@ -37,8 +37,8 @@ interface Contact {
   /** Name of the object the patch follows. */
   follow: string;
   /** Offset from that object's origin. */
-  dx?: number;
-  dz?: number;
+  /** Keep the patch on the floor instead of at the object's height. */
+  ground?: boolean;
   width: number;
   depth: number;
   /** Darkness at the centre, 0..1. */
@@ -48,8 +48,9 @@ interface Contact {
 }
 
 const CONTACTS: Contact[] = [
-  // His feet, forward of the seat he is measured from.
-  { follow: "figure", dz: -0.37, width: 0.52, depth: 0.5, strength: 0.75 },
+  // One under each shoe, on the floor whatever the shoe is doing.
+  { follow: "anklePivotR", ground: true, width: 0.3, depth: 0.4, strength: 0.7 },
+  { follow: "anklePivotL", ground: true, width: 0.3, depth: 0.4, strength: 0.7 },
   { follow: "chair", width: 0.8, depth: 0.8, strength: 0.7 },
   {
     follow: "desk",
@@ -179,9 +180,9 @@ function ContactShadows() {
       else at.set(0, -10, 0); // nothing by that name: out of sight
       if (at.equals(last[i])) continue;
       last[i].copy(at);
-      at.x += contact.dx ?? 0;
+      // A foot below the floor belongs to somebody who has left.
+      if (contact.ground && at.y > 0) at.y = 0;
       at.y += LIFT;
-      at.z += contact.dz ?? 0;
       size.set(contact.width, 1, contact.depth);
       target.setMatrixAt(i, matrix.compose(at, turn, size));
       changed = true;

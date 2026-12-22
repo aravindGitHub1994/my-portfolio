@@ -34,18 +34,20 @@ const ORDER: EndingPhase[] = [
   "card",
 ];
 
-/** Seconds per beat. Zero passes straight through: the beats nobody performs
- *  yet (plan-0013 slices 12 and 13). `card` lasts until the visitor acts. */
+/** Seconds per beat; `character/walk.ts` performs `stands` to `lampOff` to these
+ *  lengths. Zero passes straight through: nobody performs the cats' yet
+ *  (plan-0013 slice 13). `card` lasts until the visitor acts. */
 const LENGTH: Record<EndingPhase, number> = {
   idle: Infinity,
   screenDies: 1.7,
   cameraReturns: 3.4,
-  stands: 0,
-  walks: 0,
-  lampOff: 1.5,
+  stands: 6.4,
+  walks: 4.5,
+  // He goes out through it in the dark.
+  lampOff: 4.2,
   catOne: 0,
   catTwo: 0,
-  empty: 2.4,
+  empty: 1.4,
   card: Infinity,
 };
 
@@ -61,7 +63,12 @@ export const endingState = {
   /** Seconds into the phase. */
   t: 0,
   origin: "wide" as EndingOrigin,
+  /** Set by the figure while a hand is still busy: he puts the mug down before
+   *  he gets up, so the camera waits on the wide until he has. */
+  handsBusy: false,
 };
+/** …but not for ever. Longer than any sip. */
+const WAIT_MAX_S = 9;
 
 const listeners = new Set<() => void>();
 
@@ -96,11 +103,24 @@ export function endingProgress(phase: EndingPhase): number {
     : 1;
 }
 
+/** Seconds of a phase that have been played: 0 before it, all of it after. */
+export function endingSeconds(phase: EndingPhase): number {
+  const length = LENGTH[phase];
+  return Number.isFinite(length) ? endingProgress(phase) * length : 0;
+}
+
 export function tickEnding(delta: number): void {
   if (endingState.phase === "idle" || endingState.phase === "card") return;
   endingState.t += delta;
+  if (
+    endingState.phase === "cameraReturns" &&
+    endingState.handsBusy &&
+    endingState.t < LENGTH.cameraReturns + WAIT_MAX_S
+  )
+    return;
   while (endingState.t >= LENGTH[endingState.phase]) {
-    const over = endingState.t - LENGTH[endingState.phase];
+    // A wait on the mug is not owed back to the next beat.
+    const over = Math.min(endingState.t - LENGTH[endingState.phase], 0.05);
     enter(ORDER[ORDER.indexOf(endingState.phase) + 1]);
     endingState.t = over;
   }

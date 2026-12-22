@@ -13,7 +13,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { STOPS, vhToProgress } from "@/lib/chapters";
-import { endingActive } from "@/lib/ending";
+import { endingActive, endingSeconds, endingState } from "@/lib/ending";
 import { experienceState } from "@/lib/experienceState";
 import { INTRO_LINES, type IntroLine } from "@/lib/introScript";
 import { powerPressState } from "@/lib/powerPress";
@@ -26,6 +26,10 @@ const SPOKEN = INTRO_LINES.flatMap((line) => {
   return stop ? [{ line, p: stop.p }] : [];
 });
 const [HELLO, INVITATION] = INTRO_LINES;
+const GOODBYE = INTRO_LINES[INTRO_LINES.length - 1];
+/** On his feet and stretched, he turns round to say it; it goes as he does. */
+const GOODBYE_AT_S = 4.5;
+const GOODBYE_UNTIL_S = 1.1;
 
 /** The two opening lines run on a clock, from the loading panel lifting. The
  *  second one stays until power is pressed: it is the instruction. */
@@ -172,7 +176,13 @@ export function SpeechBubble() {
         powerPressState.phase === "armed";
       // The film can start again, and he greets that visitor too.
       if (!opening) openedAt = -1;
-      if (opening) {
+      if (
+        endingSeconds("stands") >= GOODBYE_AT_S &&
+        endingState.phase !== "card" &&
+        endingSeconds("walks") < GOODBYE_UNTIL_S
+      ) {
+        due = GOODBYE;
+      } else if (opening) {
         const loading = document.documentElement.hasAttribute("data-loader");
         if (openedAt < 0 && !loading) openedAt = now;
         const t = openedAt < 0 ? 0 : now - openedAt;

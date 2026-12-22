@@ -52,6 +52,9 @@ const STANDOFF = Math.max(
   CLEARANCE + SHADE_BOTTOM_R,
 );
 
+/** Where a hand goes to put it out: on the pole, under the shade. */
+export const LAMP_SWITCH_Y = 1.2;
+
 export const LAMP_X = ROOM.leftX + STANDOFF;
 export const LAMP_Z = ROOM.backZ + STANDOFF;
 

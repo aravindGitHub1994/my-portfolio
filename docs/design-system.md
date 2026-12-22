@@ -324,6 +324,7 @@ fallback are complete diagrams.
 | `WorkstationRoot` → `WorkstationExperience` → `WorkstationCanvas` | Mount chain: boundary, tier resolution, then the client-only canvas |
 | `choreography/` | Scroll → 6-chapter camera scrub (`cameraPath.ts` keyframes; `HEAD_FOCUS` is the one head point the reveal shot and the audio leak both measure against) |
 | `builders/` | Pure seeded geometry — room, desk, tower, CRT, props; `detail` param driven by tier |
+| `character/walk.ts` | He stands, stretches, says line 11, puts out the lamp and leaves. A pure function of the ending's clocks; footprints are laid once and the legs solved down to them, so a planted foot does not slide. The only thing that moves the figure's root |
 | `character/` | Parametric figure + idle-animation driver (faces **−Z**; `DESK_TOP_Y` 0.72) |
 | `crt/CrtScreen` | Canvas → `CanvasTexture` → CRT shader; writes `screenLight` per frame |
 | `crt/DockSwap` · `crt/dockAlignment` | Texture ⇄ DOM cross-fade and pixel alignment |

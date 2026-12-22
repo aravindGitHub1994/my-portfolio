@@ -49,6 +49,14 @@ export const ARM_JOINTS = {
   wrist: new Vector3(0.12, 0.79, -0.365),
 } as const;
 
+/** Right-leg joints, seated (mirror x for the left). Shared with `walk.ts`,
+ *  which takes the bone lengths from here. */
+export const LEG_JOINTS = {
+  hip: new Vector3(0.09, 0.5, -0.02),
+  knee: new Vector3(0.105, 0.52, -0.36),
+  ankle: new Vector3(0.108, 0.1, -0.33),
+} as const;
+
 const UP = new Vector3(0, 1, 0);
 
 /** Shared local origin for pivot-local geometry. `capsuleBetween` only ever
@@ -131,6 +139,13 @@ export function buildBody({ detail, material, palette }: BuilderOptions): Group 
   const jeans = palette?.jeans ?? material;
   const sneakerMat = palette?.sneaker ?? material;
 
+  // Everything above the hips. At identity it changes nothing; `walk.ts` leans
+  // it, so that standing up takes the chest, the arms and the head together and
+  // leaves the legs alone. `Figure` hangs the head here.
+  const torsoGroup = new Group();
+  torsoGroup.name = "torso";
+  group.add(torsoGroup);
+
   // Torso — lathe profile hips→waist→chest→shoulders, leaned slightly
   // toward the keyboard. The chest node is the idle rig's breathing target.
   const chest = new Group();
@@ -193,10 +208,10 @@ export function buildBody({ detail, material, palette }: BuilderOptions): Group 
   // stays untouched. 0.85 was still visibly rounded at owner QA.
   chest.scale.z = 0.7;
   chest.rotation.x = -0.09; // lean toward the keyboard
-  group.add(chest);
+  torsoGroup.add(chest);
 
   // Neck — crosses the head pivot so the sway never shows a seam.
-  group.add(
+  torsoGroup.add(
     capsuleBetween(
       new Vector3(0, 1.05, -0.03),
       new Vector3(0, 1.17, -0.05),
@@ -289,25 +304,44 @@ export function buildBody({ detail, material, palette }: BuilderOptions): Group 
     hand.add(capsuleBetween(thumbRoot, thumbTip, 0.011, skin, detail));
     elbowPivot.add(hand);
 
-    group.add(shoulderPivot);
+    torsoGroup.add(shoulderPivot);
   }
 
   // Legs — thighs forward under the (absent) desk, shins down, sneakers.
-  const hipJ = new Vector3(0.09, 0.5, -0.02);
-  const knee = new Vector3(0.105, 0.52, -0.36);
-  const ankle = new Vector3(0.108, 0.1, -0.33);
+  //
+  // Jointed as the arms are (ADR-016 §6): hipPivot → thigh → kneePivot → shin →
+  // anklePivot → sneaker, authored in pivot-local space so that at identity
+  // every vertex is where the fixed legs had it. Nothing turns them until he
+  // gets up at the end.
   for (const side of [1, -1]) {
-    const h = side === 1 ? hipJ : mirror(hipJ);
-    const k = side === 1 ? knee : mirror(knee);
-    const a = side === 1 ? ankle : mirror(ankle);
-    group.add(capsuleBetween(h, k, 0.066, jeans, detail));
-    group.add(capsuleBetween(k, a, 0.047, jeans, detail));
-    const sneaker = new Mesh(
-      new BoxGeometry(0.085, 0.065, 0.21),
-      sneakerMat,
+    const suffix = side === 1 ? "R" : "L";
+    const at = (v: Vector3) => (side === 1 ? v.clone() : mirror(v));
+    const h = at(LEG_JOINTS.hip);
+    const k = at(LEG_JOINTS.knee);
+    const a = at(LEG_JOINTS.ankle);
+
+    const hipPivot = new Group();
+    hipPivot.name = `hipPivot${suffix}`;
+    hipPivot.position.copy(h);
+    const kneePivot = new Group();
+    kneePivot.name = `kneePivot${suffix}`;
+    kneePivot.position.subVectors(k, h);
+    const anklePivot = new Group();
+    anklePivot.name = `anklePivot${suffix}`;
+    anklePivot.position.subVectors(a, k);
+
+    hipPivot.add(
+      capsuleBetween(ORIGIN, kneePivot.position, 0.066, jeans, detail),
+      kneePivot,
     );
-    sneaker.position.set(a.x, 0.038, a.z - 0.055);
-    group.add(sneaker);
+    kneePivot.add(
+      capsuleBetween(ORIGIN, anklePivot.position, 0.047, jeans, detail),
+      anklePivot,
+    );
+    const sneaker = new Mesh(new BoxGeometry(0.085, 0.065, 0.21), sneakerMat);
+    sneaker.position.set(0, 0.038 - a.y, -0.055);
+    anklePivot.add(sneaker);
+    group.add(hipPivot);
   }
 
   return group;

@@ -9,7 +9,7 @@ import { Postprocessing } from "../scene/postprocessing";
 import { CrtScreen } from "../crt/CrtScreen";
 import { TowerPower } from "./TowerPower";
 import { CatMotion } from "./CatMotion";
-import { publishMug } from "../scene/propHandles";
+import { publishMug, publishWayOut } from "../scene/propHandles";
 import { markLoad } from "@/lib/loadProgress";
 import { createRoomMaterials, type RoomBuilderOptions } from "./materials";
 import { buildRoom } from "./room";
@@ -27,7 +27,7 @@ import { buildCables } from "./cables";
 import { buildChair } from "./chair";
 import { buildPoster } from "./poster";
 import { buildCatTree, CAT_TREE_X, CAT_PERCHES } from "./catTree";
-import { buildLamp, LAMP_X, LAMP_Z } from "./lamp";
+import { buildLamp, LAMP_SWITCH_Y, LAMP_X, LAMP_Z } from "./lamp";
 import { buildAmp, AMP_X, AMP_Z } from "./amp";
 import { buildGuitarStand } from "./guitarStand";
 import {
@@ -277,6 +277,20 @@ export function RoomScene({
     const mug = root.getObjectByName("mug");
     const retractMug = mug instanceof Group ? publishMug(mug) : undefined;
 
+    // And the way out, for the ending: same noticeboard, same ignorance of who
+    // reads it.
+    const chair = root.getObjectByName("chair");
+    const doorLeaf = root.getObjectByName("doorLeaf");
+    const retractWayOut =
+      chair && doorLeaf
+        ? publishWayOut({
+            chair,
+            doorLeaf,
+            door: { x: DOORWAY.x, z: ROOM.backZ },
+            lampSwitch: { x: LAMP_X, y: LAMP_SWITCH_Y, z: LAMP_Z },
+          })
+        : undefined;
+
     // Poly budget (2.1 acceptance: props total < 150 k tris at high).
     let tris = 0;
     root.traverse((obj) => {
@@ -295,6 +309,7 @@ export function RoomScene({
       // Retract before disposing: a handle outliving its geometry is how a
       // "harmless" singleton keeps a whole scene alive.
       retractMug?.();
+      retractWayOut?.();
       root.traverse((obj) => {
         if (obj instanceof Mesh) obj.geometry.dispose();
       });

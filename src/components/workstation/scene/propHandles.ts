@@ -16,7 +16,18 @@
 // **Type-only three import.** This module stays as free of runtime
 // dependencies as `win98State` does; it is a noticeboard, not a scene.
 
-import type { Group } from "three";
+import type { Group, Object3D } from "three";
+
+/** What he needs to leave the room (ADR-016 §5). */
+export interface WayOut {
+  chair: Object3D;
+  /** Turns about its hinge; positive is open, away from the room. */
+  doorLeaf: Object3D;
+  /** The middle of the doorway, on the floor. */
+  door: { x: number; z: number };
+  /** The lamp's switch, on its pole. */
+  lampSwitch: { x: number; y: number; z: number };
+}
 
 export const propHandles = {
   /** The mug `Group`, in room space. Published by `RoomScene` on mount and
@@ -27,6 +38,8 @@ export const propHandles = {
    *  nothing: `?scene=character` has an arm and no mug, and the sip has to
    *  degrade to the reach it was before 4.2 rather than throw. */
   mug: null as Group | null,
+  /** Null in a scene with no room: he then simply never gets up. */
+  wayOut: null as WayOut | null,
 };
 
 /** Publish a prop and get its retraction back, so the caller cannot forget
@@ -36,5 +49,12 @@ export function publishMug(group: Group): () => void {
   propHandles.mug = group;
   return () => {
     if (propHandles.mug === group) propHandles.mug = null;
+  };
+}
+
+export function publishWayOut(wayOut: WayOut): () => void {
+  propHandles.wayOut = wayOut;
+  return () => {
+    if (propHandles.wayOut === wayOut) propHandles.wayOut = null;
   };
 }
