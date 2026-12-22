@@ -43,7 +43,13 @@ export interface CatRig {
   ears: Object3D[];
 }
 
-export type CatIdleUpdate = (elapsed: number) => void;
+export interface CatIdleUpdate {
+  (elapsed: number): void;
+  /** Twitch one ear now, unless that cat is already mid-flick. For
+   *  `catPlay.ts`, whose head turns are led by an ear. It draws nothing from
+   *  the random stream, so the tails and the rare flicks keep their timing. */
+  flick(cat: number, ear: 0 | 1): void;
+}
 
 /** How long an ear flick takes, seconds. A real one is faster than this;
  *  faster than ~150 ms at chapter-3 distance and a few frames of a shed
@@ -118,7 +124,9 @@ export function createCatIdle(rigs: CatRig[], seed: number): CatIdleUpdate {
     flickDir: 1,
   }));
 
-  return (elapsed) => {
+  let now = 0;
+  const update = (elapsed: number) => {
+    now = elapsed;
     for (const b of bones) {
       const t = elapsed * b.rate * WAG_RATE + b.phase;
 
@@ -168,4 +176,13 @@ export function createCatIdle(rigs: CatRig[], seed: number): CatIdleUpdate {
       }
     }
   };
+  return Object.assign(update, {
+    flick(cat: number, ear: 0 | 1) {
+      const b = bones[cat];
+      if (!b || b.flickStart >= 0) return;
+      b.flickStart = now;
+      b.flickEar = ear;
+      b.flickDir = ear === 0 ? 1 : -1;
+    },
+  });
 }

@@ -2,10 +2,17 @@
 // tree looking out of the window. Local origin at the base of the haunches,
 // facing -Z; `RoomScene` yaws each one toward the glass.
 //
-// They are built as *loaves*: a cat sitting with its legs tucked is one
-// rounded mass, a head and a tail, and at chapter-3 distance that silhouette
-// is the whole read. Modelling legs on a sitting cat would spend triangles
-// on shapes the pose hides.
+// They rest as *loaves*: a cat sitting with its legs tucked is one rounded
+// mass, a head and a tail, and from across the room that silhouette is the
+// whole read. **Since ADR-016 §6 the legs are really there**, four jointed ones
+// folded up inside the body, because Ivy bats at a toy and both of them leave
+// at the end. Folded, the limbs are hidden outright (`catLimb` meshes start
+// invisible), so a resting cat looks and costs what it did before; only the
+// front paws show, exactly where they always were.
+//
+// Joints, all found by name with the cat's index: `catNeck`, then
+// `catHip{n}{F|B}{R|L}` and, inside each, `catKnee{n}{F|B}{R|L}`. Lengths are
+// fixed here and only rotations animate, the arm rig's rule (ADR-013 §1).
 //
 // **Coats are matched to the reference photographs** (`assets-src/personal/`,
 // untracked and unshipped — ADR-013 §9). Nimbus is a ginger with a cream
@@ -18,7 +25,15 @@
 // (`catIdle.ts`) rotates them on slow incommensurate sines; nothing here
 // animates, and the rest angles below are what it treats as zero.
 
-import { CapsuleGeometry, ConeGeometry, Group, Mesh, SphereGeometry } from "three";
+import {
+  CapsuleGeometry,
+  ConeGeometry,
+  Group,
+  Mesh,
+  SphereGeometry,
+  Vector3,
+} from "three";
+import { capsuleBetween, twoBoneElbow } from "./limb";
 import { mulberry32 } from "@/lib/prng";
 import type { RoomBuilderOptions } from "./materials";
 
@@ -40,6 +55,29 @@ const BODY_R = 0.085;
 const BODY_LEN = 0.1;
 const HEAD_R = 0.062;
 
+/** Leg bones, in the cat's own unscaled space. */
+export const CAT_UPPER = 0.068;
+export const CAT_LOWER = 0.074;
+/** Where each leg hangs from, and where its paw rests in the loaf. +X side;
+ *  the other mirrors. The front paw is the one that shows. */
+export const CAT_LEGS = {
+  F: {
+    // At the chest and not the belly: from lower down a raised front paw came
+    // out of the bottom of the loaf and read as a back one.
+    hip: new Vector3(0.047, 0.138, -0.072),
+    paw: new Vector3(BODY_R * 0.42, BODY_R * 0.32, -BODY_R * 0.95),
+    /** Which way the joint points: elbows back, knees forward. */
+    bend: new Vector3(0, -0.2, 1),
+  },
+  B: {
+    hip: new Vector3(BODY_R * 0.55, BODY_R + 0.005, BODY_R * 0.25),
+    paw: new Vector3(BODY_R * 0.55, BODY_R * 0.4, BODY_R * 0.1),
+    bend: new Vector3(0, 0.1, -1),
+  },
+} as const;
+/** Neck pivot, at the back of the jaw, so a turn swings the face. */
+const NECK = new Vector3(0, BODY_R + 0.098, -BODY_R * 0.5);
+
 export function buildCat({ seed, detail, materials, cat, index }: CatOptions): Group {
   const group = new Group();
   group.name = `cat_${cat}`;
@@ -59,30 +97,37 @@ export function buildCat({ seed, detail, materials, cat, index }: CatOptions): G
     new CapsuleGeometry(BODY_R, BODY_LEN, capSegs, segs),
     coat,
   );
+  body.name = `catBody${index}`;
   body.rotation.z = Math.PI / 2;
   body.position.set(0, BODY_R + 0.01, 0);
   group.add(body);
 
   // Chest, rising toward the head and lighter on both cats.
   const chest = new Mesh(new SphereGeometry(BODY_R * 0.78, segs, segs), materials.catCream);
+  chest.name = `catChest${index}`;
   chest.position.set(0, BODY_R + 0.055, -BODY_R * 0.62);
   chest.scale.set(0.85, 1.05, 0.85);
   group.add(chest);
 
-  const headY = BODY_R + 0.135;
-  const headZ = -BODY_R * 0.72;
+  // Everything on the head hangs from the neck, so it all turns together.
+  const neck = new Group();
+  neck.name = `catNeck${index}`;
+  neck.position.copy(NECK);
+  group.add(neck);
+  const headY = BODY_R + 0.135 - NECK.y;
+  const headZ = -BODY_R * 0.72 - NECK.z;
   const head = new Mesh(new SphereGeometry(HEAD_R, segs, segs), coat);
   head.name = `catHead${index}`;
   head.position.set(0, headY, headZ);
   // Slightly flattened — both cats are Persian-ish in the photographs.
   head.scale.set(1, 0.94, 0.92);
-  group.add(head);
+  neck.add(head);
 
   // Muzzle: the pale wedge that stops the head reading as a ball.
   const muzzle = new Mesh(new SphereGeometry(HEAD_R * 0.5, segs, segs), materials.catCream);
   muzzle.position.set(0, headY - HEAD_R * 0.3, headZ - HEAD_R * 0.72);
   muzzle.scale.set(1.1, 0.7, 0.8);
-  group.add(muzzle);
+  neck.add(muzzle);
 
   // Ivy's ginger cheek patch — the dilute-calico marking. Asymmetric on
   // purpose: it is on one side of her face in every photograph.
@@ -90,7 +135,7 @@ export function buildCat({ seed, detail, materials, cat, index }: CatOptions): G
     const patch = new Mesh(new SphereGeometry(HEAD_R * 0.52, segs, segs), materials.catGinger);
     patch.position.set(HEAD_R * 0.5, headY + HEAD_R * 0.16, headZ - HEAD_R * 0.36);
     patch.scale.set(0.7, 0.85, 0.8);
-    group.add(patch);
+    neck.add(patch);
   }
 
   // Ears. Cones rather than anything cleverer — at this size an ear is a
@@ -106,19 +151,58 @@ export function buildCat({ seed, detail, materials, cat, index }: CatOptions): G
       headZ + HEAD_R * 0.1,
     );
     ear.rotation.set(0.12, Math.PI / 4, side * 0.28);
-    group.add(ear);
+    neck.add(ear);
   }
 
-  // Front paws, tucked forward under the chest. Two small capsules — the
-  // one place a sitting cat's legs do show.
-  for (const side of [1, -1]) {
-    const paw = new Mesh(
-      new CapsuleGeometry(BODY_R * 0.22, BODY_R * 0.34, capSegs, segs),
-      materials.catCream,
-    );
-    paw.rotation.x = Math.PI / 2;
-    paw.position.set(side * BODY_R * 0.42, BODY_R * 0.32, -BODY_R * 0.95);
-    group.add(paw);
+  // Legs. Authored in pivot-local space, so with every joint at identity each
+  // paw lands exactly where the loaf's paws always were.
+  const limbSegs = detail === "high" ? 8 : 5;
+  for (const end of ["F", "B"] as const) {
+    for (const side of [1, -1]) {
+      const suffix = `${index}${end}${side === 1 ? "R" : "L"}`;
+      const at = (v: Vector3) => new Vector3(v.x * side, v.y, v.z);
+      const { hip, paw, bend } = CAT_LEGS[end];
+      const hipAt = at(hip);
+      const pawAt = at(paw);
+      const kneeAt = twoBoneElbow(hipAt, pawAt, CAT_UPPER, CAT_LOWER, bend);
+
+      const hipPivot = new Group();
+      hipPivot.name = `catHip${suffix}`;
+      hipPivot.position.copy(hipAt);
+      const kneePivot = new Group();
+      kneePivot.name = `catKnee${suffix}`;
+      kneePivot.position.subVectors(kneeAt, hipAt);
+      hipPivot.add(kneePivot);
+
+      const zero = new Vector3();
+      const upper = capsuleBetween(
+        zero,
+        kneePivot.position,
+        end === "F" ? 0.019 : 0.026,
+        coat,
+        limbSegs,
+      );
+      const shin = new Vector3().subVectors(pawAt, kneeAt);
+      const lower = capsuleBetween(zero, shin, 0.015, coat, limbSegs);
+      for (const limb of [upper, lower]) {
+        limb.name = `catLimb${suffix}`;
+        limb.visible = false;
+      }
+
+      const foot = new Mesh(
+        new CapsuleGeometry(BODY_R * 0.22, BODY_R * 0.34, capSegs, segs),
+        materials.catCream,
+      );
+      foot.name = `catPaw${suffix}`;
+      foot.rotation.x = Math.PI / 2;
+      foot.position.copy(shin);
+      // The back paws are under the haunches in a loaf and nobody sees them.
+      foot.visible = end === "F";
+
+      hipPivot.add(upper);
+      kneePivot.add(lower, foot);
+      group.add(hipPivot);
+    }
   }
 
   // Tail: a pivot at the haunch, a second inside it, so 5.2 can drive a

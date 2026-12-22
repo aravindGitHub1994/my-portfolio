@@ -29,9 +29,9 @@ const HEAD_RADIUS = 0.175;
 /** What each keep-clear rectangle is measured from. None of them moves, so the
  *  world box is taken once and only the projection is per frame. */
 const KEEP_CLEAR = [
-  ["glass", "crtScreen"],
-  ["monitor", "crt"],
-  ["cat", "cat_ivy"],
+  ["glass", ["crtScreen"]],
+  ["monitor", ["crt"]],
+  ["cats", ["cat_ivy", "cat_nimbus"]],
 ] as const;
 
 /** Project a box's corners and write the rectangle round them. */
@@ -72,10 +72,13 @@ export function HeadAnchor() {
     // tier change builds a new figure.
     if (!head.current?.parent) {
       head.current = scene.getObjectByName("headPivot") ?? null;
-      boxes.current = KEEP_CLEAR.map(([, name]) => {
+      boxes.current = KEEP_CLEAR.map(([, names]) => {
         const box = new Box3();
-        const object = scene.getObjectByName(name);
-        return object ? box.setFromObject(object) : box;
+        for (const name of names) {
+          const object = scene.getObjectByName(name);
+          if (object) box.expandByObject(object);
+        }
+        return box;
       });
     }
     for (let i = 0; i < boxes.current.length; i++) {

@@ -403,11 +403,15 @@ export function createRoomMaterials(seed: number): RoomMaterials {
     ctx.beginPath();
     ctx.arc(moonX, moonY, 27, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "rgba(150,168,205,0.4)";
+    // Seas, overlapping and all to one side. Three neat spots read as a face.
+    ctx.fillStyle = "rgba(150,168,205,0.26)";
     for (const [dx, dy, r] of [
-      [-8, -6, 7],
-      [9, 4, 5],
-      [-3, 11, 4],
+      [-10, -9, 8],
+      [-3, -12, 6],
+      [-13, 1, 7],
+      [-6, 7, 5],
+      [-1, -3, 5],
+      [12, 14, 3],
     ]) {
       ctx.beginPath();
       ctx.arc(moonX + dx, moonY + dy, r, 0, Math.PI * 2);

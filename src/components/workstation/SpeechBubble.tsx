@@ -55,7 +55,7 @@ const PLACEMENTS: Record<number, Placement> = {
   3: { edge: "right", y: 0.5, clear: ["glass", "monitor"] },
   7: { edge: "right", y: 0.2 },
   8: { edge: "right", y: 0.2 },
-  9: { edge: "left", y: 0.45, clear: ["cat"] },
+  9: { edge: "left", y: 0.45, clear: ["cats"] },
   // Above, because the monitor is on his right.
   10: {
     side: "above",

@@ -42,6 +42,7 @@ import {
 import { buildPlant, PLANT_X, PLANT_Z } from "./plant";
 import { buildFrame, disposeFrames } from "./frame";
 import { buildCat } from "./cat";
+import { buildCatToy } from "./catToy";
 import { ROOM, WINDOW } from "./room";
 import { PICTURES, THUMB_H, THUMB_W, pictureSrc, thumbSrc } from "@/lib/pictures";
 
@@ -230,6 +231,8 @@ export function RoomScene({
       // photographs; Nimbus is a platform down. Both yaw to face +X, which
       // is the glass: the builder faces them -Z like the figure.
       [buildCatTree(opts), CAT_TREE_X, 0, WINDOW.z, 0],
+      // Built in world space: it spans the window and the perch.
+      [buildCatToy(opts), 0, 0, 0, 0],
       [
         buildCat({ ...opts, cat: "ivy", index: 0 }),
         CAT_PERCHES[2].x,
@@ -242,9 +245,9 @@ export function RoomScene({
         CAT_PERCHES[1].x,
         CAT_PERCHES[1].y,
         CAT_PERCHES[1].z,
-        // A few degrees off his sister's line — two cats staring on exactly
-        // the same axis reads as a pair of ornaments.
-        -Math.PI / 2 + 0.22,
+        // Side-on to the cats' own shot, so his grooming can be seen, and well
+        // off his sister's line: two cats on one axis read as ornaments.
+        -2.1,
       ],
     ];
     for (const [group, x, y, z, rotY] of placements) {

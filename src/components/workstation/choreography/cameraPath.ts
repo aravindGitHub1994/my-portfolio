@@ -98,7 +98,7 @@ const SHOTS: Record<StopId, Shot> = {
   "reveal-2": { position: v(-0.64, 1.36, -0.6), target: v(0, 1.22, -0.08) },
   "reveal-3": { position: v(-0.6, 1.27, -0.5), target: v(0.04, 1.21, -0.09) },
 
-  // The details: both hands on the keys, the mug, then Ivy at the window.
+  // The details: both hands on the keys, the mug, then the cats at the window.
   //
   // **The keyboard is shot from above, on the monitor's side, because he
   // moves.** From over his left shoulder it was a better-looking frame until he
@@ -106,7 +106,9 @@ const SHOTS: Record<StopId, Shot> = {
   // here against the recorded sip and mouse reach, not only the seated pose.
   keyboard: { position: v(-0.5, 1.3, -0.45), target: v(0.04, 0.76, -0.42) },
   mug: { position: v(-0.86, 0.96, -0.14), target: v(-0.52, 0.84, -0.5) },
-  cat: { position: v(0.95, 1.22, 0.35), target: v(1.62, 1.1, -0.28) },
+  // Both cats, taken from their side: from behind, Ivy's own body hides the
+  // swipe, and any closer Nimbus is out of the bottom of the frame.
+  cat: { position: v(0.95, 1.2, 0.62), target: v(1.62, 0.93, -0.18) },
 
   // Over his right shoulder: head in the left third, the whole screen clear of
   // hair. The right is the only side that gives both, because the CRT sits to

@@ -29,10 +29,13 @@ const SILL_CLEARANCE = 0.02;
  * stacking concentrically — a pole with three discs centred on it is a hat
  * stand. `dx` is toward the wall, so the largest `dx` is what decides how
  * far off the wall the whole tree has to stand.
+ *
+ * The middle one swings out into the room, clear of the post and of the top
+ * one's shadow. Behind the post, Nimbus was a brown shape in the dark.
  */
 const PLATFORMS = [
-  { y: 0.34, dx: -0.1, dz: 0.09 },
-  { y: 0.64, dx: -0.04, dz: -0.11 },
+  { y: 0.34, dx: -0.1, dz: -0.09 },
+  { y: 0.64, dx: -0.06, dz: 0.2 },
   // The perch: level with the ledge and the closest thing to the glass.
   { y: WINDOW.sillTopY, dx: 0.06, dz: 0 },
 ] as const;

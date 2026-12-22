@@ -1,9 +1,9 @@
-# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 7 built (2026-12-22)
+# HANDOFF — `figure-speaks` (ADR-016 + plan-0013): slices 0 to 8 built, Gate A next (2026-12-22)
 
 ## Start here next session
 
-**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 6
-are committed locally (last `014821f`), not pushed. Slice 7 is built and uncommitted. Check `git status` first.
+**State:** branch `figure-speaks`. The owner approved ADR-016 and plan-0013. Slices 0 to 7
+are committed locally (last `884c64a`), not pushed. Slice 8 is built and uncommitted. Check `git status` first.
 
 **Waiting on the owner:**
 
@@ -11,8 +11,8 @@ are committed locally (last `014821f`), not pushed. Slice 7 is built and uncommi
 
 Slice 3's scroll feel **passed**: the owner tried it and said it feels good.
 
-**Next, in any order:** slices 8 (cats) and 11 (leg joints). Then
-slice 9, the owner's gate on the whole film.
+**Next:** slice 9, the owner's gate on the whole film (checklist:
+`docs/qa/13.1-figure-speaks-checklist.md`). Slice 11 (leg joints) does not depend on it.
 
 **Do not commit `docs/Aravind Krishna Kumar Resume.pdf`.** It carries the owner's phone number and
 is now gitignored. `graphify-out/` is untracked and the owner said to leave it alone.
@@ -31,6 +31,8 @@ is now gitignored. `graphify-out/` is untracked and the owner said to leave it a
   Tested headless with real touch events, not yet on a real phone.
 - **A new object that moves** needs a line in `CONTACTS` and `MOVING_CASTERS` in `scene/Shadows.tsx`.
   The moonlight shadow redraws every other frame; revisit that if a walking foot looks late.
+- **For slice 13:** a cat's body is a capsule lying ACROSS it, which is right for a loaf and wrong
+  for walking. Morph `catBody{n}` by scale. Back legs exist, solved and hidden, and are not driven.
 - **Compare speed inside one page, switching the feature on and off.** Separate runs of the same
   code here have differed by 2x.
 - **Where each bubble goes** is `PLACEMENTS` in `SpeechBubble.tsx`. Line 11 waits for the ending.

@@ -52,11 +52,11 @@ export const experienceState = {
     onScreen: false,
   },
   /** Things a bubble may not cover, as projected rectangles in the same
-   *  coordinates (`HeadAnchor`): the CRT's glass, its whole case, and Ivy. */
+   *  coordinates (`HeadAnchor`): the CRT's glass, its whole case, and the cats. */
   keepClear: {
     glass: { left: 0, top: 0, right: 0, bottom: 0 },
     monitor: { left: 0, top: 0, right: 0, bottom: 0 },
-    cat: { left: 0, top: 0, right: 0, bottom: 0 },
+    cats: { left: 0, top: 0, right: 0, bottom: 0 },
   },
   /** Dev-only perf readout (§7.2's recorded budgets). Written by
    *  `PerfCounter` each second in development and left at zero in

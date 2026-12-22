@@ -1,7 +1,8 @@
 "use client";
 
-// The cats' frame loop (plan-0010 §5.2) — thin on purpose. `catIdle.ts` is
-// the driver; this finds the pivots and ticks it.
+// The cats' frame loop (plan-0010 §5.2, ADR-016 §6) — thin on purpose.
+// `catIdle.ts` drives the tails and ears, `catPlay.ts` the rest; this finds the
+// joints and ticks them both.
 //
 // **The file is `CatMotion.tsx`, not `CatIdle.tsx`, and has to be.** The
 // driver's name is fixed by the plan, and a `CatIdle.tsx` beside a
@@ -20,7 +21,21 @@ import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Object3D } from "three";
 import { effectsState } from "../scene/sheddable";
+import { stopProgress } from "@/lib/chapters";
+import { experienceState } from "@/lib/experienceState";
 import { createCatIdle, type CatIdleUpdate, type CatRig } from "./catIdle";
+import {
+  createCatPlay,
+  type CatBody,
+  type CatPlay,
+  type FrontLeg,
+} from "./catPlay";
+
+/** The stop that is about them, and how near counts as arriving. */
+const CAT_STOP = stopProgress("cat");
+const ARRIVED = 0.004;
+/** …and how near counts as being on the way there. */
+const APPROACH = 0.09;
 
 /** How many cats to look for. `RoomScene` places two and `buildCat`'s
  *  `index` is typed `0 | 1`; a third would need a name here. */
@@ -35,6 +50,8 @@ interface Restore {
 
 export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number }) {
   const update = useRef<CatIdleUpdate | null>(null);
+  const play = useRef<CatPlay | null>(null);
+  const watched = useRef(false);
   const oddFrame = useRef(false);
 
   useEffect(() => {
@@ -68,10 +85,44 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
     }
 
     if (!rigs.length) return;
-    update.current = createCatIdle(rigs, seed);
+    const idle = createCatIdle(rigs, seed);
+    update.current = idle;
+
+    const find = (name: string) => root.getObjectByName(name);
+    const frontLeg = (i: number, side: "R" | "L"): FrontLeg | null => {
+      const hip = find(`catHip${i}F${side}`);
+      const knee = find(`catKnee${i}F${side}`);
+      if (!hip || !knee) return null;
+      const limbs: Object3D[] = [];
+      hip.traverse((o) => {
+        if (o.name.startsWith("catLimb")) limbs.push(o);
+      });
+      return { hip, knee, limbs };
+    };
+    const bodies: CatBody[] = [];
+    for (const i of CAT_INDICES) {
+      const neck = find(`catNeck${i}`);
+      const body = find(`catBody${i}`);
+      const chest = find(`catChest${i}`);
+      const right = frontLeg(i, "R");
+      const left = frontLeg(i, "L");
+      if (neck && body && chest && right && left)
+        bodies.push({ neck, body, chest, right, left });
+    }
+    if (bodies.length === CAT_INDICES.length) {
+      play.current = createCatPlay(
+        bodies,
+        find("catToySwing") ?? null,
+        idle.flick,
+        seed,
+      );
+    } else {
+      console.error("[cats] a neck, body or front leg is missing — they only wag");
+    }
 
     return () => {
       update.current = null;
+      play.current = null;
       // Put every rotation back exactly as authored. The driver only ever
       // writes rest + offset, so this is a real restore rather than a guess
       // at what rest was.
@@ -80,6 +131,12 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
   }, [root, seed]);
 
   useFrame(({ clock }) => {
+    const away = Math.abs(experienceState.scrollProgress - CAT_STOP);
+    const near = away < ARRIVED;
+    if (near && !watched.current) play.current?.cue();
+    if (!near && away < APPROACH) play.current?.wait();
+    watched.current = near;
+
     // Half-rate when the ladder has shed `idleDensity`, exactly as `Figure`
     // does it, and for the same reason: the driver still sees the true
     // elapsed time, so the sines keep their real periods and simply update
@@ -89,6 +146,7 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
     oddFrame.current = !oddFrame.current;
     if (effectsState.idleDensity || oddFrame.current) {
       update.current?.(clock.elapsedTime);
+      play.current?.update(clock.elapsedTime);
     }
   });
 
