@@ -20,16 +20,19 @@
 
 import { Quaternion, Vector3, type Object3D } from "three";
 import { ARM_JOINTS, armPointLocal, type ArmPoint } from "./buildBody";
+import { solveMug } from "./mugGrip";
 
 export type ArmPose = "typing" | "power" | "mouse" | "mug" | "lean" | "sip";
 export type ArmSide = "R" | "L";
 
 export interface ArmPoseTargets {
-  /** The four rig pivots, by name: shoulderPivot{R,L} / elbowPivot{R,L}. */
+  /** The rig pivots, by name: shoulderPivot{R,L} / elbowPivot{R,L}, and the one
+   *  wrist that turns, wristPivotL. */
   shoulderR: Object3D;
   elbowR: Object3D;
   shoulderL: Object3D;
   elbowL: Object3D;
+  wristL: Object3D;
 }
 
 export interface ArmPoseDriver {
@@ -91,18 +94,6 @@ export const armPoseRef: { current: ArmPoseDriver | null } = { current: null };
  *  plus a millimetre so the palm rests on it rather than in it. */
 export const MOUSE_GRIP = new Vector3(0.42, 0.757, -0.46);
 
-/** The mug's handle, and specifically the upper outside of its arc — where
- *  fingers actually hook, rather than the ring's centre, which is inside
- *  the handle and 2 cm lower. Derived from `buildMug`'s half-torus (ring
- *  0.026, centred local (0.041, 0.05, 0), rolled -90° about z so the arc
- *  opens in y) through the -0.5 rad yaw the room places the mug with,
- *  which swings the handle toward the figure.
- *
- *  Chasing the ring centre instead cost 2.6 cm of reach and dragged the
- *  swing 9 mm through the desk top — this is the shortest, highest grip
- *  the handle offers, and it is also the correct one. */
-export const MUG_GRIP = new Vector3(-0.566, 0.785, -0.43);
-
 /** Tower power button, world — the constant the whole opening hangs off
  *  (`AGENTS.md` conventions; `buildTower` local (0.17, 0.057, 0.202) at the
  *  room's tower placement). Pressed with a fingertip, not a palm. */
@@ -125,44 +116,6 @@ export const POWER_BUTTON = new Vector3(-0.05, 0.777, -0.518);
 export const LEAN_REST_R = new Vector3(0.32, 0.79, -0.3);
 export const LEAN_REST_L = new Vector3(-0.32, 0.79, -0.3);
 
-/** The mug at the mouth (4.2) — where the left FINGERTIPS go, not where the
- *  mug goes. The mug is carried from the handle grip, so it hangs below and
- *  in front of this point: the hand ends up under the chin and the rim
- *  arrives at the lips.
- *
- *  **Solved, not typed**, the same way the other four are. An offline sweep
- *  of 3 366 fingertip targets × 17 elbow swivels scored each candidate by
- *  where the *mug's rim* ends up once the prop is carried from the `mug`
- *  pose, subject to the mug clearing the desk, the keyboard and the head at
- *  every frame of both carried legs. At this target the rim lands **24.8 mm
- *  from the lips** — close enough to read as drinking, far enough to leave
- *  the beard alone — the mug's nearest point stays **54.5 mm** outside the
- *  skull, and it passes **305 mm** clear of the keyboard.
- *
- *  Two things the sweep settled that are worth not rediscovering:
- *
- *  - **The lips are the front face of the mustache box** (`buildBeard`, z
- *    -0.124 local), not the centre of the head. Aiming at the mustache's
- *    centre asks the solve to drive the rim 22 mm into the beard, and it
- *    obliges.
- *  - **The tilt is not choosable from here.** Across the whole reachable
- *    set, every swivel included, the mug arrives at the mouth tipped
- *    **59–136°** from upright — pouring. That is the missing wrist, not a
- *    badly chosen target, and it is why `mugSip.ts` clamps the carried
- *    tilt. Do not try to fix it by moving this constant; it cannot be. */
-export const SIP_GRIP = new Vector3(-0.07, 1.09, -0.19);
-
-/** The elbow's spin about the shoulder→target axis at the sip — the one
- *  degree of freedom the fingertip's position leaves free.
- *
- *  Nonzero here alone, because the sip is the only pose whose *hand
- *  orientation* matters: every other reach only has to put a hand point
- *  somewhere, while this one is also carrying a mug whose angle and
- *  clearances follow from how the forearm is rolled. 1.2 rad is what keeps
- *  the mug's body out of the face while the rim is at the lips — at swivel
- *  0 the same rim distance costs 16 mm of skull penetration. */
-const SIP_SWIVEL = 1.2;
-
 /** Solve the two bones so `point` lands on `target`. Every pose is a reach
  *  — even `lean`, which reaches the desk rather than an object. */
 interface PoseSpec {
@@ -177,13 +130,11 @@ interface PoseSpec {
  *  mouse is on the right of the desk and the mug is on the left, and no
  *  amount of driver generality changes that. */
 const POSES: Record<
-  Exclude<ArmPose, "typing">,
+  Exclude<ArmPose, "typing" | "mug" | "sip">,
   Partial<Record<ArmSide, PoseSpec>>
 > = {
   power: { R: { target: POWER_BUTTON, point: "fingertips" } },
   mouse: { R: { target: MOUSE_GRIP, point: "palm" } },
-  mug: { L: { target: MUG_GRIP, point: "fingertips" } },
-  sip: { L: { target: SIP_GRIP, point: "fingertips", swivel: SIP_SWIVEL } },
   lean: {
     R: { target: LEAN_REST_R, point: "palm" },
     L: { target: LEAN_REST_L, point: "palm" },
@@ -198,6 +149,8 @@ const POSES: Record<
  *  arms is the kind of wrongness you feel without being able to name. */
 export const EASE_IN_S = 0.55;
 export const EASE_OUT_S = 0.7;
+/** Carrying a full mug is slower than reaching for one. */
+export const CARRY_S = 0.95;
 /** Never straighten the elbow past this angle between the bones. A locked
  *  elbow reads as a mannequin (which is exactly what gate 1.3 is watching
  *  for), so a target beyond reach is approached to here and no further. */
@@ -286,26 +239,36 @@ function solveReach(
   }
 }
 
-function solvePose(side: 1 | -1, spec: PoseSpec): [Quaternion, Quaternion] {
+/** Shoulder, elbow, wrist. */
+type Solved = [Quaternion, Quaternion, Quaternion];
+
+function solvePose(side: 1 | -1, spec: PoseSpec): Solved {
   const shoulder = new Quaternion();
   const elbow = new Quaternion();
   solveReach(side, spec.target, spec.point, spec.swivel ?? 0, shoulder, elbow);
-  return [shoulder, elbow];
+  return [shoulder, elbow, REST];
 }
 
 // --- Driver -----------------------------------------------------------
 
 const REST = new Quaternion();
+const HOME: Solved = [REST, REST, REST];
 
 interface ArmState {
   shoulder: Object3D;
   elbow: Object3D;
+  /** The right wrist never turns, so it has none. */
+  wrist: Object3D | null;
   /** Blend endpoints — copied, so an interrupt mid-move is just a new
    *  `from`, never a discontinuity. */
   fromShoulder: Quaternion;
   fromElbow: Quaternion;
+  fromWrist: Quaternion;
   toShoulder: Quaternion;
   toElbow: Quaternion;
+  toWrist: Quaternion;
+  /** A pose this move bends toward without stopping, or null to go straight. */
+  via: Solved | null;
   phase: "rest" | "in" | "hold" | "out";
   phaseStart: number;
   /** Length of the current ease, seconds — an interrupted move eases back
@@ -314,14 +277,22 @@ interface ArmState {
   holdS: number;
 }
 
-function makeArm(shoulder: Object3D, elbow: Object3D): ArmState {
+function makeArm(
+  shoulder: Object3D,
+  elbow: Object3D,
+  wrist: Object3D | null,
+): ArmState {
   return {
     shoulder,
     elbow,
+    wrist,
     fromShoulder: new Quaternion(),
     fromElbow: new Quaternion(),
+    fromWrist: new Quaternion(),
     toShoulder: new Quaternion(),
     toElbow: new Quaternion(),
+    toWrist: new Quaternion(),
+    via: null,
     phase: "rest",
     phaseStart: 0,
     easeS: EASE_IN_S,
@@ -331,26 +302,29 @@ function makeArm(shoulder: Object3D, elbow: Object3D): ArmState {
 
 export function createArmPose(
   targets: ArmPoseTargets,
-  /** Where this body's mouth asks the mug hand to be. */
-  sipGrip: Vector3 = SIP_GRIP,
+  /** Where this body's lips are when he drinks, in the figure's space. */
+  lips: Vector3,
 ): ArmPoseDriver {
   // Solve every pose once, up front. Four pivots, five poses, and no
   // allocation at all after this point — the lookup is nested records
   // rather than a keyed Map so even `goTo` never builds a string.
-  const solved: Record<ArmSide, Partial<Record<ArmPose, [Quaternion, Quaternion]>>> =
+  const solved: Record<ArmSide, Partial<Record<ArmPose, Solved>>> =
     { R: {}, L: {} };
-  for (const pose of Object.keys(POSES) as Exclude<ArmPose, "typing">[]) {
+  for (const pose of Object.keys(POSES) as (keyof typeof POSES)[]) {
     for (const side of ["R", "L"] as const) {
-      const authored = POSES[pose][side];
-      const spec =
-        authored && pose === "sip" ? { ...authored, target: sipGrip } : authored;
+      const spec = POSES[pose][side];
       if (spec) solved[side][pose] = solvePose(side === "R" ? 1 : -1, spec);
     }
   }
 
+  const held = solveMug(lips);
+  const carryVia: Solved = [held.via.shoulder, held.via.elbow, held.via.wrist];
+  solved.L.mug = [held.mug.shoulder, held.mug.elbow, held.mug.wrist];
+  solved.L.sip = [held.sip.shoulder, held.sip.elbow, held.sip.wrist];
+
   const arms: Record<ArmSide, ArmState> = {
-    R: makeArm(targets.shoulderR, targets.elbowR),
-    L: makeArm(targets.shoulderL, targets.elbowL),
+    R: makeArm(targets.shoulderR, targets.elbowR, null),
+    L: makeArm(targets.shoulderL, targets.elbowL, targets.wristL),
   };
 
   // `goTo` is called from event handlers and schedulers, which have no
@@ -358,13 +332,46 @@ export function createArmPose(
   // starts on the frame it was asked for rather than one frame late.
   let lastElapsed = 0;
 
-  /** Blend an arm to `s` along its current endpoints. Writes two
+  /** A curve from `a` to `b` that `via` pulls on. */
+  const lead = new Quaternion();
+  function bend(
+    out: Quaternion,
+    a: Quaternion,
+    via: Quaternion,
+    b: Quaternion,
+    s: number,
+  ): void {
+    lead.slerpQuaternions(via, b, s);
+    out.slerpQuaternions(a, via, s).slerp(lead, s);
+  }
+
+  /** Start a move from wherever the arm is now. */
+  function depart(arm: ArmState, to: Solved, via: Solved | null = null): void {
+    arm.via = via;
+    arm.fromShoulder.copy(arm.shoulder.quaternion);
+    arm.fromElbow.copy(arm.elbow.quaternion);
+    if (arm.wrist) arm.fromWrist.copy(arm.wrist.quaternion);
+    arm.toShoulder.copy(to[0]);
+    arm.toElbow.copy(to[1]);
+    arm.toWrist.copy(to[2]);
+  }
+
+  /** Blend an arm to `s` along its current endpoints. Writes the arm's
    *  quaternions in place — `slerpQuaternions` is the allocation-free
    *  form, which is why the endpoints are stored rather than the axis and
    *  angle they came from. */
   function apply(arm: ArmState, s: number): void {
+    const { via } = arm;
+    if (via) {
+      bend(arm.shoulder.quaternion, arm.fromShoulder, via[0], arm.toShoulder, s);
+      bend(arm.elbow.quaternion, arm.fromElbow, via[1], arm.toElbow, s);
+      if (arm.wrist)
+        bend(arm.wrist.quaternion, arm.fromWrist, via[2], arm.toWrist, s);
+      return;
+    }
     arm.shoulder.quaternion.slerpQuaternions(arm.fromShoulder, arm.toShoulder, s);
     arm.elbow.quaternion.slerpQuaternions(arm.fromElbow, arm.toElbow, s);
+    arm.wrist?.quaternion.slerpQuaternions(arm.fromWrist, arm.toWrist, s);
   }
 
   function step(side: ArmSide, elapsed: number): void {
@@ -384,10 +391,7 @@ export function createArmPose(
     } else if (arm.phase === "hold") {
       if (t >= arm.holdS) {
         // Return leg: from exactly where we are, to exactly rest.
-        arm.fromShoulder.copy(arm.shoulder.quaternion);
-        arm.fromElbow.copy(arm.elbow.quaternion);
-        arm.toShoulder.copy(REST);
-        arm.toElbow.copy(REST);
+        depart(arm, HOME);
         arm.phase = "out";
         arm.phaseStart = elapsed;
         arm.easeS = EASE_OUT_S;
@@ -398,6 +402,7 @@ export function createArmPose(
       // makes ten round trips leave no drift.
       arm.shoulder.quaternion.copy(REST);
       arm.elbow.quaternion.copy(REST);
+      arm.wrist?.quaternion.copy(REST);
       arm.phase = "rest";
       armPoseState[side].pose = "typing";
     } else {
@@ -420,10 +425,7 @@ export function createArmPose(
     const arm = arms[side];
     if (pose === "typing") {
       // Explicit return: ease home from wherever we are.
-      arm.fromShoulder.copy(arm.shoulder.quaternion);
-      arm.fromElbow.copy(arm.elbow.quaternion);
-      arm.toShoulder.copy(REST);
-      arm.toElbow.copy(REST);
+      depart(arm, HOME);
       arm.phase = "out";
       arm.easeS = EASE_OUT_S;
       arm.phaseStart = lastElapsed;
@@ -440,13 +442,12 @@ export function createArmPose(
       }
       return;
     }
-    arm.fromShoulder.copy(arm.shoulder.quaternion);
-    arm.fromElbow.copy(arm.elbow.quaternion);
-    arm.toShoulder.copy(target[0]);
-    arm.toElbow.copy(target[1]);
+    // To or from his mouth, with the mug.
+    const carrying = pose === "sip" || armPoseState[side].pose === "sip";
+    depart(arm, target, carrying ? carryVia : null);
     arm.phase = "in";
     arm.phaseStart = lastElapsed;
-    arm.easeS = EASE_IN_S;
+    arm.easeS = carrying ? CARRY_S : EASE_IN_S;
     arm.holdS = holdS;
     armPoseState[side].pose = pose;
     armPoseState[side].contact = false;

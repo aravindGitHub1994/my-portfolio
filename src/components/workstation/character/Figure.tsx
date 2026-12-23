@@ -7,6 +7,7 @@ import {
   InstancedMesh,
   Mesh,
   MeshStandardMaterial,
+  Vector3,
   type Object3D,
 } from "three";
 import {
@@ -24,7 +25,7 @@ import { createSkinMaterial, createForearmMaterial } from "./skinTexture";
 import { createIdle, LID_REST, type IdleUpdate } from "./idle";
 import {
   MODEL_LEAN_PITCH,
-  MODEL_SIP_GRIP,
+  MODEL_LIPS,
   wearFigure,
   type WornFigure,
 } from "./figureModel";
@@ -37,11 +38,15 @@ import {
 import { effectsState } from "../scene/sheddable";
 import { mergeFixed } from "../scene/mergeFixed";
 import { createTyping, type TypingUpdate } from "./typing";
-import { createMugSip, type MugSip } from "./mugSip";
+import { createMugSip, lipsAtSip, type MugSip } from "./mugSip";
 import { armPoseRef, createArmPose, type ArmPoseDriver } from "./armPose";
 import { createWalk, type Walk } from "./walk";
 import { endingActive, endingSeconds, endingState } from "@/lib/ending";
 import { markLoad } from "@/lib/loadProgress";
+
+const HEAD_TILT = -0.06;
+/** The front of the plain figure's moustache, head-local. */
+const PLAIN_LIPS = new Vector3(0, 0.045, -0.124);
 
 /**
  * The figure (plan-0009 §1.1 + 1.3): seeded parametric builders under a
@@ -129,7 +134,7 @@ export function Figure({
     const headPivot = new Group();
     headPivot.name = "headPivot";
     headPivot.position.copy(NECK_PIVOT);
-    headPivot.rotation.x = -0.06; // slight tilt toward the screen
+    headPivot.rotation.x = HEAD_TILT; // slight, toward the screen
     headPivot.add(
       buildHead(opts),
       buildHair(hairOpts),
@@ -198,10 +203,11 @@ export function Figure({
     const shoulderL = root.getObjectByName("shoulderPivotL");
     const elbowR = root.getObjectByName("elbowPivotR");
     const elbowL = root.getObjectByName("elbowPivotL");
-    if (shoulderR && shoulderL && elbowR && elbowL) {
+    const wristL = root.getObjectByName("wristPivotL");
+    if (shoulderR && shoulderL && elbowR && elbowL && wristL && head) {
       armPose.current = createArmPose(
-        { shoulderR, shoulderL, elbowR, elbowL },
-        model ? MODEL_SIP_GRIP : undefined,
+        { shoulderR, shoulderL, elbowR, elbowL, wristL },
+        lipsAtSip(model ? MODEL_LIPS : PLAIN_LIPS, HEAD_TILT),
       );
     } else {
       console.error("[character] arm rig pivots missing — poses disabled");
@@ -254,7 +260,7 @@ export function Figure({
     // scheduler falls back to 4.1's bare reach rather than losing the
     // behaviour, which is also what happens in a scene with no mug in it.
     if (armPose.current && handL) {
-      sip.current = createMugSip(armPose.current, handL);
+      sip.current = createMugSip(armPose.current, handL, fingers.slice(4));
     }
 
     if (chest && fingers.length === 8 && handR && handL) {

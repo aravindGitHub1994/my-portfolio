@@ -308,7 +308,16 @@ export function buildBody({ detail, material, palette }: BuilderOptions): Group 
       .add(new Vector3(0.042 * side, -0.006, -0.01));
     const thumbTip = thumbRoot.clone().add(new Vector3(0.012 * side, -0.012, -0.025));
     hand.add(capsuleBetween(thumbRoot, thumbTip, 0.011, skin, detail));
-    elbowPivot.add(hand);
+    // The wrist (ADR-018): only the mug turns it. The hand's own origin stays the
+    // elbow's, for the reason above, so the pivot carries it at arm's length.
+    const wristPivot = new Group();
+    wristPivot.name = `wristPivot${suffix}`;
+    wristPivot.position.copy(wristLocal);
+    const carrier = new Group();
+    carrier.position.copy(wristLocal).negate();
+    carrier.add(hand);
+    wristPivot.add(carrier);
+    elbowPivot.add(wristPivot);
 
     torsoGroup.add(shoulderPivot);
   }

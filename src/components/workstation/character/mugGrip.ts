@@ -1,0 +1,154 @@
+// How he holds the mug (ADR-013 §1 as amended by ADR-018): where the handle sits
+// in his closed fingers, and the arm that puts the mug where it has to be.
+//
+// The mug leads. At the desk it is standing where the room put it, and at the
+// mouth its rim is on his lips; the hand goes to whatever holds it there, and the
+// arm to whatever puts the hand there. Asking the fingertips for a point, as the
+// other poses do, leaves the hand's own angle to chance, and the handle with it.
+//
+// Everything here is worked out once, when the driver is made.
+
+import { Euler, Matrix4, Quaternion, Vector3 } from "three";
+import { ARM_JOINTS, armPointLocal } from "./buildBody";
+
+/** The middle of the handle's bar, in the mug's space (`buildMug`). */
+export const HANDLE = new Vector3(0.067, 0.05, 0);
+const RIM_Y = 0.098;
+const RIM_R = 0.041;
+
+const standing = (x: number, y: number, z: number) =>
+  new Matrix4()
+    .makeRotationFromEuler(new Euler(0, -0.5, 0))
+    .setPosition(x, y, z);
+
+/** Where `RoomScene` stands the mug. The hand has to arrive at it exactly. */
+const MUG_AT_DESK = standing(-0.62, 0.72, -0.46);
+/** What the lift bends toward, on its way: up and back toward him. Straight from
+ *  the desk to his mouth goes through the monitor. */
+const MUG_ON_THE_WAY = standing(-0.5, 1.0, -0.1);
+
+const mirror = (v: Vector3) => new Vector3(-v.x, v.y, v.z);
+const SHOULDER = mirror(ARM_JOINTS.shoulder);
+const UPPER = mirror(ARM_JOINTS.elbow).sub(SHOULDER);
+/** Elbow to wrist. */
+const FORE = mirror(ARM_JOINTS.wrist).sub(mirror(ARM_JOINTS.elbow));
+
+/** The bar from the wrist, in the hand's space: under the first joints of the
+ *  first two fingers, which are the two that go through the handle. */
+const BAR = armPointLocal(-1, "palm")
+  .sub(FORE)
+  .add(new Vector3(0.0205, -0.0168, -0.031));
+
+/** Thumb up: the mug's up is across the hand, and its handle points back at the
+ *  palm. `slope` tips the bar in the fingers, wrist above it when positive. */
+function heldTurn(slope: number): Quaternion {
+  return new Quaternion()
+    .setFromRotationMatrix(
+      new Matrix4().makeBasis(
+        new Vector3(0, 0, 1),
+        new Vector3(1, 0, 0),
+        new Vector3(0, 1, 0),
+      ),
+    )
+    .multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -slope));
+}
+
+const AT_DESK = { slope: 0.5, swivel: -1.2 };
+const ON_THE_WAY = { slope: 0.5, swivel: 0 };
+const AT_MOUTH = {
+  slope: -0.3,
+  swivel: 0.3,
+  /** How far the cup is tipped toward him, and how far round the handle is from
+   *  facing him, to his left. */
+  tip: 0.42,
+  round: -1.2,
+};
+
+export interface HeldPose {
+  shoulder: Quaternion;
+  elbow: Quaternion;
+  wrist: Quaternion;
+}
+
+/** The arm that holds the mug at `mug`, in the figure's space. */
+function solveHeld(mug: Matrix4, slope: number, swivel: number): HeldPose {
+  const turn = new Quaternion().setFromRotationMatrix(mug);
+  const hand = turn.clone().multiply(heldTurn(slope).invert());
+  const wristAt = HANDLE.clone()
+    .applyMatrix4(mug)
+    .sub(BAR.clone().applyQuaternion(hand));
+
+  const l1 = UPPER.length();
+  const l2 = FORE.length();
+  const reach = wristAt.sub(SHOULDER);
+  const d = Math.min(reach.length(), l1 + l2 - 0.002);
+  const bend = Math.acos(
+    Math.max(-1, Math.min(1, (d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2))),
+  );
+  const hinge = new Vector3().crossVectors(UPPER, FORE).normalize();
+  const elbow = new Quaternion().setFromAxisAngle(hinge, bend - UPPER.angleTo(FORE));
+  const tip = FORE.clone().applyQuaternion(elbow).add(UPPER).normalize();
+  reach.normalize();
+  const shoulder = new Quaternion()
+    .setFromUnitVectors(tip, reach)
+    .premultiply(new Quaternion().setFromAxisAngle(reach, swivel));
+
+  // What is left for the hand to turn. The part of it about the forearm's own
+  // length is done by the forearm, as an arm does it; the wrist only bends.
+  const rest = shoulder.clone().multiply(elbow).invert().multiply(hand);
+  const along = FORE.clone().normalize();
+  along.multiplyScalar(along.x * rest.x + along.y * rest.y + along.z * rest.z);
+  const roll = new Quaternion(along.x, along.y, along.z, rest.w).normalize();
+  return {
+    shoulder,
+    elbow: elbow.multiply(roll),
+    wrist: roll.clone().invert().multiply(rest),
+  };
+}
+
+/** The mug with its rim on `lips`, both in the figure's space. */
+function mugAtMouth(lips: Vector3): Matrix4 {
+  const { tip, round } = AT_MOUTH;
+  const up = new Vector3(0, Math.cos(tip), Math.sin(tip));
+  /** From the cup's middle to the part of the rim he drinks from. */
+  const near = new Vector3(0, -Math.sin(tip), Math.cos(tip));
+  const x = near.clone().applyAxisAngle(up, round);
+  const z = new Vector3().crossVectors(x, up);
+  return new Matrix4()
+    .makeBasis(x, up, z)
+    .setPosition(
+      lips.clone().addScaledVector(up, -RIM_Y).addScaledVector(near, -RIM_R),
+    );
+}
+
+/** Both ends of the lift, and what it bends toward between them. `lips` is where
+ *  his lips are when he drinks. */
+export function solveMug(
+  lips: Vector3,
+): Record<"mug" | "via" | "sip", HeldPose> {
+  return {
+    via: solveHeld(MUG_ON_THE_WAY, ON_THE_WAY.slope, ON_THE_WAY.swivel),
+    mug: solveHeld(MUG_AT_DESK, AT_DESK.slope, AT_DESK.swivel),
+    sip: solveHeld(mugAtMouth(lips), AT_MOUTH.slope, AT_MOUTH.swivel),
+  };
+}
+
+/** How the mug is turned in the hand when it is at his mouth. */
+export const HELD_AT_MOUTH = heldTurn(AT_MOUTH.slope);
+
+// --- The fingers ----------------------------------------------------------
+
+/** How far each finger closes about its knuckle, radians, first finger first. */
+export const CURL = [0.92, 0.96, 1.08, 1.14] as const;
+
+/** The knuckles of the left hand, in the hand's space. The model's fingers are
+ *  built on the same ones (`owner_body.py`). */
+export function knuckle(finger: number): Vector3 {
+  return armPointLocal(-1, "palm").add(
+    new Vector3(
+      (1.5 - finger) * 0.0205,
+      [0.006, 0.0085, 0.007, 0.003][finger],
+      -0.0205 - [0.004, 0.007, 0.004, -0.004][finger],
+    ),
+  );
+}

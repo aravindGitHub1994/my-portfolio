@@ -216,9 +216,9 @@ def join(o, others):
     bpy.ops.object.join()
 
 
-def flat(center, radii, color, rot=(0, 0, 0)):
+def flat(center, radii, color, rot=(0, 0, 0), around=None):
     # Kept as it is, unlike a ball that gets melted: no finer than it will show.
-    o = ball(center, radii, rot, around=8 if max(radii) < 0.003 else 20)
+    o = ball(center, radii, rot, around=around or (8 if max(radii) < 0.003 else 20))
     paint(o, lambda p: color)
     o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
     return o

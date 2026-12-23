@@ -9,7 +9,7 @@ sleeve turns with the shoulder and a forearm with the elbow. (x, forward, up)
 import math
 
 import bpy
-from mathutils import Matrix, Vector, noise
+from mathutils import Matrix, Vector, kdtree, noise
 from mathutils.bvhtree import BVHTree
 
 from kit import ball, chain, flat, join, melt, mix, paint, step, surface, wires
@@ -225,13 +225,13 @@ def build_arms(SKIN, WARM, SHADE):
         # them, the heel, and the pad of the thumb.
         balls = []
         for f, k in enumerate(knuckles):
-            root = W + Vector(((f - 1.5) * 0.0095 * s, 0.002, 0.002))
-            balls += chain([root, root.lerp(k, 0.55) + Vector((0, 0, 0.0035)), k], [0.0150, 0.0125, 0.0108], per=5)
+            root = W + Vector(((f - 1.5) * 0.0072 * s, 0.002, 0.0005))
+            balls += chain([root, root.lerp(k, 0.55) + Vector((0, 0, 0.0035)), k], [0.0142, 0.0122, 0.0106], per=5)
         balls += [
             ball(palm + Vector((0, -0.006, -0.006)), (0.0360, 0.0300, 0.0115)),
             ball(palm + Vector((0.022 * s, -0.012, -0.008)), (0.0150, 0.0270, 0.0120)),
             ball(palm + Vector((-0.026 * s, -0.012, -0.008)), (0.0165, 0.0260, 0.0140)),
-            *chain([W + Vector((0, -0.012, 0)), W + Vector((0, 0.010, 0))], [0.0215, 0.0190], per=4),
+            *chain([W + Vector((0, -0.012, 0)), W + Vector((0, 0.010, 0))], [0.0200, 0.0185], per=4),
         ]
         # The thumb is on the inside, lying alongside the first finger.
         base = palm + Vector((-0.030 * s, -0.010, -0.008))
@@ -277,7 +277,83 @@ def build_arms(SKIN, WARM, SHADE):
                 extra.append(band)
             join(finger, extra)
             pieces[f"finger{side}{f}"] = finger
+        join_arm(pieces, s)
     return pieces
+
+
+# --- Where the pieces meet ----------------------------------------------------------
+#
+# Every piece turns on its own, so each is its own skin, and where two met there was a
+# step and a line. Here the whole arm is melted once more as one skin, and near a joint
+# each piece is laid onto that and borrows the way it faces.
+
+JOINED = []  # (its points, the way each faces, the joints: (where, how far round it))
+
+
+def arm_joints(s):
+    W = sided(WRIST, s)
+    palm = W + Vector((-0.015 * s, 0.040, -0.010))
+    yield sided(ELBOW, s), 0.052
+    yield W, 0.036
+    for f in range(4):
+        yield palm + Vector(((f - 1.5) * 0.0205 * s, 0.0205 + (0.004, 0.007, 0.004, -0.004)[f], (0.0060, 0.0085, 0.0070, 0.0030)[f])), 0.0165
+
+
+def near_joint(p, joints):
+    return max(step(1.0, 0.35, (p - at).length / far) for at, far in joints)
+
+
+def join_arm(pieces, s):
+    side = "R" if s > 0 else "L"
+    mine = [pieces[f"{k}{side}"] for k in ("upper", "forearm", "hand")] + [pieces[f"finger{side}{f}"] for f in range(4)]
+    copies = []
+    for o in mine:
+        c = o.copy()
+        c.data = o.data.copy()
+        bpy.context.collection.objects.link(c)
+        copies.append(c)
+    whole = melt("whole", copies, lambda p: SEAM, voxel=0.0019, smooth=9, tris=10 ** 7)
+    joints = list(arm_joints(s))
+    tree = kdtree.KDTree(len(whole.data.vertices))
+    faces = [v.normal.copy() for v in whole.data.vertices]
+    for v in whole.data.vertices:
+        tree.insert(v.co, v.index)
+    tree.balance()
+    for o in mine:
+        for v in o.data.vertices:
+            w = near_joint(v.co, joints)
+            if not w:
+                continue
+            q, i, d = tree.find(v.co)
+            # Only what shows: the rounded ends inside the arm stay as they are, for
+            # when the joint turns.
+            if d < 0.009 and v.normal.dot(faces[i]) > 0.35:
+                v.co = v.co.lerp(v.co + faces[i] * ((q - v.co).dot(faces[i]) - 0.0002), w)
+        o.data.update()
+    moved = kdtree.KDTree(len(faces))
+    for v in whole.data.vertices:
+        moved.insert(v.co - NECK, v.index)
+    moved.balance()
+    JOINED.append((moved, faces, [(at - NECK, far) for at, far in joints]))
+    bpy.data.meshes.remove(whole.data)
+
+
+def facing(o, s, own=None):
+    """The way each point of `o` faces, taken from the whole arm near a joint."""
+    tree, faces, joints = JOINED[0 if s > 0 else 1]
+    out = []
+    for v in o.data.vertices:
+        n = Vector(own[v.index]) if own else v.normal.copy()
+        w = near_joint(v.co, joints)
+        if w:
+            whole = Vector((0, 0, 0))
+            for _, i, d in tree.find_n(v.co, 5):
+                whole += faces[i] / (d + 0.0004)
+            whole.normalize()
+            if n.dot(whole) > 0.2:
+                n = n.lerp(whole, w).normalized()
+        out.append(tuple(n))
+    return out
 
 
 # --- Jeans and trainers ------------------------------------------------------------
@@ -308,14 +384,14 @@ def build_legs():
     seat = melt("jeans_seat", [
         ball((0, 0.008, 0.492), (0.150, 0.098, 0.076)),
         ball((0, -0.015, 0.470), (0.142, 0.086, 0.066)),
-        *[ball(sided(HIP, s) + Vector((0, 0.02, -0.004)), (0.074, 0.080, 0.070)) for s in (1, -1)],
+        *[ball(sided(HIP, s) + Vector((0, 0.02, -0.004)), (0.0800, 0.0920, 0.0770)) for s in (1, -1)],
     ], denim, voxel=0.005, smooth=10, tris=5000)
     parts = [seat]
     for s in (1, -1):
         H, K, A = (sided(x, s) for x in (HIP, KNEE, ANKLE))
-        thigh = melt("thigh", chain([H, H.lerp(K, 0.5), K], [0.074, 0.070, 0.062], per=12), denim, voxel=0.0042, smooth=6, tris=6000)
+        thigh = melt("thigh", chain([H, H.lerp(K, 0.5), H.lerp(K, 0.86), K], [0.074, 0.0695, 0.0600, 0.0560], per=9), denim, voxel=0.0042, smooth=6, tris=6000)
         ruffle(thigh, lambda p, H=H: 0.0050 * math.sin((p.y - H.y) * 95 + p.z * 40 + noise.noise(p * 11) * 3) * (step(0.15, 0.06, p.y) + 0.5 * step(0.25, 0.32, p.y) * step(0.37, 0.33, p.y)))
-        shin = melt("shin", chain([K, K.lerp(A, 0.45), A.lerp(K, 0.04)], [0.0540, 0.0555, 0.0560], per=14), denim, voxel=0.0042, smooth=6, tris=6000)
+        shin = melt("shin", chain([K, K.lerp(A, 0.12), K.lerp(A, 0.45), A.lerp(K, 0.04)], [0.0560, 0.0575, 0.0555, 0.0560], per=10), denim, voxel=0.0042, smooth=6, tris=6000)
         ruffle(shin, lambda p: 0.0048 * math.sin(p.z * 105 + p.x * 30 + noise.noise(p * 10) * 3.2) * (0.6 * step(0.36, 0.44, p.z) * step(0.50, 0.45, p.z) + step(0.26, 0.12, p.z)))
         for o in (thigh, shin):
             o.data.color_attributes.remove(o.data.color_attributes[0])

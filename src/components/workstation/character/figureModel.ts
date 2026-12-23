@@ -33,12 +33,11 @@ import { NECK_PIVOT } from "./buildBody";
 import { tuckUnderBand } from "./buildHeadphones";
 import { drawLeftArm, drawRightArm, SHEET_H, SHEET_W } from "./tattooArt";
 
-/** Where the left fingertips carry the mug to, for the rim to reach these lips:
- *  they are lower and further back than the plain figure's beard. */
-export const MODEL_SIP_GRIP = new Vector3(-0.066, 1.064, -0.12);
+/** His lips, head-local, from `build_owner.py`: the mug's rim comes to them. */
+export const MODEL_LIPS = new Vector3(0, 0.035, -0.0945);
 
 /** Middle of each eye, head-local, from `build_owner.py`: the lids turn on it. */
-const EYE = new Vector3(0.035, 0.104, -0.0598);
+const EYE = new Vector3(0.0298, 0.104, -0.0635);
 const HEADPHONES_IN = 0.93;
 /** From open to shut. */
 const LID_TURN = 0.68;
