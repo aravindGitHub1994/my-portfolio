@@ -1,4 +1,4 @@
-# HANDOFF — the Blender figures are on `main`; phone check and one essay line open (2026-12-23)
+# HANDOFF — the Blender figures are on `main`; phone check open (2026-12-23)
 
 ## Start here next session
 
@@ -11,9 +11,7 @@ Check `git status` and `git log` before trusting this.
 **Open:**
 
 1. **The phone.** The owner is checking the live site on theirs. The three model files add 1.2 MB.
-2. **`howIBuiltThis.ts` says "No Blender".** It is no longer true. The words are the owner's: a correction
-   was suggested to them.
-3. **The face** may get another pass, judged in the room's light. The owner called it good enough for now.
+2. **The face** may get another pass, judged in the room's light. The owner called it good enough for now.
 
 **Speed:** the owner tested it on a cool laptop on 2026-12-23 and was happy. Timings taken here on a hot one
 were noise. Only skins cast shadows (`skinShadow`): every strand doing so was what made it stutter.
