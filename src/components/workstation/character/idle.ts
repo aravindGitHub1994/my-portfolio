@@ -50,7 +50,7 @@ const NOD_DEPTH = 0.085;
 const BREATH_PERIOD = 4.2;
 const BLINK_DURATION = 0.14;
 /** Resting eyelid scale — a hairline crease, not a closed lid. */
-const LID_REST = 0.15;
+export const LID_REST = 0.15;
 
 export function createIdle(targets: IdleTargets, seed: number): IdleUpdate {
   const rnd = mulberry32(seed ^ 0x49444c45);

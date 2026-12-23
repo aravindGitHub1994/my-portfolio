@@ -20,7 +20,8 @@ const RATE = 44100;
 const PEAK = 0.7;
 
 const STEPS = "459970__florianreichelt__footsteps-on-hollow-wood.mp3";
-const CLICKS = "45645__firefreak__mousebuttonleft.wav";
+const CLICKS = "45646__firefreak__mousebuttonright.wav";
+const DOUBLE = "690301__ralph0o7__double-click-on-computer-mouse.wav";
 const DRIVE = "432147__danwardvs__harddrivespinup.ogg";
 const CAT = "177615__aminut__01-cat-miauing.wav";
 /** The cat was recorded in a noisy room; the meow survives this, the hiss does not. */
@@ -33,15 +34,19 @@ const CLIPS = [
   ["key-2.wav", "380144__yottasounds__computer-keyboard-single-key-type-6-space-bar.wav", 0, 0.237, 0.03],
   ["key-3.wav", "841435__hanasmusic__laptopkeyboard_type_4_click.wav", 0.065, 0.2, 0.06],
   ["key-4.wav", "867745__cb9382__keyboard-key.flac", 0.062, 0.19, 0.04],
-  ["click-1.wav", CLICKS, 3.025, 0.07, 0.03],
-  ["click-2.wav", CLICKS, 5.52, 0.07, 0.03],
-  ["click-3.wav", CLICKS, 8.235, 0.07, 0.03],
-  ["click-4.wav", CLICKS, 11.12, 0.07, 0.03],
+  ["click-1.wav", CLICKS, 1.002, 0.07, 0.03],
+  ["click-2.wav", CLICKS, 2.945, 0.07, 0.03],
+  ["click-3.wav", CLICKS, 4.983, 0.07, 0.03],
+  ["click-4.wav", CLICKS, 7.391, 0.07, 0.03],
   // The same four presses, letting go.
-  ["release-1.wav", CLICKS, 3.63, 0.06, 0.03],
-  ["release-2.wav", CLICKS, 6.165, 0.06, 0.03],
-  ["release-3.wav", CLICKS, 8.95, 0.06, 0.03],
-  ["release-4.wav", CLICKS, 11.47, 0.06, 0.03],
+  ["release-1.wav", CLICKS, 1.469, 0.06, 0.03],
+  ["release-2.wav", CLICKS, 3.302, 0.06, 0.03],
+  ["release-3.wav", CLICKS, 5.388, 0.06, 0.03],
+  ["release-4.wav", CLICKS, 7.88, 0.06, 0.03],
+  // The second press of a double click, and its release. The first press cannot
+  // know there will be another, so it is an ordinary click.
+  ["double.wav", DOUBLE, 0.172, 0.08, 0.03],
+  ["double-release.wav", DOUBLE, 0.311, 0.08, 0.03],
   ["power.wav", DRIVE, 0.03, 0.14, 0.05],
   ["drive.mp3", DRIVE, 0.73, 5.33, 0.8],
   // The push is the spike 2.2 s in; the rolling after it lasts as long as the
@@ -56,6 +61,8 @@ const CLIPS = [
   ["step-6.mp3", STEPS, 21.31, 0.3, 0.12],
   // Ends before a faint murmur at 2 s: its page mentions a voice.
   ["door.mp3", "418215__bowen707__door-opening-1.mp3", 0.02, 1.75, 0.2],
+  // The second of three presses. WAV, because the light goes out on it.
+  ["lamp.wav", "828773__filmscore__floor-lamp-switch.wav", 5.255, 0.3, 0.1],
   ["cat-1.mp3", CAT, 0.18, 0.84, 0.2, QUIET_ROOM],
   ["cat-2.mp3", CAT, 2.62, 0.62, 0.12, QUIET_ROOM],
 ];

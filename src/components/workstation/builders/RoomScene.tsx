@@ -249,9 +249,10 @@ export function RoomScene({
         CAT_PERCHES[1].x,
         CAT_PERCHES[1].y,
         CAT_PERCHES[1].z,
-        // Side-on to the cats' own shot, so his grooming can be seen, and well
-        // off his sister's line: two cats on one axis read as ornaments.
-        -2.1,
+        // Three-quarters on to the cats' own shot, so his face and his grooming
+        // can be seen, and well off his sister's line: two cats on one axis read
+        // as ornaments.
+        -2.9,
       ],
     ];
     for (const [group, x, y, z, rotY] of placements) {
@@ -351,7 +352,7 @@ export function RoomScene({
       {/* 5.2: the tails, and a rare ear flick. Its own leaf so the static
           set keeps its static memo, and so the tails can ride the shed
           ladder without this component knowing the ladder exists. */}
-      <CatMotion root={scene.root} seed={seed} />
+      <CatMotion root={scene.root} seed={seed} models={detail === "high"} />
       <primitive object={scene.root} />
     </>
   );

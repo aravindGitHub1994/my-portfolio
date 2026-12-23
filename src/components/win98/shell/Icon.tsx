@@ -13,6 +13,7 @@ import type { Win98Icon } from "@/lib/win98State";
 import { PixelIcon } from "../pixelIcons";
 import { launchApp } from "./appDefs";
 import { useShellLayout } from "./layoutContext";
+import { DOUBLE_CLICKS } from "./mouseSound";
 
 export function Icon({
   icon,
@@ -38,6 +39,7 @@ export function Icon({
       }}
       data-selected={selected}
       onClick={() => (touch ? launchApp(icon.id) : onSelect(icon.id))}
+      {...DOUBLE_CLICKS}
       onDoubleClick={() => {
         if (!touch) launchApp(icon.id);
       }}

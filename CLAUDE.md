@@ -87,14 +87,23 @@ Other standing contracts:
   never import `pictures.ts`** (it is in the initial bundle; the captions belong to
   the Gallery's chunk).
 - **What the 3D scene may sample (ADR-015, amending ADR-012 §3):** the scene builds
-  all its geometry and all its *surface* textures procedurally — seeded canvas bakes,
-  no DCC imports. **The only raster images it samples are the framed photographs on
+  all its geometry and all its *surface* textures procedurally — seeded canvas bakes —
+  but for the ADR-018 models below. **The only raster images it samples are the framed photographs on
   the wall**, which reuse images already shipped for the Gallery (two thumbnails and
   one viewer copy — ADR-015's slice-9 amendment says why). No new image
   file is added to `public/` for the scene, and nothing under `assets-src/` is ever
   read at runtime. Those textures are **not** made by `createRoomMaterials`, so
   `materials.ts`'s hand-maintained `dispose()` will not catch them — they need their
   own disposal path. The frames are **not** a fidelity rung.
+- **The Blender models (ADR-018):** the figure and both cats wear skins from
+  `public/models/*.bin`, our own format, made by `scripts/blender/` (`npm run cats`,
+  `npm run figure`, with `BLENDER` pointing at a portable copy). The code-built bodies
+  stay: they are the joints every driver moves, the low tier, and the fallback if a file
+  fails. `scene/grownModel.ts` loads and grows; `catModel.ts` and `figureModel.ts` hang
+  each piece from its joint. **Joint numbers live in both the Python and the TypeScript
+  and must match.** Colour is on the vertices, tattoos are canvas paths
+  (`character/tattooArt.ts`): no image files. The owner's photographs stay in
+  `assets-src/`.
 - **3D on every visit (ADR-017 §1):** an accepted static-floor offer lasts for that
   visit and is never stored. The floor's "View in 3D" button reloads into the scene;
   `?view=3d` is how it gets past reduced motion. `detectTier` and the inline script

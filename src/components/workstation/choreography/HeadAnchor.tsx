@@ -22,7 +22,7 @@ import { experienceState } from "@/lib/experienceState";
 /** Head-pivot-local points: the middle of the skull and hair, and the front of
  *  the beard where a mouth would be. */
 const HEAD_LOCAL = new Vector3(0, 0.12, 0);
-const MOUTH_LOCAL = new Vector3(0, 0.05, -0.11);
+const MOUTH_LOCAL = new Vector3(0, 0.03, -0.11);
 /** The headphone cups: left, then right. */
 const EARS_LOCAL = [
   new Vector3(-0.136, 0.109, 0.012),

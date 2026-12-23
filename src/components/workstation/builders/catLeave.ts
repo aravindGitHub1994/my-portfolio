@@ -11,8 +11,16 @@
 // lifts it onto its legs, and at 0 leaves everything exactly as built.
 
 import { CatmullRomCurve3, Quaternion, Vector3, type Object3D } from "three";
-import { CAT_LEGS, CAT_LOWER, CAT_UPPER } from "./cat";
+import { CAT_LOWER, CAT_UPPER, type CatLegs } from "./cat";
 import { aimLimb, limbRest, twoBoneElbow, type LimbRest } from "./limb";
+
+export interface CatWalk {
+  up: number;
+  across: number;
+  along: number;
+  /** Where the tail's root goes. */
+  tail: Vector3;
+}
 
 export interface CatLeaveRig {
   root: Object3D;
@@ -20,6 +28,11 @@ export interface CatLeaveRig {
   body: Object3D;
   chest: Object3D;
   tail: Object3D;
+  stance: CatLegs;
+  /** How this cat's body turns from sitting to walking. */
+  walk: CatWalk;
+  /** Shown only while it sits. */
+  sitting: Object3D[];
   /** Front right, front left, back right, back left. */
   legs: { hip: Object3D; knee: Object3D; paw: Object3D }[];
   /** Limbs and back paws: hidden in the loaf. */
@@ -45,10 +58,14 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const PAW_Y = 0.019;
 const STAND_HIP = { F: { x: 0.04, y: 0.134, z: -0.1 }, B: { x: 0.04, y: 0.134, z: 0.105 } };
 const BODY_UP = 0.055;
-const BODY_SHAPE = { up: 0.8, across: 0.5, along: 1.72 };
 const CHEST_SHIFT = new Vector3(0, 0.02, -0.055);
 const NECK_SHIFT = new Vector3(0, 0.03, -0.088);
-const TAIL_SHIFT = new Vector3(0, 0.085, 0.05);
+export const LOAF_WALK: CatWalk = {
+  up: 0.8,
+  across: 0.5,
+  along: 1.72,
+  tail: new Vector3(0, 0.085, 0.05),
+};
 const TAIL_UP = -0.55;
 const ELBOW_BACK = new Vector3(0, 0, 1);
 const KNEE_FORWARD = new Vector3(0, 0, -1);
@@ -132,7 +149,7 @@ export function createCatLeave(
   door: { x: number; z: number },
   flickEar: () => void,
 ): CatLeave {
-  const { root, neck, body, chest, tail, legs, hidden } = rig;
+  const { root, neck, body, chest, tail, legs, hidden, stance, walk, sitting } = rig;
   const plan = PLANS[who];
   const scale = root.scale.x;
   const rest = {
@@ -154,7 +171,7 @@ export function createCatLeave(
   for (const end of ["F", "B"] as const) {
     for (const side of [1, -1]) {
       const v = (p: Vector3) => new Vector3(p.x * side, p.y, p.z);
-      const { hip, paw, bend } = CAT_LEGS[end];
+      const { hip, paw, bend } = stance[end];
       const h = v(hip);
       const p = v(paw);
       limbs.push(
@@ -240,20 +257,22 @@ export function createCatLeave(
   const rise = (amount: number, crouch: number) => {
     const lift = -0.032 * crouch;
     for (const mesh of hidden) mesh.visible = amount > 0;
+    for (const mesh of sitting) mesh.visible = amount <= 0;
     body.position.copy(rest.body);
     body.position.y += (BODY_UP + lift) * amount;
     // Its local X is the room's up, Y across, Z along; `catPlay` has just
     // written the breath into X and Z, and that is kept.
-    body.scale.x *= mix(1, BODY_SHAPE.up, amount);
-    body.scale.y = rest.bodyAcross * mix(1, BODY_SHAPE.across, amount);
-    body.scale.z *= mix(1, BODY_SHAPE.along, amount);
+    body.scale.x *= mix(1, walk.up, amount);
+    body.scale.y = rest.bodyAcross * mix(1, walk.across, amount);
+    body.scale.z *= mix(1, walk.along, amount);
     chest.position.copy(rest.chest).addScaledVector(CHEST_SHIFT, amount);
     neck.position.copy(rest.neck).addScaledVector(NECK_SHIFT, amount);
-    tail.position.copy(rest.tail).addScaledVector(TAIL_SHIFT, amount);
+    tail.position.copy(rest.tail).addScaledVector(walk.tail, amount);
     chest.position.y += lift * amount;
     neck.position.y += lift * amount;
     tail.position.y += lift * amount;
     tail.rotation.x += TAIL_UP * amount;
+    root.userData.walking = amount;
     for (let i = 0; i < legs.length; i++) {
       const home = homes[i];
       const hip = legs[i].hip.position;
@@ -454,7 +473,9 @@ export function createCatLeave(
       root.position.copy(rest.at);
       root.rotation.set(0, rest.yaw, 0);
       delete root.userData.surfaceY;
+      delete root.userData.walking;
       for (const mesh of hidden) mesh.visible = false;
+      for (const mesh of sitting) mesh.visible = true;
       neck.position.copy(rest.neck);
       body.position.copy(rest.body);
       body.scale.y = rest.bodyAcross;

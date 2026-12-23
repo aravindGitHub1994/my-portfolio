@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
-import { SITE } from "@/lib/nav";
+import { HOW_I_BUILT_LINK, SITE } from "@/lib/nav";
 
 // Statically generated sitemap.xml (emitted at build time for static export).
-// The site is a single scroll page now (ADR-005) — one URL.
+// Two pages: the portfolio itself, and the build essay at its own route.
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -12,6 +12,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 1,
+    },
+    {
+      url: new URL(HOW_I_BUILT_LINK.href, SITE.url).toString(),
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.6,
     },
   ];
 }

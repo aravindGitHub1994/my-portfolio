@@ -329,7 +329,11 @@ function makeArm(shoulder: Object3D, elbow: Object3D): ArmState {
   };
 }
 
-export function createArmPose(targets: ArmPoseTargets): ArmPoseDriver {
+export function createArmPose(
+  targets: ArmPoseTargets,
+  /** Where this body's mouth asks the mug hand to be. */
+  sipGrip: Vector3 = SIP_GRIP,
+): ArmPoseDriver {
   // Solve every pose once, up front. Four pivots, five poses, and no
   // allocation at all after this point — the lookup is nested records
   // rather than a keyed Map so even `goTo` never builds a string.
@@ -337,7 +341,9 @@ export function createArmPose(targets: ArmPoseTargets): ArmPoseDriver {
     { R: {}, L: {} };
   for (const pose of Object.keys(POSES) as Exclude<ArmPose, "typing">[]) {
     for (const side of ["R", "L"] as const) {
-      const spec = POSES[pose][side];
+      const authored = POSES[pose][side];
+      const spec =
+        authored && pose === "sip" ? { ...authored, target: sipGrip } : authored;
       if (spec) solved[side][pose] = solvePose(side === "R" ? 1 : -1, spec);
     }
   }

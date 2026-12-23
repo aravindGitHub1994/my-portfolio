@@ -34,6 +34,7 @@ import {
   Vector3,
 } from "three";
 import { capsuleBetween, twoBoneElbow } from "./limb";
+import { keepRest } from "../scene/grownModel";
 import { mulberry32 } from "@/lib/prng";
 import type { RoomBuilderOptions } from "./materials";
 
@@ -58,15 +59,23 @@ const HEAD_R = 0.062;
 /** Leg bones, in the cat's own unscaled space. */
 export const CAT_UPPER = 0.068;
 export const CAT_LOWER = 0.074;
+export interface CatLeg {
+  hip: Vector3;
+  paw: Vector3;
+  /** Which way the joint points: elbows back, knees forward. */
+  bend: Vector3;
+}
+export type CatLegs = Record<"F" | "B", CatLeg>;
+
 /** Where each leg hangs from, and where its paw rests in the loaf. +X side;
- *  the other mirrors. The front paw is the one that shows. */
-export const CAT_LEGS = {
+ *  the other mirrors. The front paw is the one that shows. The Blender models
+ *  sit on their own (`catModel.ts`). */
+export const CAT_LEGS: CatLegs = {
   F: {
     // At the chest and not the belly: from lower down a raised front paw came
     // out of the bottom of the loaf and read as a back one.
     hip: new Vector3(0.047, 0.138, -0.072),
     paw: new Vector3(BODY_R * 0.42, BODY_R * 0.32, -BODY_R * 0.95),
-    /** Which way the joint points: elbows back, knees forward. */
     bend: new Vector3(0, -0.2, 1),
   },
   B: {
@@ -74,7 +83,7 @@ export const CAT_LEGS = {
     paw: new Vector3(BODY_R * 0.55, BODY_R * 0.4, BODY_R * 0.1),
     bend: new Vector3(0, 0.1, -1),
   },
-} as const;
+};
 /** Neck pivot, at the back of the jaw, so a turn swings the face. */
 const NECK = new Vector3(0, BODY_R + 0.098, -BODY_R * 0.5);
 
@@ -236,6 +245,8 @@ export function buildCat({ seed, detail, materials, cat, index }: CatOptions): G
   tail.add(tip);
   group.add(tail);
 
+  // So a model can be put on in the middle of a movement.
+  keepRest(group);
   group.scale.setScalar(SCALE[cat]);
   return group;
 }

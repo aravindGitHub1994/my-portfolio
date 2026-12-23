@@ -21,6 +21,7 @@ import { PixelIcon } from "../pixelIcons";
 import { ensureAppLoaded, hasAppLoader } from "../apps/lazyApps";
 import { resolveApp } from "./appDefs";
 import { useShellLayout } from "./layoutContext";
+import { DOUBLE_CLICKS } from "./mouseSound";
 
 interface DragState {
   pointerId: number;
@@ -150,6 +151,7 @@ export function Window({
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        {...DOUBLE_CLICKS}
         onDoubleClick={() => toggleMaximizeWindow(win.id)}
       >
         <PixelIcon glyph={win.glyph} size={touch ? 18 : 13} />

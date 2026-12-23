@@ -17,11 +17,13 @@ Retrieved by 2026-12-23. The visitor-facing credits are `src/lib/sounds.ts`, sho
 | `key-2.wav` | [Computer Keyboard - single key - type 6 - space bar.wav](https://freesound.org/people/yottasounds/sounds/380144/) | yottasounds | CC0 1.0 |
 | `key-3.wav` | [Laptopkeyboard_Type_4_Click](https://freesound.org/people/hanasmusic/sounds/841435/) | hanasmusic | CC0 1.0 |
 | `key-4.wav` | [Keyboard Key](https://freesound.org/people/cb9382/sounds/867745/) | cb9382 | CC0 1.0 |
-| `click-1.wav` to `click-4.wav`, `release-1.wav` to `release-4.wav` | [MouseButtonLeft.wav](https://freesound.org/people/firefreak/sounds/45645/) | firefreak | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `click-1.wav` to `click-4.wav`, `release-1.wav` to `release-4.wav` | [MouseButtonRight.wav](https://freesound.org/people/firefreak/sounds/45646/) | firefreak | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `double.wav`, `double-release.wav` | [Double click on computer mouse](https://freesound.org/people/Ralph0o7/sounds/690301/) | Ralph0o7 | CC0 1.0 |
 | `power.wav`, `drive.mp3` | [HardDriveSpinup.ogg](https://freesound.org/people/Danwardvs/sounds/432147/) | Danwardvs | CC0 1.0 |
 | `step-1.mp3` to `step-6.mp3` | [Footsteps on hollow wood](https://freesound.org/people/florianreichelt/sounds/459970/) | florianreichelt | CC0 1.0 |
 | `chair.mp3` | [Rolling chair (SoundAction 235)](https://freesound.org/people/alexarje/sounds/863213/) | alexarje | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `door.mp3` | [door opening 1.mp3](https://freesound.org/people/Bowen707/sounds/418215/) | Bowen707 | CC0 1.0 |
+| `lamp.wav` | [Floor Lamp Switch](https://freesound.org/people/Filmscore/sounds/828773/) | Filmscore | CC0 1.0 |
 | `cat-1.mp3`, `cat-2.mp3` | [01 Cat Miauing](https://freesound.org/people/aminut/sounds/177615/) | aminut | CC0 1.0 |
 | `track.mp3` | [Pixabay music 289729](https://pixabay.com/music/metal-metallica-289729/), labelled AI generated | Metalica_Senthil | [Pixabay Content License](https://pixabay.com/service/license-summary/) |
 
@@ -74,4 +76,4 @@ Add it to the list in `scripts/build-sounds.mjs`, a row above, and a credit in
 
 ## Payload
 
-24 clips, about 290 KB, and the track, 1.4 MB and streamed; all requested only after the power press or Skip intro.
+27 clips, about 330 KB, and the track, 1.4 MB and streamed; all requested only after the power press or Skip intro.

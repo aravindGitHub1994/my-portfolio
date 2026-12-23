@@ -79,6 +79,28 @@ export function combForHeadphones(dir: Vector3): number {
 }
 const PRESSED = 0.3;
 
+/**
+ * Bends one point of a curl to pass under the band, in place, and only as far as
+ * it must: hair fills the space up to the band and stands free either side of it.
+ * `narrow` is how far the headphones are drawn in across the head.
+ */
+export function tuckUnderBand(p: Vector3, narrow: number): void {
+  const c = Math.cos(LEAN);
+  const s = Math.sin(LEAN);
+  const x = p.x / narrow;
+  const y = (p.y - EARS.y) * c + (p.z - EARS.z) * s;
+  const z = (p.z - EARS.z) * c - (p.y - EARS.y) * s;
+  if (y < 0 || Math.abs(z) > SLEEVE_W / 2 + 0.003) return;
+  const inside = SLEEVE_T / 2 + 0.002;
+  const out = Math.hypot(x / (BAND_X - inside), y / (BAND_Y - inside));
+  if (out <= 1) return;
+  p.set(
+    (x / out) * narrow,
+    EARS.y + (y / out) * c - z * s,
+    EARS.z + (y / out) * s + z * c,
+  );
+}
+
 /** A padded strap along the band's ellipse, with rounded ends. */
 function strap(
   from: number,

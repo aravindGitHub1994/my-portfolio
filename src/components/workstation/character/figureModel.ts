@@ -1,0 +1,251 @@
+// The figure's Blender body (ADR-018), worn over the joints `buildBody.ts` makes.
+//
+// The joints, and everything that turns them, stay the code's: a sleeve hangs
+// from the shoulder pivot, a finger from the finger the typing rig taps. Only
+// what is drawn changes. The headphones are the code's too, and stay on.
+//
+// **If the file does not arrive, the code-built figure simply stays.** The low
+// tier never asks for it.
+
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  Group,
+  Material,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  SRGBColorSpace,
+  Vector3,
+  type Object3D,
+} from "three";
+import {
+  coatMaterial,
+  growPart,
+  restIn,
+  type Curls,
+  type ModelFile,
+  type Part,
+} from "../scene/grownModel";
+import { NECK_PIVOT } from "./buildBody";
+import { tuckUnderBand } from "./buildHeadphones";
+import { drawLeftArm, drawRightArm, SHEET_H, SHEET_W } from "./tattooArt";
+
+/** Where the left fingertips carry the mug to, for the rim to reach these lips:
+ *  they are lower and further back than the plain figure's beard. */
+export const MODEL_SIP_GRIP = new Vector3(-0.066, 1.064, -0.12);
+
+/** Middle of each eye, head-local, from `build_owner.py`: the lids turn on it. */
+const EYE = new Vector3(0.035, 0.104, -0.0598);
+const HEADPHONES_IN = 0.93;
+/** From open to shut. */
+const LID_TURN = 0.68;
+
+/** How far his shirt tips when he leans back. The plain figure's tips further, but
+ *  it has no collar for the neck, which stays put, to come through. */
+export const MODEL_LEAN_PITCH = 0.02;
+
+export interface WornFigure {
+  /** 0 open, 1 shut. */
+  blink(shut: number): void;
+  takeOff(): void;
+}
+
+/** The curls as thin tubes, tucked under the headphones' band. */
+function growCurls(file: ModelFile, curls: Curls): BufferGeometry {
+  const { bytes, start, note } = file;
+  const { count, points, radius, at } = curls;
+  const P = new Int16Array(bytes, start + at[0], count * points * 3);
+  const C = new Uint8Array(bytes, start + at[1], count * 3);
+  const SIDES = 3;
+  const position = new Float32Array(count * points * SIDES * 3);
+  const normal = new Float32Array(position.length);
+  const color = new Float32Array(position.length);
+  const index: number[] = [];
+  const line = Array.from({ length: points }, () => new Vector3());
+  const along = new Vector3();
+  const u = new Vector3();
+  const v = new Vector3();
+  const n = new Vector3();
+  const pole = new Vector3(0.31, 0.12, 0.94).normalize();
+  let o = 0;
+  for (let c = 0; c < count; c++) {
+    for (let i = 0; i < points; i++)
+      line[i].fromArray(P, (c * points + i) * 3).multiplyScalar(note.point);
+    for (const q of line) tuckUnderBand(q, HEADPHONES_IN);
+    const base = o / 3;
+    for (let i = 0; i < points; i++) {
+      along
+        .subVectors(line[Math.min(i + 1, points - 1)], line[Math.max(i - 1, 0)])
+        .normalize();
+      u.crossVectors(along, pole).normalize();
+      v.crossVectors(along, u);
+      const r = radius * (1 - 0.7 * (i / (points - 1)) ** 2);
+      for (let k = 0; k < SIDES; k++) {
+        const a = (k / SIDES) * Math.PI * 2;
+        n.copy(u).multiplyScalar(Math.cos(a)).addScaledVector(v, Math.sin(a));
+        position[o] = line[i].x + n.x * r;
+        position[o + 1] = line[i].y + n.y * r;
+        position[o + 2] = line[i].z + n.z * r;
+        n.toArray(normal, o);
+        for (let q = 0; q < 3; q++) color[o + q] = (C[c * 3 + q] / 255) ** 2;
+        o += 3;
+      }
+      if (i === points - 1) continue;
+      for (let k = 0; k < SIDES; k++) {
+        const a = base + i * SIDES + k;
+        const b = base + i * SIDES + ((k + 1) % SIDES);
+        index.push(a, b, b + SIDES, a, b + SIDES, a + SIDES);
+      }
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(position, 3));
+  geometry.setAttribute("normal", new BufferAttribute(normal, 3));
+  geometry.setAttribute("color", new BufferAttribute(color, 3));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+/** Skin with a sheet of tattoos over it. The sheet is clear where the skin
+ *  shows, and ink never quite covers skin. */
+function inkedSkin(draw: (ctx: CanvasRenderingContext2D) => void): MeshStandardMaterial {
+  const canvas = document.createElement("canvas");
+  canvas.width = SHEET_W;
+  canvas.height = SHEET_H;
+  const ctx = canvas.getContext("2d");
+  if (ctx) draw(ctx);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const material = new MeshStandardMaterial({
+    map,
+    vertexColors: true,
+    roughness: SKIN_ROUGHNESS,
+  });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <map_fragment>", "")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        vec2 inkAt = vMapUv;
+        float onSheet = step( 0.0, inkAt.y ) * step( inkAt.y, 1.0 );
+        vec4 ink = texture2D( map, vec2( fract( inkAt.x ), inkAt.y ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, ink.rgb, ink.a * 0.88 * onSheet );`,
+      );
+  };
+  material.customProgramCacheKey = () => "inkedSkin";
+  return material;
+}
+
+const SKIN_ROUGHNESS = 0.62;
+
+export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
+  const plain = (roughness: number, metalness = 0) =>
+    new MeshStandardMaterial({ vertexColors: true, roughness, metalness });
+  const materials: Record<string, MeshStandardMaterial> = {
+    skin: plain(SKIN_ROUGHNESS),
+    cloth: coatMaterial(0.9, 0),
+    hair: coatMaterial(0.8, 0),
+    curls: plain(0.8),
+    eye: plain(0.12),
+    lid: coatMaterial(SKIN_ROUGHNESS, 0),
+    metal: plain(0.3, 0.9),
+    watch: plain(0.4),
+    inkR: inkedSkin(drawRightArm),
+    inkL: inkedSkin(drawLeftArm),
+  };
+
+  const CASTS = new Set([
+    materials.skin,
+    materials.cloth,
+    materials.inkR,
+    materials.inkL,
+  ]);
+
+  // Everything the code drew, but for the headphones and the shadow's stand-in.
+  const headphones = root.getObjectByName("headphones");
+  const kept = new Set<Object3D>();
+  headphones?.traverse((o) => kept.add(o));
+  // Pulled in to this head, which is narrower than the plain one.
+  headphones?.scale.setX(HEADPHONES_IN);
+  const bare: { mesh: Mesh; mask: number }[] = [];
+  root.traverse((o) => {
+    if (!(o instanceof Mesh) || kept.has(o)) return;
+    if (o.material instanceof Material && !o.material.colorWrite) return;
+    bare.push({ mesh: o, mask: o.layers.mask });
+  });
+  for (const { mesh } of bare) mesh.layers.disableAll();
+
+  // `buildBody.ts` flattens the chest, and the first breath (`idle.ts`) writes that
+  // scale over. So it is breathing's rest the shirt is fitted to: fitted to the
+  // built one it hung half as deep again, with the collar standing off his neck.
+  const chest = root.getObjectByName("chest");
+  (chest?.userData.rest as { scale: Vector3 } | undefined)?.scale.set(1, 1, 1);
+
+  const worn: Mesh[] = [];
+  const pivots: Group[] = [];
+  const neck = new Matrix4().makeTranslation(NECK_PIVOT);
+  const hang = (geometry: BufferGeometry, joint: Object3D, material: Material) => {
+    const mesh = new Mesh(geometry, material);
+    mesh.name = "figureWorn";
+    // The model is written round the neck pivot. The head's own parts already
+    // hang from there; the rest are carried down to the floor and then out to
+    // where their joint was built.
+    if (joint.name !== "headPivot")
+      mesh.matrix.copy(restIn(root, joint).invert()).multiply(neck);
+    mesh.matrixAutoUpdate = false;
+    // His hair has a stand-in in `Shadows.tsx`, and the rest here is too small.
+    mesh.castShadow =
+      !joint.name.startsWith("finger") && CASTS.has(material as MeshStandardMaterial);
+    mesh.receiveShadow = true;
+    joint.add(mesh);
+    worn.push(mesh);
+    return mesh;
+  };
+
+  for (const part of file.note.parts) {
+    const joint = root.getObjectByName(part.joint);
+    if (!joint) throw new Error(`[character] ${part.joint} is missing`);
+    if ("points" in part) {
+      hang(growCurls(file, part), joint, materials.curls);
+    } else if (part.kind === "lidR" || part.kind === "lidL") {
+      const pivot = new Group();
+      pivot.position.copy(EYE);
+      if (part.kind === "lidL") pivot.position.x *= -1;
+      joint.add(pivot);
+      pivots.push(pivot);
+      const lid = hang(growPart(file, part), joint, materials.lid);
+      lid.matrix.makeTranslation(pivot.position.clone().negate());
+      pivot.add(lid);
+    } else if (part.strands > 0) {
+      hang(growPart(file, part as Part, "skin"), joint, materials[part.kind]);
+      hang(growPart(file, part as Part, "coat"), joint, materials.hair);
+    } else {
+      hang(growPart(file, part as Part), joint, materials[part.kind]);
+    }
+  }
+  materials.curls.color = new Color(1, 1, 1);
+
+  return {
+    blink(shut) {
+      for (const pivot of pivots) pivot.rotation.x = -LID_TURN * shut;
+    },
+    takeOff() {
+      for (const mesh of worn) {
+        mesh.removeFromParent();
+        mesh.geometry.dispose();
+      }
+      for (const pivot of pivots) pivot.removeFromParent();
+      headphones?.scale.setX(1);
+      for (const material of Object.values(materials)) {
+        material.map?.dispose();
+        material.dispose();
+      }
+      for (const { mesh, mask } of bare) mesh.layers.mask = mask;
+    },
+  };
+}

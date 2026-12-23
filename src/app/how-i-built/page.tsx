@@ -27,6 +27,15 @@ export const metadata: Metadata = {
     title: `${HOW_I_BUILT.title} · ${SITE.name}`,
     description: HOW_I_BUILT.standfirst,
     url: "/how-i-built/",
+    // This block replaces the root one whole, share picture included, so the
+    // picture (src/app/opengraph-image.jpg) has to be named again here.
+    images: [{ url: "/opengraph-image.jpg", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${HOW_I_BUILT.title} · ${SITE.name}`,
+    description: HOW_I_BUILT.standfirst,
+    images: ["/opengraph-image.jpg"],
   },
 };
 

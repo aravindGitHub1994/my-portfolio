@@ -58,14 +58,23 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
     is a one-way noticeboard — the room publishes, the character consumes, and
     **`RoomScene` must never import from `character/`**.
   - **What the scene may sample (ADR-015, amending ADR-012 §3):** all geometry and
-    all *surface* textures are built procedurally — seeded canvas bakes, no DCC
-    imports, no GLB. **The only raster images the scene samples are the framed
+    all *surface* textures are built procedurally — seeded canvas bakes,
+    but for the ADR-018 models below. **The only raster images the scene samples are the framed
     photographs on the wall**, reusing images already shipped for the Gallery — two
     thumbnails and one viewer copy (ADR-015's slice-9 amendment says why).
     No new image file goes into `public/` for the scene; nothing under `assets-src/`
     is ever read at runtime. Those textures do not come from `createRoomMaterials`,
     so `materials.ts`'s `dispose()` array will not free them — give them their own
     disposal path. **The frames are not a fidelity rung.**
+  - **The Blender models (ADR-018):** the figure and both cats wear skins from
+    `public/models/*.bin`, our own format, made by `scripts/blender/` (`npm run cats`,
+    `npm run figure`, with `BLENDER` pointing at a portable copy). The code-built bodies
+    stay: they are the joints every driver moves, the low tier, and the fallback if a file
+    fails. `scene/grownModel.ts` loads and grows; `catModel.ts` and `figureModel.ts` hang
+    each piece from its joint. **Joint numbers live in both the Python and the TypeScript
+    and must match.** Colour is on the vertices, tattoos are canvas paths
+    (`character/tattooArt.ts`): no image files. The owner's photographs stay in
+    `assets-src/`.
   - **Fidelity:** high by default; the FPS watchdog **prompts** before any
     downgrade (`src/lib/gpuTier.ts`, `?tier=high|low|static`). Sustained slow
     frames walk `workstation/fidelity.ts`'s one-way shed ladder — **six rungs**,

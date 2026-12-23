@@ -11,7 +11,9 @@
     "cursors": "node scripts/build-cursors.mjs",
     "sounds": "node scripts/build-sounds.mjs",
     "cover": "node scripts/build-cover.mjs",
-    "resume": "node scripts/build-resume.mjs"
+    "resume": "node scripts/build-resume.mjs",
+    "cats": "node scripts/build-cats.mjs",
+    "figure": "node scripts/build-figure.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

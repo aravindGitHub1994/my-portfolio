@@ -48,11 +48,18 @@ export const SOUND_CREDITS: SoundCredit[] = [
   },
   {
     used: "Mouse clicks",
-    title: "MouseButtonLeft",
+    title: "MouseButtonRight",
     by: "firefreak",
-    href: freesound("firefreak", 45645),
+    href: freesound("firefreak", 45646),
     licence: "CC BY 3.0",
     licenceHref: "https://creativecommons.org/licenses/by/3.0/",
+  },
+  {
+    used: "Double clicks",
+    title: "Double click on computer mouse",
+    by: "Ralph0o7",
+    href: freesound("Ralph0o7", 690301),
+    ...CC0,
   },
   {
     used: "Power switch and hard drive",
@@ -74,6 +81,13 @@ export const SOUND_CREDITS: SoundCredit[] = [
     title: "Footsteps on hollow wood",
     by: "florianreichelt",
     href: freesound("florianreichelt", 459970),
+    ...CC0,
+  },
+  {
+    used: "Lamp switch",
+    title: "Floor Lamp Switch",
+    by: "Filmscore",
+    href: freesound("Filmscore", 828773),
     ...CC0,
   },
   {

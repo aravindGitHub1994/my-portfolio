@@ -21,6 +21,8 @@ import { useRef } from "react";
 import {
   playChair,
   playClack,
+  playHisClick,
+  playHisRelease,
   playDoor,
   playFootstep,
   setDuskTone,
@@ -108,6 +110,8 @@ const HALL_FADE = 0.74;
 
 export function AudioTextures() {
   const seenTaps = useRef(typingState.taps);
+  const seenClicks = useRef(typingState.clicks);
+  const seenReleases = useRef(typingState.releases);
   const lastClackAt = useRef(-1);
   const lastLum = useRef(-1);
   const lastDusk = useRef(-1);
@@ -127,6 +131,16 @@ export function AudioTextures() {
         lastClackAt.current = elapsed;
       }
       seenTaps.current = taps;
+    }
+
+    // --- His mouse, the same way: heard when his finger moves.
+    if (typingState.clicks !== seenClicks.current) {
+      seenClicks.current = typingState.clicks;
+      playHisClick();
+    }
+    if (typingState.releases !== seenReleases.current) {
+      seenReleases.current = typingState.releases;
+      playHisRelease();
     }
 
     // --- The walk out: the chair as he pushes off, a step when a foot lands, the door as he opens it.

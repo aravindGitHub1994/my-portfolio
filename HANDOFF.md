@@ -1,25 +1,30 @@
-# HANDOFF — everything is merged and live; the next job is not chosen yet (2026-12-23)
+# HANDOFF — the Blender figures are on `main`; phone check and one essay line open (2026-12-23)
 
 ## Start here next session
 
-**State:** `main` is at `33eeaf8`, pushed, and Vercel publishes it to
-https://my-portfolio-zeta-seven-bayr2r9dl8.vercel.app/. It holds plan-0014 (ADR-017), the steam fix
-and the `smooth-camera` work. No code is waiting. Check `git status` and `git log` before trusting this.
+**State:** `main` holds the Blender figure and cats (ADR-018), the shared-link picture, the new mouse and
+lamp sounds, and the fuller sitemap. Vercel publishes `main` to
+https://my-portfolio-zeta-seven-bayr2r9dl8.vercel.app/. **`old-figures` is the site as it was before**, at
+`831d760`: to go back, restore from that branch. `Blender-figures` is the branch the work was done on.
+Check `git status` and `git log` before trusting this.
 
-**Offered to the owner, no answer yet.** Ask which one, with the first as the recommendation:
+**Open:**
 
-1. **A picture for shared links.** `layout.tsx` asks for a large card but names no image, so LinkedIn
-   and WhatsApp show none. Make one from the room scene, 1200×630, and show it to them before it ships.
-2. **`/how-i-built/` in `src/app/sitemap.ts`.** Only the home page is listed.
-3. **More detailed 3D assets, the cats first**, then his face and hands. The owner asked for this.
-   - They have an office laptop and must ask their IT about Blender's portable version. They do not
-     know Blender; an agent can drive it by script and show pictures.
-   - Imported models break ADR-012 §3 ("built procedurally, no GLB"). Get the owner's yes and write an
-     ADR first. Without Blender, add detail in code, as the headphones were.
-   - Triangles are cheap here. Pixels and the number of meshes are not.
+1. **The phone.** The owner is checking the live site on theirs. The three model files add 1.2 MB.
+2. **`howIBuiltThis.ts` says "No Blender".** It is no longer true. The words are the owner's: a correction
+   was suggested to them.
+3. **The face** may get another pass, judged in the room's light. The owner called it good enough for now.
 
-**The last thing said:** they were asked to check the live site on laptop and phone after the smooth
-camera went out, and have not reported back. It has not been timed on a phone.
+**Speed:** the owner tested it on a cool laptop on 2026-12-23 and was happy. Timings taken here on a hot one
+were noise. Only skins cast shadows (`skinShadow`): every strand doing so was what made it stutter.
+
+**Learned with Blender**
+
+- It is a portable copy in the owner's OneDrive, allowed by their IT; point `BLENDER` at `blender.exe`. A
+  figure takes about a minute. `QUICK=1` thins the hair and `ONLY=head,profile` takes just those pictures.
+- `idle.ts` overwrites the chest's built scale on the first breath, so anything fitted to the chest must be
+  fitted to a scale of 1.
+- Previews go to gitignored `assets-src/previews/`, reference photographs to `assets-src/reference/`.
 
 **Local files, gitignored, on this machine only:**
 
@@ -37,14 +42,17 @@ camera went out, and have not reported back. It has not been timed on a phone.
 - **3D on every visit.** The slow-device offer stays but lasts one visit. "View in 3D" on the plain
   page. Reduced motion still starts on the plain page.
 - **The power button, pointers, headphones and every sound** are accepted as they are.
-- **Mouse clicks:** every press in the desktop makes the recorded click, and its release a softer one.
+- **Mouse clicks:** every press in the desktop makes the recorded click, and its release a softer one. The
+  second press of a double click has its own recording. He clicks his own mouse too, and is heard.
+- **The figure and cats** (2026-12-23): Nimbus slim-faced and turned to the camera, Ivy as she sits, tails
+  that wave in an S, a combed beard, a little of both lips, tattoos on the arms they are on.
   The window glides play only for the keyboard.
 - **Music:** heard in the reveal, and again past his right ear on the way from the cats to the desktop.
   The record pops out only the first time; the second time it is the notes alone.
 - **Record:** the owner's realistic cover, thrown out of the ear cup, spinning, moving with the beat.
 - **Neither sound nor the steam may be dropped on a slow device** (ADR-017 §5a).
 - **The contact card** comes 0.4 s into the empty room, a second sooner than first built.
-- **From plan-0013, still binding:** the bubble script is final, no mouth on the figure, and the
+- **From plan-0013, still binding:** the bubble script is final, and the
   resume facts are in that plan.
 
 ## Speed: how it got smooth, and how to measure it

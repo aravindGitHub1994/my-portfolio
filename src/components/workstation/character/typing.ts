@@ -20,6 +20,7 @@ import type { Object3D } from "three";
 import { mulberry32 } from "@/lib/prng";
 import { powerPressHoldsArms } from "@/lib/powerPress";
 import {
+  armPoseState,
   EASE_IN_S,
   EASE_OUT_S,
   type ArmPose,
@@ -43,6 +44,8 @@ export interface TypingTargets {
    *  goes to the handle and comes back — so a scene without it still has a
    *  figure that takes its hands off the keyboard. */
   sip: MugSip | null;
+  /** How far the torso tips on the lean-back beat. */
+  leanPitch?: number;
 }
 
 export type TypingUpdate = (elapsed: number) => void;
@@ -55,6 +58,10 @@ export type TypingUpdate = (elapsed: number) => void;
 export const typingState = {
   lastTapAt: 0,
   taps: 0,
+  /** His mouse button going down, and coming back up. Counted here, where the
+   *  finger moves, for the same reason the taps are. */
+  clicks: 0,
+  releases: 0,
 };
 
 const TAP_DURATION = 0.11;
@@ -141,11 +148,24 @@ const OPENING_INDEX = OPENING.map((beat) =>
 const KEYS_BURST = [1.8, 4.5] as const;
 const KEYS_PAUSE = [0.9, 2.6] as const;
 
+/** While his hand rests on the mouse: a click every so often. The first comes soon
+ *  after it settles, because that is what he reached for. */
+const FIRST_CLICK = [0.35, 0.9] as const;
+const CLICK_GAP = [0.9, 2.6] as const;
+const CLICK_S = 0.17;
+const CLICK_DEPTH = 0.006;
+/** The first finger of the right hand, in `Figure`'s order. */
+const CLICK_FINGER = 0;
+
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export function createTyping(targets: TypingTargets, seed: number): TypingUpdate {
   const rnd = mulberry32(seed ^ 0x54595045);
-  const { fingers, hands, chest, armPose, sip } = targets;
+  const { fingers, hands, chest, armPose, sip, leanPitch = LEAN_PITCH } = targets;
+  // Its own stream, so that clicking changes nothing about how he types.
+  const clickRnd = mulberry32(seed ^ 0x434c4943);
+  let clickStart = -1;
+  let nextClickAt = -1;
 
   const baseY = new Float64Array(fingers.length);
   const nextTap = new Float64Array(fingers.length);
@@ -309,7 +329,7 @@ export function createTyping(targets: TypingTargets, seed: number): TypingUpdate
             : t < EASE_IN_S + leanHold
               ? 1
               : smooth((total - t) / EASE_OUT_S);
-        chest.rotation.x = chestBaseRotX + LEAN_PITCH * s;
+        chest.rotation.x = chestBaseRotX + leanPitch * s;
       }
     }
 
@@ -372,6 +392,33 @@ export function createTyping(targets: TypingTargets, seed: number): TypingUpdate
           fingers[i].position.y = baseY[i] - Math.sin(t * Math.PI) * TAP_DEPTH;
         }
       }
+    }
+
+    // --- His mouse button. Only with the hand settled on the mouse, and a press
+    // under way is always finished, so every click has its release.
+    const onMouse =
+      !held && armPoseState.R.contact && armPoseState.R.pose === "mouse";
+    if (clickStart >= 0) {
+      const t = (elapsed - clickStart) / CLICK_S;
+      const finger = fingers[CLICK_FINGER];
+      if (t >= 1 || !busyR) {
+        clickStart = -1;
+        finger.position.y = baseY[CLICK_FINGER];
+        typingState.releases++;
+      } else {
+        finger.position.y =
+          baseY[CLICK_FINGER] - Math.min(Math.sin(t * Math.PI) * 1.6, 1) * CLICK_DEPTH;
+      }
+    } else if (!onMouse) {
+      nextClickAt = -1;
+    } else if (nextClickAt < 0) {
+      nextClickAt =
+        elapsed + FIRST_CLICK[0] + clickRnd() * (FIRST_CLICK[1] - FIRST_CLICK[0]);
+    } else if (elapsed >= nextClickAt) {
+      clickStart = elapsed;
+      nextClickAt =
+        elapsed + CLICK_GAP[0] + clickRnd() * (CLICK_GAP[1] - CLICK_GAP[0]);
+      typingState.clicks++;
     }
 
     // --- Wrist micro-motion — tiny asymmetric bob, stilled on a busy arm.

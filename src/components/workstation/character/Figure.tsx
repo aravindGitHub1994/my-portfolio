@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   Group,
@@ -21,7 +21,19 @@ import { buildHair } from "./buildHair";
 import { buildBeard } from "./buildBeard";
 import { buildWardrobe } from "./buildWardrobe";
 import { createSkinMaterial, createForearmMaterial } from "./skinTexture";
-import { createIdle, type IdleUpdate } from "./idle";
+import { createIdle, LID_REST, type IdleUpdate } from "./idle";
+import {
+  MODEL_LEAN_PITCH,
+  MODEL_SIP_GRIP,
+  wearFigure,
+  type WornFigure,
+} from "./figureModel";
+import {
+  keepRest,
+  loadModel,
+  settle,
+  type ModelFile,
+} from "../scene/grownModel";
 import { effectsState } from "../scene/sheddable";
 import { mergeFixed } from "../scene/mergeFixed";
 import { createTyping, type TypingUpdate } from "./typing";
@@ -45,6 +57,10 @@ export function Figure({
   seed?: number;
   detail?: DetailLevel;
 }) {
+  /** His Blender body (ADR-018), once it has arrived. */
+  const [model, setModel] = useState<ModelFile | null>(null);
+  const worn = useRef<WornFigure | null>(null);
+  const lids = useRef<Object3D | null>(null);
   const idle = useRef<IdleUpdate | null>(null);
   const typing = useRef<TypingUpdate | null>(null);
   const armPose = useRef<ArmPoseDriver | null>(null);
@@ -134,11 +150,28 @@ export function Figure({
     torso.add(headPivot);
     root.add(body);
     const disposeMerged = mergeFixed(root);
+    keepRest(root);
     return { root, material, hairMaterial, palette, disposeMerged };
   }, [seed, detail]);
 
   useEffect(() => {
-    const { root, material, hairMaterial, palette, disposeMerged } = figure;
+    if (detail !== "high") return;
+    const stop = new AbortController();
+    loadModel("figure", stop.signal)
+      .then(setModel)
+      .catch(() => {
+        // Missing is a supported state: the code-built figure stays.
+      });
+    return () => stop.abort();
+  }, [detail]);
+
+  useEffect(() => {
+    const { root } = figure;
+    // The drivers below take the pose they find as the one to return to.
+    if (model) {
+      settle(root);
+      worn.current = wearFigure(root, model);
+    }
 
     // ADR-015 milestone 2b: the figure's memo has run. Room and figure build
     // independently and can finish in either order, so the loader credits
@@ -149,6 +182,7 @@ export function Figure({
     const chest = root.getObjectByName("chest");
     const head = root.getObjectByName("headPivot");
     const eyelids = root.getObjectByName("eyelids");
+    lids.current = eyelids ?? null;
     if (chest && head && eyelids) {
       idle.current = createIdle({ chest, head, eyelids }, seed);
     }
@@ -164,7 +198,10 @@ export function Figure({
     const elbowR = root.getObjectByName("elbowPivotR");
     const elbowL = root.getObjectByName("elbowPivotL");
     if (shoulderR && shoulderL && elbowR && elbowL) {
-      armPose.current = createArmPose({ shoulderR, shoulderL, elbowR, elbowL });
+      armPose.current = createArmPose(
+        { shoulderR, shoulderL, elbowR, elbowL },
+        model ? MODEL_SIP_GRIP : undefined,
+      );
     } else {
       console.error("[character] arm rig pivots missing — poses disabled");
     }
@@ -227,6 +264,7 @@ export function Figure({
           chest,
           armPose: armPose.current,
           sip: sip.current,
+          leanPitch: model ? MODEL_LEAN_PITCH : undefined,
         },
         seed,
       );
@@ -275,6 +313,15 @@ export function Figure({
         window.__armPose = undefined;
         window.__sipNow = undefined;
       }
+      worn.current?.takeOff();
+      worn.current = null;
+    };
+  }, [figure, seed, detail, model]);
+
+  // After the one above, whose cleanup still needs all of it.
+  useEffect(() => {
+    const { root, material, hairMaterial, palette, disposeMerged } = figure;
+    return () => {
       root.traverse((obj) => {
         if (obj instanceof Mesh) obj.geometry.dispose();
       });
@@ -288,7 +335,7 @@ export function Figure({
         }
       }
     };
-  }, [figure, seed, detail]);
+  }, [figure]);
 
   // Half-rate idle when the ladder has shed `idleDensity` (§7.2). The
   // driver is still fed the true elapsed time, so breath and sway stay on
@@ -301,6 +348,9 @@ export function Figure({
     oddFrame.current = !oddFrame.current;
     if (effectsState.idleDensity || oddFrame.current) {
       idle.current?.(clock.elapsedTime, delta);
+      // The plain figure's lids are a bar that grows; these are lids.
+      if (lids.current)
+        worn.current?.blink((lids.current.scale.y - LID_REST) / (1 - LID_REST));
     }
     // Poses run at full rate even when idle density is shed: a reach is a
     // deliberate movement the visitor is watching, not garnish, and

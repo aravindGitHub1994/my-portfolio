@@ -74,6 +74,8 @@ const CLIP_FILES = {
   release2: "release-2.wav",
   release3: "release-3.wav",
   release4: "release-4.wav",
+  double: "double.wav",
+  doubleRelease: "double-release.wav",
   chair: "chair.mp3",
   step1: "step-1.mp3",
   step2: "step-2.mp3",
@@ -82,6 +84,7 @@ const CLIP_FILES = {
   step5: "step-5.mp3",
   step6: "step-6.mp3",
   door: "door.mp3",
+  lamp: "lamp.wav",
   cat1: "cat-1.mp3",
   cat2: "cat-2.mp3",
 } as const;
@@ -458,6 +461,8 @@ export function playStartupChime(): void {
 const CLICKS: Clip[] = ["click1", "click2", "click3", "click4"];
 const RELEASES: Clip[] = ["release1", "release2", "release3", "release4"];
 let lastClick = -1;
+/** Is the button that is down on the second press of a double click? */
+let doubled = false;
 /** When a mouse button last moved, in ctx time. */
 let clickedAt = -Infinity;
 /** A window that opens or closes this soon after a click was clicked. */
@@ -466,15 +471,40 @@ const CLICKED_S = 0.3;
 /** UI click — the shell's mouse button. */
 export function playClick(): void {
   if (ctx) clickedAt = ctx.currentTime;
+  doubled = false;
   lastClick = pickTake(CLICKS.length, lastClick);
   if (playClip(CLICKS[lastClick], "ui", 0.6)) return;
   noise({ bus: "ui", peak: 0.22, attack: 0.001, decay: 0.014, filter: "bandpass", freq: 2600, q: 0.8 });
 }
 
+/** The second press of a double click, on something that a double click opens. */
+export function playDoubleClick(): void {
+  if (ctx) clickedAt = ctx.currentTime;
+  doubled = true;
+  if (!playClip("double", "ui", 0.6)) playClick();
+}
+
 /** The button coming back up: the same take, quieter. */
 export function playClickRelease(): void {
   if (ctx) clickedAt = ctx.currentTime;
+  if (doubled) {
+    doubled = false;
+    if (playClip("doubleRelease", "ui", 0.4)) return;
+  }
   if (lastClick >= 0) playClip(RELEASES[lastClick], "ui", 0.35);
+}
+
+let hisClick = -1;
+
+/** The figure's own mouse, across the room from the visitor's: the same button,
+ *  further away, on the bus his keys are on. */
+export function playHisClick(): void {
+  hisClick = pickTake(CLICKS.length, hisClick);
+  playClip(CLICKS[hisClick], "texture", 0.4);
+}
+
+export function playHisRelease(): void {
+  if (hisClick >= 0) playClip(RELEASES[hisClick], "texture", 0.24);
 }
 
 /** The click is the sound of a click. The glides are for windows opened and
@@ -587,8 +617,9 @@ function playTubeOff(): void {
   noise({ bus: "machine", peak: 0.2, attack: 0.001, decay: 0.05, filter: "bandpass", freq: 1500 });
 }
 
-/** The corner lamp's switch. */
+/** The corner lamp's switch, on his way out. */
 export function playLampSwitch(): void {
+  if (playInEnding("lamp", 0.55)) return;
   noise({ bus: "ui", peak: 0.4, attack: 0.001, decay: 0.022, filter: "bandpass", freq: 1900, q: 1.2 });
   tone({ bus: "ui", freq: 210, toFreq: 120, type: "triangle", peak: 0.2, attack: 0.001, decay: 0.04 });
 }
@@ -726,9 +757,10 @@ function stopDrive(): void {
 const STEPS: Clip[] = ["step1", "step2", "step3", "step4", "step5", "step6"];
 let lastStep = -1;
 
-function playInEnding(name: Clip, level: number, rate = 1): void {
+function playInEnding(name: Clip, level: number, rate = 1): boolean {
   const voice = playClip(name, "ui", level, { rate });
   if (voice) endingVoices.push(voice);
+  return voice !== null;
 }
 
 /** A foot coming down. `level` falls as he goes off down the hall. */

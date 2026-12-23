@@ -19,6 +19,7 @@ import {
 import { PixelIcon } from "../pixelIcons";
 import { launchApp } from "../shell/appDefs";
 import { CareerTree } from "./CareerTree";
+import { DOUBLE_CLICKS } from "../shell/mouseSound";
 
 /** Window geometry for a project opened from the listing. */
 const PROJECT_WIN = { width: 500, height: 400 } as const;
@@ -225,6 +226,7 @@ export function Explorer({ win }: { win: Win98Window }) {
                   : undefined
               }
               onClick={() => setSelected(item.id)}
+              {...DOUBLE_CLICKS}
               onDoubleClick={() => activate(item)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {

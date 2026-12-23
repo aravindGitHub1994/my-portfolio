@@ -13,7 +13,7 @@
 
 import { Quaternion, Vector3, type Object3D } from "three";
 import { mulberry32 } from "@/lib/prng";
-import { CAT_LEGS, CAT_LOWER, CAT_UPPER } from "./cat";
+import { CAT_LOWER, CAT_UPPER, type CatLegs } from "./cat";
 import { solveLimb, twoBoneElbow } from "./limb";
 import { TOY_STRING } from "./catToy";
 
@@ -31,6 +31,9 @@ export interface CatBody {
   /** Right works, left stays planted and takes the weight. */
   right: FrontLeg;
   left: FrontLeg;
+  legs: CatLegs;
+  /** How far the chest, head and shoulders lift when it sits up. */
+  rise: Vector3;
 }
 
 export interface CatPlay {
@@ -55,9 +58,9 @@ const LOOKS: Look[][] = [
     [-0.32, -0.12, 3],
   ],
   [
-    [0, 0, 2],
-    [0.6, 0.05, 3],
-    [1, 0.45, 3],
+    [0, 0, 3],
+    [0.8, 0.05, 2],
+    [1.15, 0.45, 2],
   ],
 ];
 const FEATHER_LOOK = LOOKS[0][2];
@@ -82,7 +85,7 @@ const DONE_AT = 2.1;
 /** Sitting up: how far the chest, the head and the shoulders lift out of the
  *  loaf. It is what makes the front legs read as front legs, with the chest
  *  above them and one paw still on the platform. */
-const RISE = new Vector3(0, 0.032, -0.01);
+export const RISE = new Vector3(0, 0.032, -0.01);
 
 /** Paw targets in the cat's space. The strike ends beside the feathers and
  *  short of the sill. */
@@ -159,24 +162,29 @@ export function createCatPlay(
 
   // Front-leg poses, solved once. The shoulders ride the rise, so a target in
   // the cat's space is solved from where the shoulder will be by then.
-  const { hip, paw, bend } = CAT_LEGS.F;
-  const elbow = twoBoneElbow(hip, paw, CAT_UPPER, CAT_LOWER, bend);
-  const raised = (target: Vector3) =>
-    solveLimb(hip, elbow, paw, target.clone().sub(RISE), RAISED_BEND);
-  const rest = { hip: new Quaternion(), knee: new Quaternion() };
-  const wind = raised(WIND_UP);
-  const strike = raised(STRIKE);
-  const lick = raised(LICK);
-  const brow = raised(BROW);
-  // The left leg is the right one's mirror, joints and all.
   const flip = (v: Vector3) => new Vector3(-v.x, v.y, v.z);
-  const planted = solveLimb(
-    flip(hip),
-    flip(elbow),
-    flip(paw),
-    flip(paw).sub(RISE),
-    flip(bend),
-  );
+  const solve = ({ legs, rise }: CatBody) => {
+    const { hip, paw, bend } = legs.F;
+    const elbow = twoBoneElbow(hip, paw, CAT_UPPER, CAT_LOWER, bend);
+    return {
+      raised: (target: Vector3) =>
+        solveLimb(hip, elbow, paw, target.clone().sub(rise), RAISED_BEND),
+      // The left leg is the right one's mirror, joints and all.
+      planted: solveLimb(
+        flip(hip),
+        flip(elbow),
+        flip(paw),
+        flip(paw).sub(rise),
+        flip(bend),
+      ),
+    };
+  };
+  const poses = cats.map(solve);
+  const rest = { hip: new Quaternion(), knee: new Quaternion() };
+  const wind = poses[0].raised(WIND_UP);
+  const strike = poses[0].raised(STRIKE);
+  const lick = poses[1].raised(LICK);
+  const brow = poses[1].raised(BROW);
 
   const pose = (
     leg: FrontLeg,
@@ -190,12 +198,12 @@ export function createCatPlay(
   /** 0 is the loaf, 1 is sitting up on the left paw. */
   const sitUp = (i: number, amount: number) => {
     const head = heads[i];
-    const { neck, chest, right, left } = head.cat;
-    neck.position.copy(head.neckAt).addScaledVector(RISE, amount);
-    chest.position.copy(head.chestAt).addScaledVector(RISE, amount);
-    right.hip.position.copy(head.rightAt).addScaledVector(RISE, amount);
-    left.hip.position.copy(head.leftAt).addScaledVector(RISE, amount);
-    pose(left, rest, planted, amount);
+    const { neck, chest, right, left, rise } = head.cat;
+    neck.position.copy(head.neckAt).addScaledVector(rise, amount);
+    chest.position.copy(head.chestAt).addScaledVector(rise, amount);
+    right.hip.position.copy(head.rightAt).addScaledVector(rise, amount);
+    left.hip.position.copy(head.leftAt).addScaledVector(rise, amount);
+    pose(left, rest, poses[i].planted, amount);
     const out = amount > 0;
     for (const limb of right.limbs) limb.visible = out;
     for (const limb of left.limbs) limb.visible = out;

@@ -17,9 +17,12 @@
 // also what lets the tails ride the shed ladder without `RoomScene` knowing
 // the ladder exists — the same split `TowerPower` uses for the press.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Object3D } from "three";
+import { CAT_LEGS } from "./cat";
+import { SITTING, wearCat, type WornCat } from "./catModel";
+import { loadModel, type ModelFile } from "../scene/grownModel";
 import { effectsState } from "../scene/sheddable";
 import { stopProgress } from "@/lib/chapters";
 import { playMeow } from "@/lib/audio";
@@ -32,9 +35,10 @@ import {
 import { experienceState } from "@/lib/experienceState";
 import { propHandles } from "../scene/propHandles";
 import { createCatIdle, type CatIdleUpdate, type CatRig } from "./catIdle";
-import { createCatLeave, type CatLeave } from "./catLeave";
+import { createCatLeave, LOAF_WALK, type CatLeave } from "./catLeave";
 import {
   createCatPlay,
+  RISE,
   type CatBody,
   type CatPlay,
   type FrontLeg,
@@ -49,6 +53,7 @@ const APPROACH = 0.09;
 /** How many cats to look for. `RoomScene` places two and `buildCat`'s
  *  `index` is typed `0 | 1`; a third would need a name here. */
 const CAT_INDICES = [0, 1] as const;
+const CATS = ["ivy", "nimbus"] as const;
 
 interface Restore {
   obj: Object3D;
@@ -57,7 +62,17 @@ interface Restore {
   z: number;
 }
 
-export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number }) {
+export function CatMotion({
+  root,
+  seed = 1998,
+  models = true,
+}: {
+  root: Group;
+  seed?: number;
+  /** Fetch the Blender bodies (ADR-018); false keeps the code-built ones. */
+  models?: boolean;
+}) {
+  const [files, setFiles] = useState<ModelFile[] | null>(null);
   const update = useRef<CatIdleUpdate | null>(null);
   const play = useRef<CatPlay | null>(null);
   const watched = useRef(false);
@@ -65,8 +80,33 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
   const leaving = useRef<CatLeave[] | null>(null);
   const gone = useRef(false);
   const oddFrame = useRef(false);
+  const worn = useRef<(WornCat & { cat: Object3D })[]>([]);
 
   useEffect(() => {
+    if (!models) return;
+    const stop = new AbortController();
+    // Both or neither: one of each kind would look like a mistake.
+    Promise.all(CATS.map((who) => loadModel(who, stop.signal)))
+      .then(setFiles)
+      .catch(() => {
+        // Missing is a supported state: the code-built cats stay.
+      });
+    return () => stop.abort();
+  }, [models]);
+
+  useEffect(() => {
+    // Before anything below reads a joint, because this moves some of them.
+    const dressed = files
+      ? CAT_INDICES.flatMap((i) => {
+          const cat = root.getObjectByName(`cat_${CATS[i]}`);
+          return cat ? [{ cat, ...wearCat(cat, CATS[i], i, files[i]) }] : [];
+        })
+      : [];
+    worn.current = dressed;
+    const takeOff = () => {
+      worn.current = [];
+      for (const one of dressed) one.takeOff();
+    };
     const rigs: CatRig[] = [];
     const restore: Restore[] = [];
 
@@ -96,7 +136,7 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
       }
     }
 
-    if (!rigs.length) return;
+    if (!rigs.length) return takeOff;
     const idle = createCatIdle(rigs, seed);
     update.current = idle;
 
@@ -119,7 +159,15 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
       const right = frontLeg(i, "R");
       const left = frontLeg(i, "L");
       if (neck && body && chest && right && left)
-        bodies.push({ neck, body, chest, right, left });
+        bodies.push({
+          neck,
+          body,
+          chest,
+          right,
+          left,
+          legs: files ? SITTING[CATS[i]].legs : CAT_LEGS,
+          rise: files ? SITTING[CATS[i]].rise : RISE,
+        });
     }
     if (bodies.length === CAT_INDICES.length) {
       play.current = createCatPlay(
@@ -134,7 +182,7 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
         const door = propHandles.wayOut?.door;
         if (!door) return [];
         return CAT_INDICES.flatMap((i) => {
-          const who = i === 0 ? ("ivy" as const) : ("nimbus" as const);
+          const who = CATS[i];
           const cat = find(`cat_${who}`);
           const tail = find(`tail${i}`);
           if (!cat || !tail) return [];
@@ -146,6 +194,7 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
           });
           if (legs.length < 4) return [];
           const hidden: Object3D[] = [];
+          const sitting = cat.children.filter((o) => o.name.startsWith("catSitting"));
           cat.traverse((o) => {
             if (o.name.startsWith("catLimb") || o.name.startsWith(`catPaw${i}B`))
               hidden.push(o);
@@ -153,7 +202,18 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
           const { neck, body, chest } = bodies[i];
           return [
             createCatLeave(
-              { root: cat, neck, body, chest, tail, legs, hidden },
+              {
+                root: cat,
+                neck,
+                body,
+                chest,
+                tail,
+                legs,
+                hidden,
+                sitting,
+                stance: files ? SITTING[who].legs : CAT_LEGS,
+                walk: files ? SITTING[who].walk : LOAF_WALK,
+              },
               who,
               door,
               () => {
@@ -180,8 +240,9 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
       // writes rest + offset, so this is a real restore rather than a guess
       // at what rest was.
       for (const r of restore) r.obj.rotation.set(r.x, r.y, r.z);
+      takeOff();
     };
-  }, [root, seed]);
+  }, [root, seed, files]);
 
   useFrame(({ clock }) => {
     const away = Math.abs(experienceState.scrollProgress - CAT_STOP);
@@ -212,6 +273,9 @@ export function CatMotion({ root, seed = 1998 }: { root: Group; seed?: number })
         gone.current = false;
         for (const cat of leaving.current ?? []) cat.reset();
       }
+      // Last: a tail's bones follow whatever moved its root.
+      for (const { cat, tail } of worn.current)
+        tail.bend(clock.elapsedTime, cat.userData.walking ?? 0);
     }
   });
 

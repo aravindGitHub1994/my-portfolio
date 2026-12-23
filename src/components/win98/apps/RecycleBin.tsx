@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { crashWorkstation } from "@/lib/win98State";
 import { PixelIcon } from "../pixelIcons";
+import { DOUBLE_CLICKS } from "../shell/mouseSound";
 
 interface BinItem {
   name: string;
@@ -101,6 +102,7 @@ export function RecycleBin() {
                 : { color: "var(--color-w98-ink)" }
             }
             onClick={() => setSelected(item.name)}
+            {...DOUBLE_CLICKS}
             onDoubleClick={() => setStatus(RESTORE_REFUSAL)}
           >
             <span className="flex items-center gap-1 truncate">
