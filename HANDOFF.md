@@ -2,10 +2,17 @@
 
 ## Start here next session
 
-**State:** plan-0014 is done. The owner tried it on their phone on 2026-12-23 and gave the word;
-`sound-and-switch` is merged into `main`.
+**State:** plan-0014 is merged and live. Branch `smooth-camera`, which makes the camera moves smooth, was
+tried by the owner and merged into `main` on 2026-12-23.
 
-**Next step:** nothing is planned. Ask the owner.
+**What it changed, dearest first:** the composer's default 8 samples became FXAA tuned for a dark room
+(`postprocessing.tsx`); pieces that never move apart are joined (`mergeFixed.ts`, where a **new moving
+part must be added to `MOVES`**); the record's blurred glow became a gradient; sharpness changes wait
+until the camera rests, trigger at 8 % late frames instead of 25 %, and can climb back.
+
+**How to measure it:** late frames through the whole film, old and new builds alternated, plugged in and
+not straight after a build. On battery this laptop is several times slower and the numbers mean nothing.
+Triangles are not the cost here; pixels and the number of meshes are.
 
 **Local files, gitignored, on this machine only:**
 

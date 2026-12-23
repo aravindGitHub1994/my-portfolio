@@ -12,9 +12,27 @@
 // expensive one it already has.
 
 import { useSyncExternalStore } from "react";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import {
+  Bloom,
+  EffectComposer,
+  FXAA,
+  Vignette,
+} from "@react-three/postprocessing";
+import type { FXAAEffect } from "postprocessing";
 import { effectsState } from "./sheddable";
 import { getFidelityVersion, subscribeFidelity } from "../fidelity";
+
+// Edges are smoothed by FXAA, not by the composer's multisampling, whose default
+// of 8 samples was the dearest thing in the frame: 25 ms against 18 at
+// 1920x1200 on integrated graphics, for the same picture. FXAA looks for
+// contrast, and its stock thresholds are for daylight; in this room they find
+// almost no edges at all.
+const tuneForDark = (effect: FXAAEffect | null) => {
+  if (!effect) return;
+  effect.minEdgeThreshold = 0.001;
+  effect.maxEdgeThreshold = 0.06;
+  effect.subpixelQuality = 0.6;
+};
 
 export function Postprocessing() {
   // Server snapshot is the un-shed value: the ladder only ever runs on the
@@ -22,7 +40,7 @@ export function Postprocessing() {
   useSyncExternalStore(subscribeFidelity, getFidelityVersion, () => 0);
   const rich = effectsState.bloomRich;
   return (
-    <EffectComposer key={rich ? "rich" : "lean"}>
+    <EffectComposer key={rich ? "rich" : "lean"} multisampling={0}>
       <Bloom
         luminanceThreshold={0.68}
         luminanceSmoothing={0.18}
@@ -30,6 +48,7 @@ export function Postprocessing() {
         mipmapBlur={rich}
       />
       <Vignette eskil={false} offset={0.24} darkness={0.72} />
+      <FXAA ref={tuneForDark} />
     </EffectComposer>
   );
 }

@@ -72,6 +72,9 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
     none of them a sound or the steam (ADR-017 §5a: losing them buys no frames;
     see `docs/design-system.md`). DRS chases 60 fps, the ladder
     defends the 30 fps floor.
+  - **Pieces that never move apart are joined** at build time by
+    `scene/mergeFixed.ts`: a new part that moves, or gets its texture later, must be
+    named in its `MOVES`, or its motion will not show.
   - **Lazy apps (§8):** `win98/apps/lazyApps.ts` maps appIds → a dynamic import
     of a `registerNN.ts` chunk whose top level calls `registerApp`. Verify new
     chunks actually split out of the initial bundle in `out/`.

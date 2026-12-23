@@ -23,6 +23,7 @@ import { buildWardrobe } from "./buildWardrobe";
 import { createSkinMaterial, createForearmMaterial } from "./skinTexture";
 import { createIdle, type IdleUpdate } from "./idle";
 import { effectsState } from "../scene/sheddable";
+import { mergeFixed } from "../scene/mergeFixed";
 import { createTyping, type TypingUpdate } from "./typing";
 import { createMugSip, type MugSip } from "./mugSip";
 import { armPoseRef, createArmPose, type ArmPoseDriver } from "./armPose";
@@ -132,11 +133,12 @@ export function Figure({
     if (!torso) throw new Error("[character] torso missing from body rig");
     torso.add(headPivot);
     root.add(body);
-    return { root, material, hairMaterial, palette };
+    const disposeMerged = mergeFixed(root);
+    return { root, material, hairMaterial, palette, disposeMerged };
   }, [seed, detail]);
 
   useEffect(() => {
-    const { root, material, hairMaterial, palette } = figure;
+    const { root, material, hairMaterial, palette, disposeMerged } = figure;
 
     // ADR-015 milestone 2b: the figure's memo has run. Room and figure build
     // independently and can finish in either order, so the loader credits
@@ -276,6 +278,7 @@ export function Figure({
       root.traverse((obj) => {
         if (obj instanceof Mesh) obj.geometry.dispose();
       });
+      disposeMerged();
       material.dispose();
       hairMaterial.dispose();
       for (const zone of Object.values(palette)) {

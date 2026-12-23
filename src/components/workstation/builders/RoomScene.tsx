@@ -9,6 +9,7 @@ import { Postprocessing } from "../scene/postprocessing";
 import { CrtScreen } from "../crt/CrtScreen";
 import { TowerPower } from "./TowerPower";
 import { CatMotion } from "./CatMotion";
+import { mergeFixed } from "../scene/mergeFixed";
 import { publishMug, publishWayOut } from "../scene/propHandles";
 import { markLoad } from "@/lib/loadProgress";
 import { createRoomMaterials, type RoomBuilderOptions } from "./materials";
@@ -259,11 +260,13 @@ export function RoomScene({
       root.add(group);
     }
 
-    return { root, materials };
+    // Last, so that it sees the whole set.
+    const disposeMerged = mergeFixed(root);
+    return { root, materials, disposeMerged };
   }, [seed, detail]);
 
   useEffect(() => {
-    const { root, materials } = scene;
+    const { root, materials, disposeMerged } = scene;
 
     // ADR-015 milestone 2a: the memo above has run, so the set is built.
     // Marked from the effect rather than inside the memo because a memo is
@@ -319,6 +322,7 @@ export function RoomScene({
       // which would otherwise hand a texture to a material nobody holds.
       disposeFrames(root);
       disposeDoor(root);
+      disposeMerged();
       materials.dispose();
     };
   }, [scene, detail]);

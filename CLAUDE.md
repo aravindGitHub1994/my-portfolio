@@ -68,6 +68,9 @@ Other standing contracts:
   and the corner lamp that replaced the motes is **not** a rung. **DRS chases
   60 fps; the ladder defends the 30 fps floor** — two knobs, two targets, so
   they cannot oscillate against each other.
+- **Pieces that never move apart are joined** at build time by
+  `scene/mergeFixed.ts`: a new part that moves, or gets its texture later, must be
+  named in its `MOVES`, or its motion will not show.
 - **Lazy apps (ADR-012 §8):** `win98/apps/lazyApps.ts` maps appIds → a dynamic
   import of a `registerNN.ts` chunk that calls `registerApp` at top level.
 - **The Gallery's raster assets (ADR-013 §9/§9a):** `public/pictures/` holds the

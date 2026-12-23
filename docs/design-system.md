@@ -186,7 +186,7 @@ point: two knobs aimed at the same target oscillate against each other.
 | Mechanism | Where | Target | Reversible? |
 |---|---|---|---|
 | **Tier** (`high`/`low`/`static`/`none`) | `src/lib/gpuTier.ts` | Device capability at load | Per load; an accepted downgrade lasts that visit only (ADR-017 §1) |
-| **DRS** (dynamic resolution) | `workstation/` render loop | Chases the **60 fps aspiration** | Yes — it is the reversible knob by design |
+| **DRS** (dynamic resolution) | `workstation/` render loop | Chases the **60 fps aspiration** | Yes, up to three steps back after a steady spell. Applied only while the camera rests, because the change itself is a hitch |
 | **Shed ladder** | `workstation/fidelity.ts` | Defends the **30 fps floor** | No — one-way ratchet within a session |
 
 ### Tiers

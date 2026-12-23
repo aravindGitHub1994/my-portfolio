@@ -27,12 +27,24 @@ export const TARGET_FRAME_MS = 1000 / 60;
 /** Long/short thresholds as multiples of the budget. The gap between
  *  them is the dead band — without it the controller oscillates around
  *  the target forever, which is far more visible than a stable 0.8. */
-const SLOW_RATIO = 1.25;
 const FAST_RATIO = 0.7;
+/** On a 60 Hz screen a frame is on time or a whole frame late, so the average
+ *  over budget IS the share of late frames. This is 8 % of them, about where
+ *  a camera move stops looking smooth; it was 25 %. */
+const SLOW_RATIO = 1.08;
 
-/** EMA weight — roughly a 20-frame memory. Slow enough that one janky
+/** FAST_RATIO can never be met on a 60 Hz screen, which waits out the rest of
+ *  every frame, so one busy moment while loading used to cost the sharpness
+ *  for the whole visit. This many frames in a row on time earns a step back… */
+const STEADY_FRAMES = 300;
+/** …where "on time" allows for a timer's own jitter… */
+const ON_TIME_RATIO = 1.3;
+/** …but only this often, or a device on the edge would swing for ever. */
+const MAX_CLIMBS = 3;
+
+/** EMA weight — roughly a 50-frame memory. Slow enough that one janky
  *  frame (a chunk landing, a texture upload) cannot drop the scale. */
-const EMA_ALPHA = 0.05;
+const EMA_ALPHA = 0.02;
 
 /** Frames to wait after a change before judging again, so the EMA is
  *  measuring the NEW scale and not the one that triggered the change. */
@@ -49,10 +61,14 @@ export interface DrsState {
   /** Exponential moving average of frame time, ms. -1 until first sample. */
   emaMs: number;
   cooldown: number;
+  /** Frames on time in a row. */
+  steady: number;
+  /** Steps back up taken on the strength of `steady`. */
+  climbs: number;
 }
 
 export function createDrsState(initialScale = DRS_MAX): DrsState {
-  return { scale: initialScale, emaMs: -1, cooldown: COOLDOWN_FRAMES };
+  return { scale: initialScale, emaMs: -1, cooldown: COOLDOWN_FRAMES, steady: 0, climbs: 0 };
 }
 
 const clamp = (v: number, lo: number, hi: number) =>
@@ -77,6 +93,7 @@ export function sampleDrs(
   // costs a genuinely slow device only the convergence it already owes.
   if (state.emaMs < 0) state.emaMs = targetMs;
   state.emaMs += EMA_ALPHA * (deltaMs - state.emaMs);
+  state.steady = deltaMs > targetMs * ON_TIME_RATIO ? 0 : state.steady + 1;
 
   if (state.cooldown > 0) {
     state.cooldown--;
@@ -88,6 +105,14 @@ export function sampleDrs(
     state.scale = clamp(state.scale - DRS_STEP, DRS_MIN, DRS_MAX);
   } else if (state.emaMs < targetMs * FAST_RATIO) {
     state.scale = clamp(state.scale + DRS_STEP, DRS_MIN, DRS_MAX);
+  } else if (
+    state.steady >= STEADY_FRAMES &&
+    state.climbs < MAX_CLIMBS &&
+    state.scale < DRS_MAX
+  ) {
+    state.scale = clamp(state.scale + DRS_STEP, DRS_MIN, DRS_MAX);
+    state.climbs++;
+    state.steady = 0;
   }
 
   // Float steps land on values like 0.7999999999999999; the renderer does
@@ -96,5 +121,7 @@ export function sampleDrs(
   if (state.scale === before) return false;
 
   state.cooldown = COOLDOWN_FRAMES;
+  // Judge the new scale on its own frames.
+  state.emaMs = targetMs;
   return true;
 }

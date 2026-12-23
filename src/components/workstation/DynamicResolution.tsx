@@ -7,13 +7,23 @@
 import { useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { createDrsState, sampleDrs, DRS_MIN } from "@/lib/dynamicResolution";
+import { experienceState } from "@/lib/experienceState";
+import { endingState } from "@/lib/ending";
 import { fidelityState } from "./fidelity";
+
+/** The camera has been still this long, ms: past the record's flight out of the
+ *  headphones, which begins as the camera settles (`RecordCard`). */
+const AT_REST_MS = 1500;
 
 export function DynamicResolution({ maxDpr }: { maxDpr: number }) {
   const setDpr = useThree((s) => s.setDpr);
   // Mutable, never React state — this is read every frame, and a setState
   // per sample would cost more than the scaling saves.
   const drs = useRef(createDrsState());
+  /** Decided but not yet applied: changing the size rebuilds every buffer the
+   *  frame is drawn into, which is a hitch, and mid-move a hitch shows. */
+  const pending = useRef(false);
+  const rest = useRef({ progress: -1, ms: 0 });
 
   useFrame((_, delta) => {
     // §7.2's "DRS floor" rung: the ladder has decided this device does not
@@ -27,7 +37,15 @@ export function DynamicResolution({ maxDpr }: { maxDpr: number }) {
       }
       return;
     }
-    if (!sampleDrs(drs.current, delta * 1000)) return;
+    const { progress, ms } = rest.current;
+    const now = experienceState.scrollProgress;
+    const moving = now !== progress || endingState.phase === "cameraReturns";
+    rest.current.progress = now;
+    rest.current.ms = moving ? 0 : ms + delta * 1000;
+
+    if (!pending.current) pending.current = sampleDrs(drs.current, delta * 1000);
+    if (!pending.current || rest.current.ms < AT_REST_MS) return;
+    pending.current = false;
     // Device ratio is re-read rather than captured: a window dragged to a
     // second monitor changes it, and R3F re-applies its own `dpr` prop on
     // resize anyway — so DRS re-converges after that instead of fighting

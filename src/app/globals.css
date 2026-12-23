@@ -329,15 +329,14 @@
   --out: 24px;
 }
 .record__sleeve,
-.record__disc,
-.record__glow {
+.record__disc {
   position: absolute;
   top: 0;
   left: 0;
   width: var(--sleeve);
   height: var(--sleeve);
 }
-.record[data-flip] :is(.record__sleeve, .record__disc, .record__glow) {
+.record[data-flip] :is(.record__sleeve, .record__disc) {
   left: var(--out);
 }
 
@@ -375,9 +374,25 @@
     transparent 60%
   );
 }
+/* A gradient and not a blurred square: a filter is worked out again on every
+   frame the record moves, and it froze the film for a third of a second. */
 .record__glow {
-  background: var(--color-sleeve-glow);
-  filter: blur(26px);
+  --spread: calc(var(--sleeve) * 0.34);
+  position: absolute;
+  top: calc(var(--spread) * -1);
+  left: calc(var(--spread) * -1);
+  width: calc(var(--sleeve) + var(--spread) * 2);
+  height: calc(var(--sleeve) + var(--spread) * 2);
+  background: radial-gradient(
+    closest-side,
+    var(--color-sleeve-glow) 50%,
+    color-mix(in srgb, var(--color-sleeve-glow) 38%, transparent) 72%,
+    color-mix(in srgb, var(--color-sleeve-glow) 9%, transparent) 88%,
+    transparent
+  );
+}
+.record[data-flip] .record__glow {
+  left: calc(var(--out) - var(--spread));
 }
 
 /* The light on the grooves stays put. The label turns, and so do a few scuffs
