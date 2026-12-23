@@ -58,7 +58,9 @@ traced.
 **Recorded:** key presses, mouse click, power switch, hard drive, chair, footsteps, door, cat, and the
 metal track. **Still synthesized:** startup, shutdown, BIOS beep, error, window open and close,
 voice blips, hum and fan. *(2026-12-23, the owner: every mouse press in the desktop makes the
-recorded click, and the window sounds play only when a window is opened or closed by keyboard.)*
+recorded click, and the window sounds play only when a window is opened or closed by keyboard. Later
+that day: the lamp's switch became a recording, the second press of a double click got one of its own, and
+the figure clicks the mouse he holds, heard when his finger moves, `typingState.clicks`.)*
 
 - Clips are trimmed copies in `public/audio/`, built from an explicit list. Originals live in
   gitignored `assets-src/audio/`.

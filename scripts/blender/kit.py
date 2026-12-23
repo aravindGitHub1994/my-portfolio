@@ -1,8 +1,8 @@
 """Shared tools for the Blender models (ADR-018): soft skins melted together from
 balls, long coats of fine strands, and the little studio for previews.
 
-Metres, Z up, everyone faces +Y; the glTF exporter turns that into the room's Y
-up, facing -Z. Colours live on the vertices: no picture files.
+Metres, Z up, everyone faces +Y; `export_web` turns that into the room's Y up,
+facing -Z. Colours live on the vertices: no picture files.
 """
 import gzip
 import json
@@ -306,18 +306,6 @@ def dress(special):
     for o in [o for o in bpy.data.objects if o.type == "MESH"]:
         o.data.materials.clear()
         o.data.materials.append(special.get(o, plain))
-
-
-def export(path):
-    """The skins only: a coat is far too big to download, so the room grows it."""
-    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
-    coats = [o for o in meshes if o.name.startswith("coat_")]
-    for o in meshes:
-        o.select_set(o not in coats)
-    print("STRANDS", sum(len(o.data.vertices) // 7 for o in coats),
-          "TRIS", sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons), "MESHES", len(meshes))
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_texcoords=False,
-                              export_vertex_color="ACTIVE", export_all_vertex_colors=False)
 
 
 def studio(out, shots, size=1.0, floor=0.0):

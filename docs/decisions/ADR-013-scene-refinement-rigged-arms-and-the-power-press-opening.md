@@ -7,6 +7,14 @@ else in ADR-012 stands unchanged: one store / two renderers (§4), zero Microsof
 model in `src/lib/`. This is a refinement of the experience ADR-012 specified, not a
 replacement for it.
 
+> **AMENDED IN PART by [ADR-018](ADR-018-blender-models-for-the-cats.md)
+> (2026-12-23, branch `Blender-figures`).** Same convention: the content below is **not
+> rewritten**; read it with these amendments in hand:
+>
+> - **§1 (the arm rig).** The rule is **unchanged**. A Blender skin hangs from each pivot.
+> - **§6 (the mug).** With that body the rim is carried to a lower mouth.
+> - **§8 (the cats).** Both wear Blender bodies. Nimbus sits up, turned toward his own shot.
+
 > **AMENDED IN PART by [ADR-016](ADR-016-the-figure-speaks-and-the-room-empties.md)
 > (2026-12-22, branch `figure-speaks`).** The content below is **not rewritten**;
 > read it with these amendments in hand:

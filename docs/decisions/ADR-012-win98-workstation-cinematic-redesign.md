@@ -54,6 +54,15 @@ branch and never reached `main`; this document reuses the number cleanly.
 >   through explicit escape hatches. The floor's role as SEO surface, no-JS
 >   fallback and reduced-motion/low-power destination is **unchanged**.
 
+> **AMENDED IN PART by [ADR-018](ADR-018-blender-models-for-the-cats.md)
+> (2026-12-23, branch `Blender-figures`).** Same convention: the content below is **not
+> rewritten**; read it with these amendments in hand:
+>
+> - **§2 (the figure).** He wears a body modelled in Blender from the owner's photographs, with
+>   eyes, and a little of both lips. The code-built one is the low tier and the fallback.
+> - **§3 (no DCC tooling, no GLB).** The figure and the two cats are the exception, made by
+>   scripts in the repo. The room is still built in code, and no image file is added.
+
 > **AMENDED IN PART by [ADR-016](ADR-016-the-figure-speaks-and-the-room-empties.md)
 > (2026-12-22, branch `figure-speaks`).** Same convention — the content below is
 > **not rewritten**; read it with these amendments in hand:

@@ -105,7 +105,7 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
     script in `layout.tsx` mirror each other and change together.
   - **Sound (ADR-017 §4):** tunes, beep, error, window sounds, voice blips, hum and
     fan are synthesized in `src/lib/audio.ts`; keys, clicks, power switch, drive,
-    steps, door, cat and the metal track are recordings. Clips in `public/audio/` are
+    steps, door, lamp switch, cat and the metal track are recordings. Clips in `public/audio/` are
     built from an explicit list out of gitignored `assets-src/audio/`, each with a
     row in `LICENSES.md`; NonCommercial sources never ship. Nothing downloads before
     the power press. The record card's cover, `public/record/nine-lives.webp`, is a

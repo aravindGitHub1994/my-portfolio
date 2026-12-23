@@ -97,8 +97,9 @@ are never used (ADR-012 §10):
 
 One persistent WebGL `<canvas>` holds a procedurally-built room: every mesh
 comes from a **pure seeded builder** in `workstation/builders/`, so geometry is
-reproducible and unit-testable without a canvas (no imported models —
-ADR-012 §3). Surface textures are seeded canvas bakes too; the **only** rasters
+reproducible and unit-testable without a canvas (ADR-012 §3). The figure and the
+cats wear Blender bodies over that geometry's joints
+([ADR-018](decisions/ADR-018-blender-models-for-the-cats.md)). Surface textures are seeded canvas bakes too; the **only** rasters
 the scene samples are the framed wall photographs, which reuse Gallery
 thumbnails ([ADR-015](decisions/ADR-015-photographs-on-the-wall-and-the-loading-screen.md),
 amending ADR-012 §3). `workstation/choreography/` is the **sole owner** of scroll input;
@@ -330,8 +331,12 @@ fallback are complete diagrams.
 | `choreography/` | Scroll → 6-chapter camera scrub (`cameraPath.ts` keyframes) |
 | `builders/` | Pure seeded geometry — room, desk, tower, CRT, props; `detail` param driven by tier |
 | `character/walk.ts` | He stands, stretches, says line 11, puts out the lamp and leaves. A pure function of the ending's clocks; footprints are laid once and the legs solved down to them, so a planted foot does not slide. The only thing that moves the figure's root |
-| `character/buildHeadphones.ts` | His headphones (ADR-017 §5), on the head pivot. `buildHair` asks it where the curls have to give way |
-| `character/` | Parametric figure + idle-animation driver (faces **−Z**; `DESK_TOP_Y` 0.72) |
+| `character/buildHeadphones.ts` | His headphones (ADR-017 §5), on the head pivot. `buildHair` asks it where the curls have to give way, and `figureModel.ts` tucks the model's curls under the band |
+| `scene/grownModel.ts` | Loads `public/models/*.bin` and grows coats and hair from bare strands (ADR-018). Only the skin casts a shadow (`skinShadow`) |
+| `builders/catModel.ts` · `character/figureModel.ts` | Hang the Blender skins from the code-built joints. High tier only; the code-built bodies are the fallback |
+| `builders/catTail.ts` | A cat's tail on a chain of bones, so that a wave runs down it as it walks |
+| `character/tattooArt.ts` | The owner's tattoos as canvas paths, one sheet per forearm |
+| `character/` | Parametric figure (the joints, and the low tier's body) + idle-animation driver (faces **−Z**; `DESK_TOP_Y` 0.72) |
 | `crt/CrtScreen` | Canvas → `CanvasTexture` → CRT shader; writes `screenLight` per frame |
 | `crt/DockSwap` · `crt/dockAlignment` | Texture ⇄ DOM cross-fade and pixel alignment |
 | `PowerOn` · `SignOff` | Entry gesture **and the title card** (ADR-014 §9 folded `TitleBeats` into `PowerOn`, so chapter 1 has no overlay), sign-off layer. `PowerOn`'s root no longer carries one fade for the whole overlay — the controls and the title have their own |

@@ -15,7 +15,7 @@ made with them one at a time the same day.
 
 **Unchanged:** one store / two renderers and the dock contract (ADR-012 §4), the brightness
 contract (gate 2.3), props are driven never re-parented (ADR-013 §6), no eyes or mouth on
-the figure (ADR-012 §2), the nine-rung shed ladder (ADR-014 §5), what the scene may sample
+the figure (ADR-012 §2; *since amended by ADR-018: he has both*), the nine-rung shed ladder (ADR-014 §5), what the scene may sample
 (ADR-015), zero Microsoft IP (ADR-012 §10), and the confidentiality rules.
 
 ## Date

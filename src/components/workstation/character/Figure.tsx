@@ -47,6 +47,7 @@ import { markLoad } from "@/lib/loadProgress";
  * The figure (plan-0009 §1.1 + 1.3): seeded parametric builders under a
  * color-zoned palette — skin (canvas albedo, tattooed right forearm),
  * black tee, jeans, sneakers, smartwatch, gold hoops (ADR-012 §2/§3), headphones (ADR-017 §5).
+ * On the high tier `figureModel.ts` dresses it in its Blender body (ADR-018).
  * The idle + typing drivers write to object refs from useFrame; frame
  * loops never touch React state.
  */

@@ -1,4 +1,4 @@
-# HANDOFF — the Blender figures are on `main`; phone check open (2026-12-23)
+# HANDOFF — the Blender figures are live and checked; the next job is not chosen yet (2026-12-23)
 
 ## Start here next session
 
@@ -8,10 +8,9 @@ https://my-portfolio-zeta-seven-bayr2r9dl8.vercel.app/. **`old-figures` is the s
 `831d760`: to go back, restore from that branch. `Blender-figures` is the branch the work was done on.
 Check `git status` and `git log` before trusting this.
 
-**Open:**
+**Checked:** the owner tried the live site on their phone on 2026-12-23 and it works properly.
 
-1. **The phone.** The owner is checking the live site on theirs. The three model files add 1.2 MB.
-2. **The face** may get another pass, judged in the room's light. The owner called it good enough for now.
+**Open, not blocking:** **the face** may get another pass, judged in the room's light. The owner called it good enough for now.
 
 **Speed:** the owner tested it on a cool laptop on 2026-12-23 and was happy. Timings taken here on a hot one
 were noise. Only skins cast shadows (`skinShadow`): every strand doing so was what made it stutter.
@@ -26,10 +25,14 @@ were noise. Only skins cast shadows (`skinShadow`): every strand doing so was wh
 
 **Local files, gitignored, on this machine only:**
 
-- `assets-src/audio/`: the owner's 14 original sound files.
+- `assets-src/audio/`: the owner's original sound files.
 - `assets-src/cover/`: the owner's album cover (`nine-lives.png`, the one that ships, through
   `npm run cover`) and the cartoon drawn first, unused.
 - `assets-src/reference/headphones.png`: the headphone reference. It shows a real person; never ship it.
+- `assets-src/reference/`, the rest: the owner's headshots, `nim.jpg` (Nimbus from the side) and `tattoos/`,
+  their arms. Looked at, never shipped.
+- `assets-src/share-card/room-frame.png`: the clean frame under the shared-link picture
+  (`src/app/opengraph-image.jpg`), which was composed by hand with the name in VT323.
 - `assets-src/personal/cat-0*.jpg`: the cats. `cat-07-both` shows both; `cat-02` shows a person's face.
 
 `graphify-out/` is untracked and the owner said to leave it alone. Never commit
@@ -42,9 +45,11 @@ were noise. Only skins cast shadows (`skinShadow`): every strand doing so was wh
 - **The power button, pointers, headphones and every sound** are accepted as they are.
 - **Mouse clicks:** every press in the desktop makes the recorded click, and its release a softer one. The
   second press of a double click has its own recording. He clicks his own mouse too, and is heard.
+  The window glides play only for the keyboard.
 - **The figure and cats** (2026-12-23): Nimbus slim-faced and turned to the camera, Ivy as she sits, tails
   that wave in an S, a combed beard, a little of both lips, tattoos on the arms they are on.
-  The window glides play only for the keyboard.
+- **The web address** stays as it is for now. The owner will buy a domain later; it then goes in
+  `NEXT_PUBLIC_SITE_URL` on Vercel.
 - **Music:** heard in the reveal, and again past his right ear on the way from the cats to the desktop.
   The record pops out only the first time; the second time it is the notes alone.
 - **Record:** the owner's realistic cover, thrown out of the ear cup, spinning, moving with the beat.

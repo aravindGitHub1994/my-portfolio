@@ -237,6 +237,11 @@ Two things to read this with in mind:
 
 ## QA gotchas (accumulated, all still true)
 
+- **`.power-ring` below is now `.power-button`** (ADR-017 §2), and pressing it with Enter boots the machine;
+  it leaves the page when the boot is over. Wait for `figureWorn` meshes before judging the figure: the
+  Blender models arrive after the scene does (ADR-018).
+- **Do not time anything on a hot laptop.** The same frame read 8 ms and 122 ms in one run.
+
 - **A viewport matrix is only as wide as its widest entry, and ours had a hole.**
   Every "mobile" claim on this scene was made at 360×640 and 390×844 — two phone
   portraits and nothing else. Gate 10.1 §8.2 found the scene **does not fit an

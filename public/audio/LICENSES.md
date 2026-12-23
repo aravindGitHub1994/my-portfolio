@@ -58,6 +58,7 @@ before touching anything above.
 | Sound | Bus | Synthesis |
 |---|---|---|
 | Key clack (if the recording is missing) | texture | Triangle knock 150→70 Hz + band-passed switch click |
+| Lamp switch (if the recording is missing) | ui | Band-passed noise tick + short triangle knock |
 | Drive seek chatter (if the recording is missing) | texture | 2–4 band-passed noise bursts, seeded spacing |
 | Dusk fan bed | texture | Looped noise through a 190 Hz low-pass |
 | Egg stinger (awaits 8.x) | machine | Three FM bells rising, D6–G6–C7 |

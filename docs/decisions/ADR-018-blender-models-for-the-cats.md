@@ -9,10 +9,11 @@ Accepted. The owner approved it on 2026-12-23, and asked for the figure as well 
   built in code.
 - **ADR-012, Constraints**, "Blender is not installed and will not be": it is now, as a portable copy
   on the owner's laptop, with their IT's approval.
-- **ADR-012 §2 and ADR-013 §8**, the shapes of the figure and the cats only.
+- **ADR-012 §2 and ADR-013 §8**, the shapes of the figure and the cats. The figure gains eyes and lips, and
+  Nimbus is turned toward his own shot.
 
 **Unchanged:** what the scene may sample (ADR-015), the arm rig (ADR-013 §1), the brightness contract
-(gate 2.3), and how the cats move and leave (ADR-016 §5 and §6).
+(gate 2.3), and how the cats move and leave (ADR-016 §5 and §6), but for the tails (§2).
 
 ## Date
 2026-12-23
@@ -39,8 +40,12 @@ a detailed body may not survive. A test of that comes before any finishing work.
 cat has its own stretch, in `SITTING` in `catModel.ts`, and so do Nimbus's legs, because he sits up. **Those
 leg and tail numbers are repeated in `build_cats.py` and must match.**)*
 
+*(2026-12-23, the owner:)* a tail in two stiff pieces swung like a wiper, so a model's tail is one skin over six
+bones (`catTail.ts`). It lies curled while the cat sits, and trails in a slow travelling wave as it walks.
+
 ### 3. The model is made by a script in the repo
-`scripts/blender/build_cats.py` builds the cats (`BLENDER=… npm run cats`), so a change can be read and repeated. The owner's
+`scripts/blender/build_cats.py` builds the cats and `build_owner.py` the figure (`BLENDER=… npm run cats`,
+`npm run figure`), so a change can be read and repeated. The owner's
 photographs of the cats and of themselves are looked at, never shipped or sampled.
 
 ### 4. Colour is stored on the model, with no picture files
@@ -73,7 +78,8 @@ The code-built cats stay as the fallback, and serve the low tier.
 
 *(Measured 2026-12-23, three alternated pairs at 1920×1080, plugged in: 1.9, 3.2 and 11.1 % late with the
 models, 2.5, 1.4 and 11.2 % without. The files are 497 KB together. With the figure as well, the owner judged it
-smooth on a cool laptop the same day. Not yet tried on a phone.)*
+smooth on a cool laptop the same day, and the live site worked properly on their phone. A coat casts no
+shadow: every strand being drawn twice was most of what a model cost.)*
 
 ## Order of work
 

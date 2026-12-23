@@ -88,8 +88,8 @@ Other standing contracts:
   the Gallery's chunk).
 - **What the 3D scene may sample (ADR-015, amending ADR-012 §3):** the scene builds
   all its geometry and all its *surface* textures procedurally — seeded canvas bakes —
-  but for the ADR-018 models below. **The only raster images it samples are the framed photographs on
-  the wall**, which reuse images already shipped for the Gallery (two thumbnails and
+  but for the ADR-018 models below. **The only raster images it samples are the framed
+  photographs on the wall**, which reuse images already shipped for the Gallery (two thumbnails and
   one viewer copy — ADR-015's slice-9 amendment says why). No new image
   file is added to `public/` for the scene, and nothing under `assets-src/` is ever
   read at runtime. Those textures are **not** made by `createRoomMaterials`, so
@@ -110,7 +110,7 @@ Other standing contracts:
   in `layout.tsx` mirror each other and change together.
 - **Sound (ADR-017 §4):** the tunes, beep, error, window sounds, voice blips, hum
   and fan are synthesized in `src/lib/audio.ts`. Keys, clicks, power switch, drive,
-  steps, door, cat and the metal track are recordings. Clips in `public/audio/` are
+  steps, door, lamp switch, cat and the metal track are recordings. Clips in `public/audio/` are
   built from an explicit list out of gitignored `assets-src/audio/`, each with a row
   in `LICENSES.md`; NonCommercial sources never ship. Nothing downloads before the
   power press. The record card's cover, `public/record/nine-lives.webp`, is a page
