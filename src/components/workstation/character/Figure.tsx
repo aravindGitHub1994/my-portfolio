@@ -208,6 +208,7 @@ export function Figure({
       armPose.current = createArmPose(
         { shoulderR, shoulderL, elbowR, elbowL, wristL },
         lipsAtSip(model ? MODEL_LIPS : PLAIN_LIPS, HEAD_TILT),
+        model?.note.grip,
       );
     } else {
       console.error("[character] arm rig pivots missing — poses disabled");
@@ -260,7 +261,14 @@ export function Figure({
     // scheduler falls back to 4.1's bare reach rather than losing the
     // behaviour, which is also what happens in a scene with no mug in it.
     if (armPose.current && handL) {
-      sip.current = createMugSip(armPose.current, handL, fingers.slice(4));
+      sip.current = createMugSip(
+        armPose.current,
+        handL,
+        fingers.slice(4),
+        model?.note.grip && worn.current?.grip
+          ? { grip: model.note.grip, close: worn.current.grip }
+          : undefined,
+      );
     }
 
     if (chest && fingers.length === 8 && handR && handL) {
@@ -377,6 +385,7 @@ export function Figure({
       }
     }
     typing.current?.(clock.elapsedTime);
+    worn.current?.follow();
 
     // Last, so that when he is on his feet nothing else has the final word on
     // his arms. Both hands are home by then: the ending waits for them.

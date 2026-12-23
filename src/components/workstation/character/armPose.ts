@@ -20,6 +20,7 @@
 
 import { Quaternion, Vector3, type Object3D } from "three";
 import { ARM_JOINTS, armPointLocal, type ArmPoint } from "./buildBody";
+import type { Grip } from "../scene/grownModel";
 import { solveMug } from "./mugGrip";
 
 export type ArmPose = "typing" | "power" | "mouse" | "mug" | "lean" | "sip";
@@ -93,6 +94,14 @@ export const armPoseRef: { current: ArmPoseDriver | null } = { current: null };
 /** Mouse shell top (`buildMouse`: r 0.032 × 0.62 at y 0.012 over the desk),
  *  plus a millimetre so the palm rests on it rather than in it. */
 export const MOUSE_GRIP = new Vector3(0.42, 0.757, -0.46);
+
+/** The model's hand is longer. This is where the solver's fingertips have to be
+ *  sent for its real knuckles to be over the mouse. */
+const MODEL_MOUSE: PoseSpec = {
+  target: new Vector3(0.399, 0.728, -0.466),
+  point: "fingertips",
+  swivel: 1,
+};
 
 /** Tower power button, world — the constant the whole opening hangs off
  *  (`AGENTS.md` conventions; `buildTower` local (0.17, 0.057, 0.202) at the
@@ -304,6 +313,8 @@ export function createArmPose(
   targets: ArmPoseTargets,
   /** Where this body's lips are when he drinks, in the figure's space. */
   lips: Vector3,
+  /** How its fingers hold the mug, if they can. */
+  grip?: Grip,
 ): ArmPoseDriver {
   // Solve every pose once, up front. Four pivots, five poses, and no
   // allocation at all after this point — the lookup is nested records
@@ -312,12 +323,13 @@ export function createArmPose(
     { R: {}, L: {} };
   for (const pose of Object.keys(POSES) as (keyof typeof POSES)[]) {
     for (const side of ["R", "L"] as const) {
-      const spec = POSES[pose][side];
+      const authored = POSES[pose][side];
+      const spec = authored && grip && pose === "mouse" ? MODEL_MOUSE : authored;
       if (spec) solved[side][pose] = solvePose(side === "R" ? 1 : -1, spec);
     }
   }
 
-  const held = solveMug(lips);
+  const held = solveMug(lips, grip);
   const carryVia: Solved = [held.via.shoulder, held.via.elbow, held.via.wrist];
   solved.L.mug = [held.mug.shoulder, held.mug.elbow, held.mug.wrist];
   solved.L.sip = [held.sip.shoulder, held.sip.elbow, held.sip.wrist];

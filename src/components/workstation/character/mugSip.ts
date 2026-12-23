@@ -40,6 +40,7 @@
 // thousand, the mug lands bit-identical.
 
 import { Euler, Matrix4, Quaternion, Vector3, type Group, type Object3D } from "three";
+import type { Grip } from "../scene/grownModel";
 import { propHandles } from "../scene/propHandles";
 import {
   armPoseState,
@@ -51,7 +52,7 @@ import {
 } from "./armPose";
 import { NECK_PIVOT } from "./buildBody";
 import { headOffset } from "./idle";
-import { CURL, HANDLE, HELD_AT_MOUTH, knuckle } from "./mugGrip";
+import { CURL, HANDLE, heldAtMouth, knuckle } from "./mugGrip";
 
 export interface MugSip {
   /** Advance one frame. Cheap enough to call unconditionally — it is one
@@ -130,7 +131,10 @@ export function createMugSip(
   armPose: ArmPoseDriver,
   hand: Object3D,
   fingers: readonly Object3D[],
+  /** The model's own grip, in place of folding each finger whole. */
+  model?: { grip: Grip; close: (held: number) => void },
 ): MugSip {
+  const atMouth = heldAtMouth(model?.grip);
   // Everything the frame path touches, allocated once (the `idle.ts` rule).
   const carry = new Matrix4();
   const parentInv = new Matrix4();
@@ -162,6 +166,10 @@ export function createMugSip(
   let lastElapsed = -1;
 
   function close(amount: number): void {
+    if (model) {
+      model.close(amount);
+      return;
+    }
     for (let i = 0; i < digits.length; i++) {
       const d = digits[i];
       if (amount === 0) {
@@ -251,7 +259,7 @@ export function createMugSip(
     // a few lines ago, and a mug one frame behind the hand it is held in
     // reads as slip.
     hand.updateWorldMatrix(true, false);
-    turn.slerpQuaternions(gripTurn, HELD_AT_MOUTH, lifted);
+    turn.slerpQuaternions(gripTurn, atMouth, lifted);
     at.copy(HANDLE).applyQuaternion(turn).negate().add(gripBar);
     carry.compose(at, turn, scale);
     target.multiplyMatrices(hand.matrixWorld, carry).premultiply(parentInv);

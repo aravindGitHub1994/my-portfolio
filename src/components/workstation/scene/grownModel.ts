@@ -46,8 +46,24 @@ export interface Curls {
   at: number[];
 }
 
+/** How the left hand holds the mug: the wrist and the hand in the mug's space, and
+ *  how far each finger joint turns from typing to holding. */
+export interface Grip {
+  wrist: [number, number, number];
+  hand: [number, number, number, number];
+  turns: Record<string, [number, number, number, number]>;
+}
+
 export interface ModelFile {
-  note: { point: number; bend: number; step?: number; parts: (Part | Curls)[] };
+  note: {
+    point: number;
+    bend: number;
+    step?: number;
+    /** Joints the skin needs and the code does not build: name, parent, place. */
+    joints?: [string, string, [number, number, number]][];
+    grip?: Grip;
+    parts: (Part | Curls)[];
+  };
   bytes: ArrayBuffer;
   start: number;
 }
@@ -231,14 +247,18 @@ interface Rest {
 /** Remember how everything under `root` was built, for `settle` and `restIn`. */
 export function keepRest(root: Object3D): void {
   root.traverse((o) => {
-    if (o === root) return;
-    o.userData.rest = {
-      position: o.position.clone(),
-      quaternion: o.quaternion.clone(),
-      scale: o.scale.clone(),
-      visible: o.visible,
-    } satisfies Rest;
+    if (o !== root) keepOne(o);
   });
+}
+
+/** Remember `o` as it is now as how it was built. */
+export function keepOne(o: Object3D): void {
+  o.userData.rest = {
+    position: o.position.clone(),
+    quaternion: o.quaternion.clone(),
+    scale: o.scale.clone(),
+    visible: o.visible,
+  } satisfies Rest;
 }
 
 /** Where `joint` was built, in `root`'s space, whatever it is doing now. */

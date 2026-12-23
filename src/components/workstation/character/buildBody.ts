@@ -51,8 +51,9 @@ export const NECK_PIVOT = new Vector3(0, 1.15, -0.045);
 /** Right-arm joints (mirror x for the left) — shared with buildWardrobe. */
 export const ARM_JOINTS = {
   shoulder: new Vector3(0.2, 1.02, -0.06),
-  elbow: new Vector3(0.26, 0.8, -0.14),
-  wrist: new Vector3(0.12, 0.79, -0.365),
+  // Where they put his fingertips on the middle row of keys. `room.py` has them too.
+  elbow: new Vector3(0.285, 0.79, -0.085),
+  wrist: new Vector3(0.12, 0.79, -0.305),
 } as const;
 
 /** Right-leg joints, seated (mirror x for the left). Shared with `walk.ts`,

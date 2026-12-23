@@ -17,6 +17,7 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
+  Quaternion,
   Skeleton,
   SkinnedMesh,
   SRGBColorSpace,
@@ -27,12 +28,13 @@ import {
 import {
   coatMaterial,
   growPart,
+  keepOne,
   restIn,
   type Curls,
   type ModelFile,
   type Part,
 } from "../scene/grownModel";
-import { NECK_PIVOT } from "./buildBody";
+import { ARM_JOINTS, NECK_PIVOT } from "./buildBody";
 import { tuckUnderBand } from "./buildHeadphones";
 import { drawLeftArm, drawRightArm, SHEET_H, SHEET_W } from "./tattooArt";
 
@@ -52,6 +54,10 @@ export const MODEL_LEAN_PITCH = 0.02;
 export interface WornFigure {
   /** 0 open, 1 shut. */
   blink(shut: number): void;
+  /** 0 as he types, 1 round the mug's handle. Null for a body that cannot. */
+  grip: ((held: number) => void) | null;
+  /** After the arms have moved: the forearm shares out the hand's roll. */
+  follow(): void;
   takeOff(): void;
 }
 
@@ -249,6 +255,37 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
   };
   const faces: SkinnedMesh[] = [];
 
+  // The joints only this skin has: three to a finger, and three along each forearm.
+  const added = new Map<string, Group>();
+  for (const [name, parentName, at] of file.note.joints ?? []) {
+    const parent = root.getObjectByName(parentName);
+    if (!parent) throw new Error(`[character] ${parentName} is missing`);
+    const joint = new Group();
+    joint.name = name;
+    new Matrix4()
+      .copy(restIn(root, parent))
+      .invert()
+      .multiply(neck)
+      .multiply(new Matrix4().makeTranslation(...at))
+      .decompose(joint.position, joint.quaternion, joint.scale);
+    parent.add(joint);
+    keepOne(joint);
+    added.set(name, joint);
+  }
+  const closing = Object.entries(file.note.grip?.turns ?? {}).flatMap(([name, q]) => {
+    const joint = added.get(name);
+    return joint
+      ? [{ joint, open: joint.quaternion.clone(), shut: joint.quaternion.clone().multiply(new Quaternion(...q)) }]
+      : [];
+  });
+  const rolls = (["R", "L"] as const).flatMap((side) => {
+    const wrist = root.getObjectByName(`wristPivot${side}`);
+    const joints = [1, 2, 3].map((k) => added.get(`forearm${side}${k}`));
+    const along = ARM_JOINTS.wrist.clone().sub(ARM_JOINTS.elbow).normalize();
+    if (side === "L") along.x *= -1;
+    return wrist && joints.every((j) => j) ? [{ wrist, joints: joints as Group[], along }] : [];
+  });
+
   for (const part of file.note.parts) {
     if (!("points" in part) && part.bones) {
       wrap(part, materials[part.kind]);
@@ -279,6 +316,20 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
   materials.curls.color = new Color(1, 1, 1);
 
   return {
+    grip: closing.length
+      ? (held) => {
+          for (const { joint, open, shut } of closing)
+            joint.quaternion.slerpQuaternions(open, shut, held);
+        }
+      : null,
+    follow() {
+      for (const { wrist, joints, along } of rolls) {
+        const q = wrist.quaternion;
+        const roll = 2 * Math.atan2(q.x * along.x + q.y * along.y + q.z * along.z, q.w);
+        for (let k = 0; k < 3; k++)
+          joints[k].quaternion.setFromAxisAngle(along, (roll * (k + 1) * 3) / 10);
+      }
+    },
     blink(shut) {
       for (const pivot of pivots) pivot.rotation.x = -LID_TURN * shut;
       for (const face of faces)
@@ -291,6 +342,7 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
         if (mesh instanceof SkinnedMesh) mesh.skeleton.dispose();
       }
       for (const pivot of pivots) pivot.removeFromParent();
+      for (const joint of added.values()) joint.removeFromParent();
       headphones?.scale.setX(1);
       for (const material of Object.values(materials)) {
         material.map?.dispose();
