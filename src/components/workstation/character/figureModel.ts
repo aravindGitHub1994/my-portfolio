@@ -17,8 +17,11 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
+  Skeleton,
+  SkinnedMesh,
   SRGBColorSpace,
   Vector3,
+  type Bone,
   type Object3D,
 } from "three";
 import {
@@ -34,7 +37,7 @@ import { tuckUnderBand } from "./buildHeadphones";
 import { drawLeftArm, drawRightArm, SHEET_H, SHEET_W } from "./tattooArt";
 
 /** His lips, head-local, from `build_owner.py`: the mug's rim comes to them. */
-export const MODEL_LIPS = new Vector3(0, 0.035, -0.0945);
+export const MODEL_LIPS = new Vector3(0, 0.0345, -0.0935);
 
 /** Middle of each eye, head-local, from `build_owner.py`: the lids turn on it. */
 const EYE = new Vector3(0.0298, 0.104, -0.0635);
@@ -56,8 +59,10 @@ export interface WornFigure {
 function growCurls(file: ModelFile, curls: Curls): BufferGeometry {
   const { bytes, start, note } = file;
   const { count, points, radius, at } = curls;
-  const P = new Int16Array(bytes, start + at[0], count * points * 3);
-  const C = new Uint8Array(bytes, start + at[1], count * 3);
+  const stepped = curls.stepped === 1;
+  const P = new Int16Array(bytes, start + at[0], count * (stepped ? 1 : points) * 3);
+  const D = stepped ? new Int8Array(bytes, start + at[1], count * (points - 1) * 3) : null;
+  const C = new Uint8Array(bytes, start + at[stepped ? 2 : 1], count * 3);
   const SIDES = 3;
   const position = new Float32Array(count * points * SIDES * 3);
   const normal = new Float32Array(position.length);
@@ -71,8 +76,15 @@ function growCurls(file: ModelFile, curls: Curls): BufferGeometry {
   const pole = new Vector3(0.31, 0.12, 0.94).normalize();
   let o = 0;
   for (let c = 0; c < count; c++) {
-    for (let i = 0; i < points; i++)
-      line[i].fromArray(P, (c * points + i) * 3).multiplyScalar(note.point);
+    for (let i = 0; i < points; i++) {
+      if (!D || i === 0)
+        line[i].fromArray(P, (D ? c : c * points + i) * 3).multiplyScalar(note.point);
+      else
+        line[i]
+          .fromArray(D, (c * (points - 1) + i - 1) * 3)
+          .multiplyScalar(note.step ?? 0)
+          .add(line[i - 1]);
+    }
     for (const q of line) tuckUnderBand(q, HEADPHONES_IN);
     const base = o / 3;
     for (let i = 0; i < points; i++) {
@@ -206,7 +218,42 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
     return mesh;
   };
 
+  /** One skin over several joints. The joints are the ones the drivers already turn;
+   *  three only asks a bone where it is, so any object will do for one. */
+  const wrap = (part: Part, material: Material) => {
+    const headUp = part.joint === "headPivot";
+    const headAt = root.getObjectByName("headPivot");
+    // What the points are measured in: the head's own space, or round the neck.
+    const space = headUp && headAt ? restIn(root, headAt) : neck;
+    const bones = part.bones!.map((name) => {
+      const joint = root.getObjectByName(name);
+      if (!joint) throw new Error(`[character] ${name} is missing`);
+      return joint as Bone;
+    });
+    const mesh = new SkinnedMesh(growPart(file, part), material);
+    mesh.name = "figureWorn";
+    mesh.bind(
+      new Skeleton(
+        bones,
+        bones.map((bone) => restIn(root, bone).invert().multiply(space)),
+      ),
+      new Matrix4(),
+    );
+    // Its box is measured at rest, and he gets up and walks off.
+    mesh.frustumCulled = false;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+    worn.push(mesh);
+    if (part.shut) faces.push(mesh);
+  };
+  const faces: SkinnedMesh[] = [];
+
   for (const part of file.note.parts) {
+    if (!("points" in part) && part.bones) {
+      wrap(part, materials[part.kind]);
+      continue;
+    }
     const joint = root.getObjectByName(part.joint);
     if (!joint) throw new Error(`[character] ${part.joint} is missing`);
     if ("points" in part) {
@@ -220,6 +267,8 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
       const lid = hang(growPart(file, part), joint, materials.lid);
       lid.matrix.makeTranslation(pivot.position.clone().negate());
       pivot.add(lid);
+    } else if (part.strands > 0 && part.verts === 0) {
+      hang(growPart(file, part as Part, "coat"), joint, materials.hair);
     } else if (part.strands > 0) {
       hang(growPart(file, part as Part, "skin"), joint, materials[part.kind]);
       hang(growPart(file, part as Part, "coat"), joint, materials.hair);
@@ -232,11 +281,14 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
   return {
     blink(shut) {
       for (const pivot of pivots) pivot.rotation.x = -LID_TURN * shut;
+      for (const face of faces)
+        if (face.morphTargetInfluences) face.morphTargetInfluences[0] = shut;
     },
     takeOff() {
       for (const mesh of worn) {
         mesh.removeFromParent();
         mesh.geometry.dispose();
+        if (mesh instanceof SkinnedMesh) mesh.skeleton.dispose();
       }
       for (const pivot of pivots) pivot.removeFromParent();
       headphones?.scale.setX(1);

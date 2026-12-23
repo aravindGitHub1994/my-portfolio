@@ -26,6 +26,12 @@ export interface Part {
   at: number[];
   /** Where its places on a drawing start, if it wears one. */
   uv?: number;
+  /** A skin that bends: the joints it hangs from, then where each point's four
+   *  joints and four shares start. */
+  bones?: string[];
+  skin?: [number, number];
+  /** How far each point goes when his eyes shut, in `step`s. */
+  shut?: { at: number; step: number };
 }
 
 /** Curls: bent lines, drawn as thin tubes. */
@@ -35,11 +41,13 @@ export interface Curls {
   count: number;
   points: number;
   radius: number;
+  /** Set when a line is a start and then steps, which packs into half the room. */
+  stepped?: 1;
   at: number[];
 }
 
 export interface ModelFile {
-  note: { point: number; bend: number; parts: (Part | Curls)[] };
+  note: { point: number; bend: number; step?: number; parts: (Part | Curls)[] };
   bytes: ArrayBuffer;
   start: number;
 }
@@ -155,6 +163,24 @@ export function growPart(
       "uv",
       new BufferAttribute(new Float32Array(bytes, start + part.uv, verts * 2), 2),
     );
+  if (part.skin && !strands) {
+    geometry.setAttribute(
+      "skinIndex",
+      new BufferAttribute(new Uint8Array(bytes, start + part.skin[0], verts * 4), 4),
+    );
+    geometry.setAttribute(
+      "skinWeight",
+      new BufferAttribute(new Uint8Array(bytes, start + part.skin[1], verts * 4), 4, true),
+    );
+  }
+  if (part.shut && !strands) {
+    const { at: from, step } = part.shut;
+    const moves = new Int8Array(bytes, start + from, verts * 3);
+    geometry.morphAttributes.position = [
+      new BufferAttribute(Float32Array.from(moves, (v) => v * step), 3),
+    ];
+    geometry.morphTargetsRelative = true;
+  }
   // The skin comes first in the list, which is what `skinShadow` relies on.
   geometry.userData.skin = indices;
   return geometry;
