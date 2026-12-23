@@ -210,22 +210,21 @@ are what the tier actually buys.
 
 `fidelity.ts` samples frame time into an EMA and walks `LADDER` one rung at a
 time whenever the average sits above the 30 fps floor. **Only the last rung
-speaks**: the five garnish rungs shed silently, and only the static-floor offer
+speaks**: the four garnish rungs shed silently, and only the static-floor offer
 asks the visitor anything. Declining ends it for the session.
 
-**The ladder is seven rungs.** ADR-013 §7 made it ten by adding `steam`; ADR-014 §5
-deleted `dust` with the motes; ADR-017 §5a took off the two sound rungs. Sound is
-mixed off the frame loop, so silencing it bought no frames, and the music went first.
+**The ladder is six rungs.** ADR-014 §5 deleted `dust` with the motes; ADR-017 §5a took
+off the two sound rungs and `steam`. Sound is mixed off the frame loop and the steam is
+one draw of 56 points, so losing them bought no frames, and the owner noticed both go.
 
 | # | Rung | What goes | Reasoning |
 |---|---|---|---|
 | 1 | `shafts` | Window light shafts | Pure atmosphere |
 | 2 | `castFlicker` | Screen-light flicker (smoothed instead) | The room stays lit, just steadier |
 | 3 | `bloomRich` | Full-richness bloom → cheap bloom | Remounts postprocessing |
-| 4 | `steam` | Mug steam wisps | Pure atmosphere, but shed late — it is the only thing in the room that says the coffee is hot (ADR-013 §7) |
-| 5 | `idleDensity` | Idle animation at half rate — figure **and** cat tails together | Last visual rung — a stiller figure is the first thing that reads as "the scene broke" |
-| 6 | `drsFloor` | DRS floor drops | Resolution, not content |
-| 7 | `staticFloor` | **Offers** the static floor | The only rung that speaks |
+| 4 | `idleDensity` | Idle animation at half rate — figure **and** cat tails together | Last visual rung — a stiller figure is the first thing that reads as "the scene broke" |
+| 5 | `drsFloor` | DRS floor drops | Resolution, not content |
+| 6 | `staticFloor` | **Offers** the static floor | The only rung that speaks |
 
 **The corner lamp is not a rung** (ADR-014 §5). No light in `Lighting.tsx` is
 one — `castFlicker` sheds the *flicker*, not the light — and a corner going

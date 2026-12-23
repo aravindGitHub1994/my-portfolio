@@ -68,9 +68,9 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
     disposal path. **The frames are not a fidelity rung.**
   - **Fidelity:** high by default; the FPS watchdog **prompts** before any
     downgrade (`src/lib/gpuTier.ts`, `?tier=high|low|static`). Sustained slow
-    frames walk `workstation/fidelity.ts`'s one-way shed ladder — **seven rungs**,
-    none of them a sound (ADR-017 §5a: silence buys no frames); `steam` still sheds before
-    `idleDensity` (see `docs/design-system.md`). DRS chases 60 fps, the ladder
+    frames walk `workstation/fidelity.ts`'s one-way shed ladder — **six rungs**,
+    none of them a sound or the steam (ADR-017 §5a: losing them buys no frames;
+    see `docs/design-system.md`). DRS chases 60 fps, the ladder
     defends the 30 fps floor.
   - **Lazy apps (§8):** `win98/apps/lazyApps.ts` maps appIds → a dynamic import
     of a `registerNN.ts` chunk whose top level calls `registerApp`. Verify new

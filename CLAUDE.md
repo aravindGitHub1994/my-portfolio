@@ -61,10 +61,10 @@ Other standing contracts:
 - **Fidelity:** high by default. A runtime FPS watchdog **asks before**
   downgrading (`src/lib/gpuTier.ts`, `?tier=high|low|static`; ADR-010 §2 survives
   as a process rule). Under sustained slow frames `workstation/fidelity.ts` walks
-  a one-way shed ladder — **seven rungs**: five silent garnish rungs (`steam`
-  sheds immediately before `idleDensity`), then the DRS floor, then an offer of
-  the static floor. **No sound is a rung** (ADR-017 §5a): silence buys no
-  frames. ADR-014 §5 deleted the `dust` rung along with its subject,
+  a one-way shed ladder — **six rungs**: four silent garnish rungs, then the DRS
+  floor, then an offer of the static floor. **No sound is a rung, nor is the
+  steam** (ADR-017 §5a): losing them buys no frames. ADR-014 §5 deleted the
+  `dust` rung along with its subject,
   and the corner lamp that replaced the motes is **not** a rung. **DRS chases
   60 fps; the ladder defends the 30 fps floor** — two knobs, two targets, so
   they cannot oscillate against each other.

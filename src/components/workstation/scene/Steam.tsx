@@ -37,7 +37,6 @@ import {
   Vector3,
 } from "three";
 import { mulberry32 } from "@/lib/prng";
-import { effectsState } from "./sheddable";
 import { propHandles } from "./propHandles";
 import { STEAM_SURFACE_R, STEAM_SURFACE_Y } from "../builders/mug";
 
@@ -122,6 +121,8 @@ function makeSim(count: number): Sim {
   return { velocities, age, life, rnd };
 }
 
+/** Not on the shed ladder (ADR-017 §5a): the owner missed it when it went, and it
+ *  is one small draw. */
 export function Steam({ detail = "high" }: { detail?: "low" | "high" }) {
   const points = useRef<Points>(null);
   const sim = useRef<Sim | null>(null);
@@ -165,7 +166,7 @@ export function Steam({ detail = "high" }: { detail?: "low" | "high" }) {
     const mug = propHandles.mug;
     // No mug in this scene means no steam, and it is not an error: the
     // handle is null in every harness that does not dress the desk.
-    mesh.visible = effectsState.steam && mug !== null;
+    mesh.visible = mug !== null;
     if (!mesh.visible || !mug) return;
 
     // The sip moved the mug a few lines ago in another frame loop; read the

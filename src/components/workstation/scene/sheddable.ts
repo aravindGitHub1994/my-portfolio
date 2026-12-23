@@ -10,16 +10,6 @@ export const effectsState = {
   /** Full-richness bloom (off = cheaper, dimmer bloom). Mount-time read —
    *  7.2 remounts postprocessing when it sheds this tier. */
   bloomRich: true,
-  /** Mug steam (4.3). Sheds late, immediately before `idleDensity`.
-   *
-   *  ADR-013 §7 argued this against folding steam into `dust`, which would
-   *  have shed it at rung 2 for free: steam is a hero detail the owner
-   *  asked for by name and is what makes the desk read as occupied rather
-   *  than staged, so losing it second would be shedding the wrong thing
-   *  cheaply. **`dust` has since been deleted outright (ADR-014 §5)** and
-   *  the ladder is shorter, but the conclusion is unchanged and so is
-   *  steam's position — last visual rung before `idleDensity`. */
-  steam: true,
   /** Full-rate idle animation (off = the figure's breath/sway/blink driver
    *  runs at half rate). Last visual rung before the resolution knobs —
    *  a stiller figure is the first thing that reads as "the scene broke",
@@ -30,13 +20,13 @@ export const effectsState = {
 // Cheapest-first. **No sound is on it** (ADR-017 §5a): sound is mixed off the
 // frame loop, so silence buys no frames, and the music used to go first, for the
 // whole visit, seconds after it had started.
+// Nor is the mug's steam, which is one draw of 56 points (§5a).
 // `fidelity.ts` is the consumer — it walks this array and then continues
 // past it to the two rungs that are not flags (DRS floor, static offer).
 export const SHED_ORDER = [
   "shafts",
   "castFlicker",
   "bloomRich",
-  "steam",
   "idleDensity",
 ] as const;
 

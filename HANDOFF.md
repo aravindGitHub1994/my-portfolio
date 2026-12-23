@@ -78,7 +78,7 @@ agent cannot.
 - **The track** is `setTrackLevel` in `audio.ts`, fed every frame by `AudioTextures`. It rests while
   silent and its position is worked out from the clock. The record card follows `trackAudible`. The owner's phone plays it; which model was not said. **`?tier=high` switches the watchdog off, so a test with it
   cannot see what the shed ladder does**: that is how the music being shed on the owner's computer was
-  missed. Test at least once without it. Sound is no longer on the ladder (ADR-017 §5a).
+  missed. Test at least once without it. Neither sound nor the steam is on the ladder any more (ADR-017 §5a).
 - **The headphones** are `buildHeadphones.ts`; `combForHeadphones` moves or flattens the curls round
   them. Measured clearance to his arms, mug and shoulders is 99 mm or more in every movement.
 - **The pointers** are generated: edit the grids in `scripts/build-cursors.mjs`, `npm run cursors`.

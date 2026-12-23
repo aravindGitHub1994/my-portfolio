@@ -6,7 +6,7 @@ them one at a time the same day.
 
 **Amends:**
 
-- **ADR-014 §5, the shed ladder**: the two sound rungs come off it, leaving seven (§5a).
+- **ADR-014 §5, the shed ladder**: the two sound rungs and the steam come off it, leaving six (§5a).
 - **ADR-012 §7 and §10, and `public/audio/LICENSES.md`**: some sounds become recordings.
 - **ADR-012 §8/§9 and ADR-010 §2**: an accepted static-floor offer is no longer remembered.
 - **ADR-012 §2**: the figure's earbuds become over-ear headphones.
@@ -96,6 +96,9 @@ static: it is now a sleeve with a spinning disc, thrown out of the ear cup and m
 of the visit, and the typing sounds were third. On the owner's own computer the record appeared and
 vanished two seconds later. Muting everything made no measurable difference to frame time, because the
 browser mixes sound off the frame loop, so both rungs are gone.
+
+The mug's steam followed the same day, amending ADR-013 §7: the owner saw it missing on one visit and
+back after a refresh. It is one draw of 56 points, and frame time was no better without it.
 
 ### 6. The track's real title is not shown
 It is an AI-generated track whose title and artist name echo a real band's trademark. The site
