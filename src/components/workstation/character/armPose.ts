@@ -95,12 +95,19 @@ export const armPoseRef: { current: ArmPoseDriver | null } = { current: null };
  *  plus a millimetre so the palm rests on it rather than in it. */
 export const MOUSE_GRIP = new Vector3(0.42, 0.757, -0.46);
 
-/** The model's hand is longer. This is where the solver's fingertips have to be
- *  sent for its real knuckles to be over the mouse. */
-const MODEL_MOUSE: PoseSpec = {
-  target: new Vector3(0.399, 0.728, -0.466),
-  point: "fingertips",
-  swivel: 1,
+/** The model's hand is longer. These are where the solver's fingertips have to be
+ *  sent for its real knuckles to be over the mouse, and its real first finger on
+ *  the button. */
+const MODEL_REACH: Partial<Record<ArmPose, PoseSpec>> = {
+  mouse: {
+    target: new Vector3(0.399, 0.728, -0.466),
+    point: "fingertips",
+    swivel: 1,
+  },
+  power: {
+    target: new Vector3(-0.02, 0.773, -0.497),
+    point: "fingertips",
+  },
 };
 
 /** Tower power button, world — the constant the whole opening hangs off
@@ -324,7 +331,8 @@ export function createArmPose(
   for (const pose of Object.keys(POSES) as (keyof typeof POSES)[]) {
     for (const side of ["R", "L"] as const) {
       const authored = POSES[pose][side];
-      const spec = authored && grip && pose === "mouse" ? MODEL_MOUSE : authored;
+      const spec =
+        authored && grip ? (side === "R" && MODEL_REACH[pose]) || authored : authored;
       if (spec) solved[side][pose] = solvePose(side === "R" ? 1 : -1, spec);
     }
   }

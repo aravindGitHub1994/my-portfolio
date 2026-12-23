@@ -204,6 +204,7 @@ export function Figure({
     const elbowR = root.getObjectByName("elbowPivotR");
     const elbowL = root.getObjectByName("elbowPivotL");
     const wristL = root.getObjectByName("wristPivotL");
+    const wristR = root.getObjectByName("wristPivotR");
     if (shoulderR && shoulderL && elbowR && elbowL && wristL && head) {
       armPose.current = createArmPose(
         { shoulderR, shoulderL, elbowR, elbowL, wristL },
@@ -229,14 +230,23 @@ export function Figure({
       const ankle = part(`anklePivot${side}`);
       return hip && knee && ankle ? [{ hip, knee, ankle }] : [];
     });
-    if (torso && legs.length === 2 && shoulderR && shoulderL && elbowR && elbowL) {
+    if (
+      torso &&
+      legs.length === 2 &&
+      shoulderR &&
+      shoulderL &&
+      elbowR &&
+      elbowL &&
+      wristR &&
+      wristL
+    ) {
       walk.current = createWalk({
         root,
         torso,
         legs,
         arms: [
-          { shoulder: shoulderR, elbow: elbowR },
-          { shoulder: shoulderL, elbow: elbowL },
+          { shoulder: shoulderR, elbow: elbowR, wrist: wristR },
+          { shoulder: shoulderL, elbow: elbowL, wrist: wristL },
         ],
       });
     } else {
@@ -385,7 +395,6 @@ export function Figure({
       }
     }
     typing.current?.(clock.elapsedTime);
-    worn.current?.follow();
 
     // Last, so that when he is on his feet nothing else has the final word on
     // his arms. Both hands are home by then: the ending waits for them.
@@ -406,6 +415,8 @@ export function Figure({
       walking.current = false;
       walk.current?.reset();
     }
+    // After everything that can turn a wrist.
+    worn.current?.follow();
   });
 
   return <primitive object={figure.root} />;
