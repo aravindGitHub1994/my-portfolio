@@ -268,6 +268,40 @@ for s in (1, -1):
         hairs.append((spring(root, go, random.uniform(0.036, 0.052), Vector((s * 0.09, -0.06, -0.05))), 0.00048, (1, 1, 1), 0.75))
 bits.append(wires("whiskers", hairs))
 
+IRIS, PUPIL = 0.77, 0.44  # how far out each reaches, of the eye's radius
+
+
+def eyeball(at, r, turn, rim, iris, pupil, around=40):
+    """The front of an eye as one skin, in rings about the way it looks, so the
+    iris and the pupil end in clean circles. Both swell a little, as a wet eye does."""
+    def out(k):
+        """How far forward the eye stands, `k` of the way from its middle to its edge."""
+        dome = lambda mid, deep, wide: mid + deep * math.sqrt(max(1 - (k / wide) ** 2, 0)) if k <= wide else 0  # noqa: E731
+        return max(dome(0, 0.84, 1), dome(0.13, 0.78, 0.90), dome(0.47, 0.48, 0.62))
+
+    V, F, C = [], [], []
+    turned = Euler(turn).to_matrix()
+    # Each colour has its own edge ring, so none runs into the next.
+    for color, rings in ((pupil, (0.02, 0.15, 0.28, 0.37, PUPIL)), (iris, (PUPIL, 0.55, 0.66, IRIS)), (rim, (IRIS, 0.87, 0.95, 1, 0.98))):
+        for i, k in enumerate(rings):
+            y = -0.25 if i == 4 and color == rim else out(k)
+            tall = 1.04 + (0.95 - 1.04) * step(PUPIL, IRIS, k)
+            for j in range(around):
+                g = math.tau * j / around
+                V.append(at + turned @ Vector((math.cos(g) * k * r, y * r, math.sin(g) * k * r * tall)))
+                C.append(color)
+                if i:
+                    a, b = len(V) - 1, len(V) - 1 - j + (j + 1) % around
+                    F.append((a - around, a, b, b - around))
+    F.append(tuple(range(around)))
+    o = surface("eye", V, F, C)
+    # Outward: the room draws only the front of an eye.
+    look = turned @ Vector((0, 1, 0))
+    if o.data.polygons[-1].normal.dot(look) < 0:
+        o.data.flip_normals()
+    return o
+
+
 eyes = []
 for s in (1, -1):
     at = HEAD + Vector((s * F["eye"].x, F["eye"].y, F["eye"].z))
@@ -275,9 +309,7 @@ for s in (1, -1):
     look = Vector((s * F["out"], 1, 0.0)).normalized()
     turn = look.to_track_quat("Y", "Z").to_euler()
     eyes += [
-        flat(at, (r, r * 0.84, r * 0.95), (0.030, 0.012, 0.008), turn),
-        flat(at + look * r * 0.13, (r * 0.90, r * 0.78, r * 0.86), F["iris"], turn),
-        flat(at + look * r * 0.47, (r * 0.62, r * 0.48, r * 0.66), (0.004, 0.003, 0.003), turn),
+        eyeball(at, r, turn, (0.030, 0.012, 0.008), F["iris"], (0.004, 0.003, 0.003)),
         flat(at + look * r * 0.90 + Vector((0.0026, 0, 0.0036)), (0.0016, 0.0009, 0.0016), (1, 1, 1), turn),
     ]
     if NIM:

@@ -10,8 +10,9 @@ import math
 
 import bpy
 from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 
-from kit import ball, chain, flat, join, melt, mix, paint, step, surface
+from kit import ball, chain, flat, join, melt, mix, paint, step, surface, wires
 
 NECK = Vector((0, 0.045, 1.15))
 SHOULDER, ELBOW, WRIST = Vector((0.2, 0.06, 1.02)), Vector((0.26, 0.14, 0.80)), Vector((0.12, 0.365, 0.79))
@@ -293,6 +294,16 @@ def ruffle(o, folds):
     o.data.update()
 
 
+def lace(skin, G, y):
+    """One lace straight across the shoe, lying on its top with both ends tucked in."""
+    pts = []
+    for i in range(9):
+        x = (i / 4 - 1) * 0.021
+        top = skin.ray_cast(G + Vector((x, y, 0.2)), Vector((0, 0, -1)))[0]
+        pts.append(top + Vector((0, 0, 0.0012 - 0.0050 * step(0.017, 0.021, abs(x)))))
+    return pts, 0.0026, SOLE, 0
+
+
 def build_legs():
     seat = melt("jeans_seat", [
         ball((0, 0.008, 0.492), (0.150, 0.098, 0.076)),
@@ -320,8 +331,10 @@ def build_legs():
             ball(G + Vector((0, -0.032 + 0.150 * k / 14, 0.0145)), (curve([(0, 0.036), (0.35, 0.036), (0.8, 0.045), (1, 0.041)], k / 14)[0], 0.034, 0.0145))
             for k in range(15)
         ], lambda p: SOLE, voxel=0.003, smooth=4, tris=1500)
-        laces = [flat(G + Vector((0, 0.030 + k * 0.014, 0.0915 - k * 0.0062)), (0.0200, 0.0030, 0.0025), SOLE, (-0.4, 0, 0)) for k in range(5)]
-        join(shoe, [sole, *laces])
+        skin = BVHTree.FromPolygons([v.co for v in shoe.data.vertices], [p.vertices[:] for p in shoe.data.polygons])
+        # From under the hem to where the toe begins.
+        laces = wires("laces", [lace(skin, G, 0.050 + k * 0.011) for k in range(5)], sides=5)
+        join(shoe, [sole, laces])
         parts += [thigh, shin, shoe]
     return parts
 
