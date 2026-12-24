@@ -20,6 +20,8 @@ export interface CatWalk {
   along: number;
   /** Where the tail's root goes. */
   tail: Vector3;
+  /** Where the neck goes, if not where the code-built cats' does. */
+  neck?: Vector3;
 }
 
 export interface CatLeaveRig {
@@ -31,8 +33,6 @@ export interface CatLeaveRig {
   stance: CatLegs;
   /** How this cat's body turns from sitting to walking. */
   walk: CatWalk;
-  /** Shown only while it sits. */
-  sitting: Object3D[];
   /** Front right, front left, back right, back left. */
   legs: { hip: Object3D; knee: Object3D; paw: Object3D }[];
   /** Limbs and back paws: hidden in the loaf. */
@@ -55,10 +55,10 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 // --- Shape, in the cat's own unscaled space -----------------------------------
 
 /** Paw centre above whatever it stands on. */
-const PAW_Y = 0.019;
-const STAND_HIP = { F: { x: 0.04, y: 0.134, z: -0.1 }, B: { x: 0.04, y: 0.134, z: 0.105 } };
-const BODY_UP = 0.055;
-const CHEST_SHIFT = new Vector3(0, 0.02, -0.055);
+export const PAW_Y = 0.019;
+export const STAND_HIP = { F: { x: 0.04, y: 0.134, z: -0.1 }, B: { x: 0.04, y: 0.134, z: 0.105 } };
+export const BODY_UP = 0.055;
+export const CHEST_SHIFT = new Vector3(0, 0.02, -0.055);
 const NECK_SHIFT = new Vector3(0, 0.03, -0.088);
 export const LOAF_WALK: CatWalk = {
   up: 0.8,
@@ -67,8 +67,8 @@ export const LOAF_WALK: CatWalk = {
   tail: new Vector3(0, 0.085, 0.05),
 };
 const TAIL_UP = -0.55;
-const ELBOW_BACK = new Vector3(0, 0, 1);
-const KNEE_FORWARD = new Vector3(0, 0, -1);
+export const ELBOW_BACK = new Vector3(0, 0, 1);
+export const KNEE_FORWARD = new Vector3(0, 0, -1);
 
 // --- Timing --------------------------------------------------------------------
 
@@ -149,7 +149,7 @@ export function createCatLeave(
   door: { x: number; z: number },
   flickEar: () => void,
 ): CatLeave {
-  const { root, neck, body, chest, tail, legs, hidden, stance, walk, sitting } = rig;
+  const { root, neck, body, chest, tail, legs, hidden, stance, walk } = rig;
   const plan = PLANS[who];
   const scale = root.scale.x;
   const rest = {
@@ -257,7 +257,6 @@ export function createCatLeave(
   const rise = (amount: number, crouch: number) => {
     const lift = -0.032 * crouch;
     for (const mesh of hidden) mesh.visible = amount > 0;
-    for (const mesh of sitting) mesh.visible = amount <= 0;
     body.position.copy(rest.body);
     body.position.y += (BODY_UP + lift) * amount;
     // Its local X is the room's up, Y across, Z along; `catPlay` has just
@@ -266,7 +265,7 @@ export function createCatLeave(
     body.scale.y = rest.bodyAcross * mix(1, walk.across, amount);
     body.scale.z *= mix(1, walk.along, amount);
     chest.position.copy(rest.chest).addScaledVector(CHEST_SHIFT, amount);
-    neck.position.copy(rest.neck).addScaledVector(NECK_SHIFT, amount);
+    neck.position.copy(rest.neck).addScaledVector(walk.neck ?? NECK_SHIFT, amount);
     tail.position.copy(rest.tail).addScaledVector(walk.tail, amount);
     chest.position.y += lift * amount;
     neck.position.y += lift * amount;
@@ -475,7 +474,6 @@ export function createCatLeave(
       delete root.userData.surfaceY;
       delete root.userData.walking;
       for (const mesh of hidden) mesh.visible = false;
-      for (const mesh of sitting) mesh.visible = true;
       neck.position.copy(rest.neck);
       body.position.copy(rest.body);
       body.scale.y = rest.bodyAcross;

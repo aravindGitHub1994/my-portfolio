@@ -10,7 +10,7 @@
 // and the legs are solved from the hips down to it: that is why a planted foot
 // does not slide. It is the one per-frame solve in the figure, two bones and
 // closed-form, and it allocates nothing. The arms keep ADR-013 §1's rule: poses
-// solved up front, and only their four pivots turn.
+// solved up front, and only their pivots turn, the wrists' among them.
 //
 // He never touches the room's own objects except through `propHandles.wayOut`.
 
@@ -28,7 +28,7 @@ export interface WalkRig {
   root: Object3D;
   torso: Object3D;
   legs: { hip: Object3D; knee: Object3D; ankle: Object3D }[];
-  arms: { shoulder: Object3D; elbow: Object3D }[];
+  arms: { shoulder: Object3D; elbow: Object3D; wrist: Object3D }[];
 }
 
 export interface Walk {
@@ -270,6 +270,16 @@ export function createWalk(rig: WalkRig): Walk {
   const stretch = pose(new Vector3(0.5, 0.9, 0), new Vector3(-0.3, 1, 0.06));
   const push = pose(new Vector3(0.1, -0.6, -0.8), new Vector3(0.05, 0.2, -1));
 
+  // A hand is built to type: bent up at the wrist, palm down. Hanging, that is a palm
+  // turned to the back. Let go, the thumb comes forward and the wrist straightens.
+  const loose = SIDES.map((side) => {
+    const fore = ARM_JOINTS.wrist.clone().sub(ARM_JOINTS.elbow).normalize();
+    fore.x *= side;
+    return new Quaternion()
+      .setFromAxisAngle(fore, 1.3 * side)
+      .multiply(new Quaternion().setFromAxisAngle(X, -0.34));
+  });
+
   // Rest directions of the leg bones, for the solve.
   const bones = SIDES.map((side) => {
     const j = (v: Vector3) => new Vector3(v.x * side, v.y, v.z);
@@ -391,6 +401,11 @@ export function createWalk(rig: WalkRig): Walk {
     arms[i].elbow.quaternion.slerp(to.elbow, t);
   };
 
+  /** 0 as he types, 1 let go. */
+  const loosen = (i: number, t: number) => {
+    arms[i].wrist.quaternion.slerpQuaternions(identity, loose[i], t);
+  };
+
   /** Lean the body above the hips; negative is forward. */
   const lean = (pitch: number, twist: number) => {
     torso.rotation.set(pitch, twist, 0);
@@ -439,6 +454,7 @@ export function createWalk(rig: WalkRig): Walk {
       setArm(i, typing[i], lap[i], ramp(t, 0.1, 0.7));
       easeArm(i, hang[i], ramp(t, 1.9, 2.7));
       easeArm(i, stretch[i], reachUp);
+      loosen(i, ramp(t, 1.5, 2.6) * (1 - 0.7 * reachUp));
     }
 
     // To whoever is watching, for the last line.
@@ -505,6 +521,7 @@ export function createWalk(rig: WalkRig): Walk {
       arms[i].shoulder.quaternion.premultiply(
         turn.setFromAxisAngle(X, 0.42 * swing),
       );
+      loosen(i, 1);
     }
     lean(-0.045 * going, 0.05 * beat * (first === 1 ? -1 : 1));
   };
@@ -531,7 +548,9 @@ export function createWalk(rig: WalkRig): Walk {
           ramp(walks, arrived - 0.25, arrived + 0.65) *
           (1 - ramp(leaves, 0.15, 0.8));
         easeArm(1, lampReach, lampward);
+        loosen(1, 1 - 0.5 * lampward);
         easeArm(0, push[0], ramp(leaves, 0.2, 0.7));
+        loosen(0, 1 - ramp(leaves, 0.2, 0.7));
         headOffset.yaw = mix(-1, 0, ramp(walks, 0, 0.7)) + 0.6 * lampward;
         headOffset.pitch = 0.1 * (1 - ramp(walks, 0, 0.7));
         return;
@@ -539,6 +558,7 @@ export function createWalk(rig: WalkRig): Walk {
       const gone = Math.min((leaves - LEAVE_AT) / STEP_S, STEPS_OUT);
       stride(out, gone);
       easeArm(0, push[0], 1 - ramp(gone, 0.1, 1));
+      loosen(0, ramp(gone, 0.1, 1));
       const narrow = 0.85 * (1 - ramp(gone, 3, 4));
       easeArm(0, tucked[0], narrow * ramp(gone, 0.3, 1));
       easeArm(1, tucked[1], narrow * ramp(gone, 0, 0.7));
@@ -565,6 +585,7 @@ export function createWalk(rig: WalkRig): Walk {
       for (const arm of arms) {
         arm.shoulder.quaternion.identity();
         arm.elbow.quaternion.identity();
+        arm.wrist.quaternion.identity();
       }
       headOffset.yaw = 0;
       headOffset.pitch = 0;

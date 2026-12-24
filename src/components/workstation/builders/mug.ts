@@ -34,6 +34,11 @@ const BODY_H = 0.098;
 const wallRadiusAt = (y: number) =>
   BODY_BOTTOM_R + (BODY_TOP_R - BODY_BOTTOM_R) * (y / BODY_H);
 
+/** The handle's half-ring, and its middle's height. `mugGrip.ts` and the Blender
+ *  script that shapes his grip have the same numbers. */
+const HANDLE_R = 0.0315;
+const HANDLE_Y = 0.05;
+
 const COFFEE_H = 0.004;
 /** Filled to 6 mm below the lip. Up from a surface at 0.090, which was set
  *  when nothing could see it. */
@@ -87,11 +92,12 @@ export function buildMug({ detail, materials }: RoomBuilderOptions): Group {
   coffee.position.y = COFFEE_SURFACE_Y - COFFEE_H / 2;
   group.add(coffee);
 
+  // Two fingers go through it (`mugGrip.ts`), so it has room for two.
   const handle = new Mesh(
-    new TorusGeometry(0.026, 0.0065, 8, segs, Math.PI),
+    new TorusGeometry(HANDLE_R, 0.0045, 10, segs, Math.PI),
     materials.cardboard,
   );
-  handle.position.set(0.041, 0.05, 0);
+  handle.position.set(BODY_TOP_R, HANDLE_Y, 0);
   handle.rotation.z = -Math.PI / 2;
   group.add(handle);
 

@@ -48,8 +48,9 @@ Other standing contracts:
 - **Brightness (gate 2.3):** luminance cap 0.7 in `CrtScreen` + `CAST_MAX 2.6`
   in `Lighting` — preserve in every screen change.
 - **The arm rig (ADR-013 §1):** the figure's arms are two-bone rotational chains
-  — `shoulderPivot{R,L}` → upper arm → `elbowPivot{R,L}` → forearm + hand — and
-  `character/armPose.ts` moves them by **rotating those four pivots only**. Never
+  — `shoulderPivot{R,L}` → upper arm → `elbowPivot{R,L}` → forearm →
+  `wristPivot{R,L}` → hand (ADR-019 §3) — and `character/armPose.ts` moves them by
+  **rotating those six pivots only**. Never
   rebuild geometry, never write world positions, never translate a pivot. Pose
   quaternions are solved **once at driver creation**; nothing in the frame path
   solves anything. `armPointLocal` in `buildBody.ts` is the single source of truth
@@ -95,13 +96,16 @@ Other standing contracts:
   read at runtime. Those textures are **not** made by `createRoomMaterials`, so
   `materials.ts`'s hand-maintained `dispose()` will not catch them — they need their
   own disposal path. The frames are **not** a fidelity rung.
-- **The Blender models (ADR-018):** the figure and both cats wear skins from
+- **The Blender models (ADR-018, ADR-019, ADR-020):** the figure and both cats wear skins from
   `public/models/*.bin`, our own format, made by `scripts/blender/` (`npm run cats`,
   `npm run figure`, with `BLENDER` pointing at a portable copy). The code-built bodies
   stay: they are the joints every driver moves, the low tier, and the fallback if a file
-  fails. `scene/grownModel.ts` loads and grows; `catModel.ts` and `figureModel.ts` hang
-  each piece from its joint. **Joint numbers live in both the Python and the TypeScript
-  and must match.** Colour is on the vertices, tattoos are canvas paths
+  fails. `scene/grownModel.ts` grows the figure and `builders/catSkin.ts` the cats;
+  `figureModel.ts` and `catModel.ts` each stretch a skin over the code's joints.
+  `npm run figure` also needs MPFB and MakeHuman's assets (see `scripts/build-figure.mjs`),
+  and its joint numbers live in both the Python and the TypeScript and **must match**; a
+  cat's are written in its file. The cats' base mesh may not be passed on: never commit it.
+  Colour is on the vertices, tattoos are canvas paths
   (`character/tattooArt.ts`): no image files. The owner's photographs stay in
   `assets-src/`.
 - **3D on every visit (ADR-017 §1):** an accepted static-floor offer lasts for that

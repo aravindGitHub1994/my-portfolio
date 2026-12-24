@@ -7,6 +7,10 @@ else in ADR-012 stands unchanged: one store / two renderers (§4), zero Microsof
 model in `src/lib/`. This is a refinement of the experience ADR-012 specified, not a
 replacement for it.
 
+> **AMENDED IN PART by [ADR-019](ADR-019-one-bending-body-for-the-figure.md)
+> (2026-12-25, branch `blender-skills`).** **§1:** each arm gains a wrist, turned under the same rule.
+> **§6:** the mug is held by its handle, and is still never re-parented.
+
 > **AMENDED IN PART by [ADR-018](ADR-018-blender-models-for-the-cats.md)
 > (2026-12-23, branch `Blender-figures`).** Same convention: the content below is **not
 > rewritten**; read it with these amendments in hand:

@@ -28,7 +28,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 /** Everything some driver moves, scales, shows or hides, or gives a texture to
  *  later. Tested against `name`. */
 const MOVES =
-  /^(chair|doorLeaf|doorHall|mug|catToySwing|towerPower|windowNight|crtScreen|framePhoto|cat_.*|cat(Body|Chest|Neck|Ear|Hip|Knee|Limb|Paw)\d.*|tail(Tip)?\d|figure|torso|chest|headPivot|headphones|eyelids|(shoulder|elbow|hip|knee|ankle)Pivot[RL]|hand[RL]|finger[RL]\d)$/;
+  /^(chair|doorLeaf|doorHall|mug|catToySwing|towerPower|windowNight|crtScreen|framePhoto|cat_.*|cat(Body|Chest|Neck|Ear|Hip|Knee|Limb|Paw)\d.*|tail(Tip)?\d|figure|torso|chest|headPivot|headphones|eyelids|(shoulder|elbow|wrist|hip|knee|ankle)Pivot[RL]|hand[RL]|finger[RL]\d)$/;
 
 /** Plain colours that differ in nothing else can share one material and carry
  *  their colour in the vertices. Anything textured, glowing or see-through is

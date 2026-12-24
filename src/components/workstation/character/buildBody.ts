@@ -51,8 +51,9 @@ export const NECK_PIVOT = new Vector3(0, 1.15, -0.045);
 /** Right-arm joints (mirror x for the left) — shared with buildWardrobe. */
 export const ARM_JOINTS = {
   shoulder: new Vector3(0.2, 1.02, -0.06),
-  elbow: new Vector3(0.26, 0.8, -0.14),
-  wrist: new Vector3(0.12, 0.79, -0.365),
+  // Where they put his fingertips on the middle row of keys. `room.py` has them too.
+  elbow: new Vector3(0.285, 0.79, -0.085),
+  wrist: new Vector3(0.12, 0.79, -0.305),
 } as const;
 
 /** Right-leg joints, seated (mirror x for the left). Shared with `walk.ts`,
@@ -308,7 +309,16 @@ export function buildBody({ detail, material, palette }: BuilderOptions): Group 
       .add(new Vector3(0.042 * side, -0.006, -0.01));
     const thumbTip = thumbRoot.clone().add(new Vector3(0.012 * side, -0.012, -0.025));
     hand.add(capsuleBetween(thumbRoot, thumbTip, 0.011, skin, detail));
-    elbowPivot.add(hand);
+    // The wrist (ADR-018): only the mug turns it. The hand's own origin stays the
+    // elbow's, for the reason above, so the pivot carries it at arm's length.
+    const wristPivot = new Group();
+    wristPivot.name = `wristPivot${suffix}`;
+    wristPivot.position.copy(wristLocal);
+    const carrier = new Group();
+    carrier.position.copy(wristLocal).negate();
+    carrier.add(hand);
+    wristPivot.add(carrier);
+    elbowPivot.add(wristPivot);
 
     torsoGroup.add(shoulderPivot);
   }

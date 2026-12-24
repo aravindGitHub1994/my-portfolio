@@ -11,8 +11,7 @@ import random
 import struct
 
 import bpy
-from mathutils import Euler, Matrix, Vector, kdtree, noise
-from mathutils.bvhtree import BVHTree
+from mathutils import Euler, Matrix, Vector, kdtree
 
 
 def mix(a, b, t):
@@ -112,7 +111,7 @@ def scatter(me, tri, weights, count):
 
 
 def fur(o, coat, count, length, flow, lift=0.5, width=0.0008, lock=9, gather=0.55,
-        droop=1.0, floor=0.0015, tip=0.03, where=None, avoid=None, hug=None, combed=0.0):
+        droop=1.0, floor=0.0015, tip=0.03, where=None, avoid=None, combed=0.0):
     """A long coat: fine curved strands lying along `flow`, drooping, with their
     tips drawn together into locks. They borrow the skin's normals, so the coat
     shades as one soft mass with only a little sparkle between strands. `combed`,
@@ -123,16 +122,6 @@ def fur(o, coat, count, length, flow, lift=0.5, width=0.0008, lock=9, gather=0.5
     tri = list(me.loop_triangles)
     # `where` keeps the strands for the part that grows them.
     weights = [t.area if where is None or where(Vector(t.center)) else 0 for t in tri]
-
-    skin = BVHTree.FromPolygons([v.co for v in me.vertices], [t.vertices[:] for t in tri]) if hug else None
-
-    def flat_to(q, most):
-        """Pressed down to at most `most` off the skin, so a strand follows the face
-        round a curve and does not stand straight out from it."""
-        near, face, _, _ = skin.find_nearest(q)
-        off = (q - near).dot(face)
-        # And never under it, where it would not show.
-        return q + face * (min(max(off, 0.0024), most) - off)
 
     def lay(p, n, L, spread):
         d = flow(p)
@@ -166,9 +155,6 @@ def fur(o, coat, count, length, flow, lift=0.5, width=0.0008, lock=9, gather=0.5
         if (pull - c).length < L * 1.3:
             b = b.lerp(pull, gather * 0.3)
             c = c.lerp(pull, gather)
-        most = hug(p) if hug else None
-        if most is not None:
-            a, b, c = flat_to(a, most * 0.7), flat_to(b, most), flat_to(c, most * 0.8)
         if avoid:
             # Trimmed back until it is clear, as scissors would, and not pulled out.
             crosses = lambda: any(avoid(u.lerp(v, t / 5)) for u, v in ((p, a), (a, b), (b, c)) for t in range(1, 6))  # noqa: E731
@@ -216,9 +202,9 @@ def join(o, others):
     bpy.ops.object.join()
 
 
-def flat(center, radii, color, rot=(0, 0, 0)):
+def flat(center, radii, color, rot=(0, 0, 0), around=None):
     # Kept as it is, unlike a ball that gets melted: no finer than it will show.
-    o = ball(center, radii, rot, around=8 if max(radii) < 0.003 else 20)
+    o = ball(center, radii, rot, around=around or (8 if max(radii) < 0.003 else 20))
     paint(o, lambda p: color)
     o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
     return o
@@ -359,13 +345,12 @@ def lighten(o, tris):
     bpy.ops.object.modifier_apply(modifier="d")
 
 
-def export_web(path, parts, share, widen, reach=0.4, lines=(), normals=None):
+def export_web(path, parts, share, widen, reach=0.4):
     """What the room loads: each skin, and `share` of its strands as root, three
     bends, normal and colour, from which `catModel.ts` grows the coat. Gzipped,
     because the host does not compress a file type it does not know.
 
-    `reach` is the furthest any point is from the origin. `lines` are curls, each
-    (points, radius, colour), for the room to draw as tubes.
+    `reach` is the furthest any point is from the origin.
 
     `parts` is (object, joint, kind). Everything is written in the cat's own
     space, turned to the room's axes: x, then up, then toward the tail.
@@ -389,10 +374,9 @@ def export_web(path, parts, share, widen, reach=0.4, lines=(), normals=None):
         me.calc_loop_triangles()
         P, N, C = [], [], []
         colors = me.color_attributes[0].data
-        given = (normals or {}).get(o)
         for v, c in zip(me.vertices, colors):
             P += [round(x / POINT) for x in turn(o.location + v.co)]
-            N += [small(x * 127) for x in turn(given[v.index] if given else v.normal)]
+            N += [small(x * 127) for x in turn(v.normal)]
             C += tone(c.color)
         I = [i for t in me.loop_triangles for i in t.vertices]
         strands, width = COATS.get(o.name, ([], 0))
@@ -411,21 +395,6 @@ def export_web(path, parts, share, widen, reach=0.4, lines=(), normals=None):
             joint=joint, kind=kind, verts=len(me.vertices), indices=len(I), strands=len(strands),
             width=round(width * widen, 6),
             at=[put("h", P), put("b", N), put("B", C), put("H", I), put("h", S), put("b", B), put("b", SN), put("B", SC)],
-        ))
-        if me.uv_layers:
-            # One pair a point. Where the sheet's two edges meet a point has two,
-            # and the room must not stretch the drawing between them, so the
-            # triangles across the join are given points of their own.
-            U = [None] * len(me.vertices)
-            for loop, uv in zip(me.loops, me.uv_layers[0].data):
-                U[loop.vertex_index] = uv.uv[:]
-            head[-1]["uv"] = put("f", [x for u in U for x in (u or (0, 0))])
-    if lines:
-        n = len(lines[0][0])
-        head.append(dict(
-            joint="headPivot", kind="curls", count=len(lines), points=n, radius=round(lines[0][1], 6),
-            at=[put("h", [round(x / POINT) for pts, _, _ in lines for q in pts for x in turn(q)]),
-                put("B", [x for _, _, color in lines for x in tone(color)])],
         ))
     note = json.dumps(dict(point=POINT, bend=BEND, parts=head), separators=(",", ":")).encode()
     note += b" " * (-(len(note) + 4) % 4)

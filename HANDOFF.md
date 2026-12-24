@@ -1,36 +1,57 @@
-# HANDOFF — the Blender figures are live and checked; the next job is not chosen yet (2026-12-23)
+# HANDOFF — the new figure and the new cats are on `main` (2026-12-25)
 
 ## Start here next session
 
-**State:** `main` holds the Blender figure and cats (ADR-018), the shared-link picture, the new mouse and
-lamp sounds, and the fuller sitemap. Vercel publishes `main` to
-https://my-portfolio-zeta-seven-bayr2r9dl8.vercel.app/. **`old-figures` is the site as it was before**, at
-`831d760`: to go back, restore from that branch. `Blender-figures` is the branch the work was done on.
-Check `git status` and `git log` before trusting this.
+**State:** the figure's new body (ADR-019) and the new cats (ADR-020) were merged to `main` from `blender-skills` on
+2026-12-25, with the owner's yes, and pushed. `main` is the live site:
+https://my-portfolio-zeta-seven-bayr2r9dl8.vercel.app/. The site before both is the merge's first
+parent (`git log --first-parent main`). `old-figures` (`831d760`) is the site before any
+Blender body. Check `git status` and `git log` before trusting this.
 
-**Checked:** the owner tried the live site on their phone on 2026-12-23 and it works properly.
+**The cats are rebuilt too (ADR-020), and committed.** From a downloaded base mesh, one bending skin each. The owner has
+accepted them, Ivy's colours included: her sheet swaps her grey and peach sides against her photographs, and they are
+happy with that, so do not re-ask. "How I built this" credits the base mesh, as they asked.
 
-**Open, not blocking:** **the face** may get another pass, judged in the room's light. The owner called it good enough for now.
+- `npm run cats` makes the studio models (`assets-src/cats-rigged/`) and then the room's; `-- room` does the second alone.
+- Sitting poses, tails and where the hair is thick: `SIT` and the constants above `room()` in `room_cats.py`.
+- Checked on the dev server: sitting, the swipe, the wash, the walk-out. Lint, types and build pass. **Not checked:** a phone,
+  the low tier.
 
-**Speed:** the owner tested it on a cool laptop on 2026-12-23 and was happy. Timings taken here on a hot one
-were noise. Only skins cast shadows (`skinShadow`): every strand doing so was what made it stutter.
+**Next:** the owner checks the live site on their phone, and judges its speed by eye. Wait for what they find.
+
+**Checked on 2026-12-25:** build, lint and types; the built site at four stops; the low tier's typing and
+mug; `npm run figure` from nothing. Typing, the blink, the mouse, the mug, the power press and the walk-out
+were filmed before the last tidy-up, which only removed unused code. **Not checked:** a real phone.
+
+**The owner has been told, and has not answered:** "How I built this" now says "we were made in Blender" and
+"My body started as MPFB, a free, open-source human model."
 
 **Learned with Blender**
 
-- It is a portable copy in the owner's OneDrive, allowed by their IT; point `BLENDER` at `blender.exe`. A
-  figure takes about a minute. `QUICK=1` thins the hair and `ONLY=head,profile` takes just those pictures.
+- It is a portable copy in the owner's OneDrive, allowed by their IT; point `BLENDER` at `blender.exe`.
+- `npm run figure` takes about five minutes and needs MPFB (installed in that Blender) and
+  `assets-src/makehuman/`. `npm run figure -- <path>` writes somewhere else, to look before replacing.
+- A rebuilt figure is not byte for byte the same: single hairs of the beard and brows land differently. The file
+  in `public/models/` is the one the owner approved. Replace it only when the figure changes.
 - `idle.ts` overwrites the chest's built scale on the first breath, so anything fitted to the chest must be
   fitted to a scale of 1.
-- Previews go to gitignored `assets-src/previews/`, reference photographs to `assets-src/reference/`.
+- Only skins cast shadows (`skinShadow`): every strand doing so was what made it stutter.
+- `.claude/skills/blender-*` are for this work: `blender-photo-match` is ours, the other three are borrowed.
+- `window.__experienceState`, `__armPose` and `__sipNow` do not exist in a production build. Film
+  movements on the dev server, and take stills from the build.
 
 **Local files, gitignored, on this machine only:**
 
+- `assets-src/makehuman/`: the free skin, eyes and lashes the figure is built from.
+- `assets-src/mpfb-trial/`: the trial scripts, now replaced by `scripts/blender/man_*.py`, and the browser
+  scripts that film the room (`sip`, `end`, `sharp`, `prod`). `usip` and `uend` take the address from `URL`.
 - `assets-src/audio/`: the owner's original sound files.
 - `assets-src/cover/`: the owner's album cover (`nine-lives.png`, the one that ships, through
   `npm run cover`) and the cartoon drawn first, unused.
 - `assets-src/reference/headphones.png`: the headphone reference. It shows a real person; never ship it.
 - `assets-src/reference/`, the rest: the owner's headshots, `nim.jpg` (Nimbus from the side) and `tattoos/`,
-  their arms. Looked at, never shipped.
+  their arms. `360ref.webp` is the one the face is measured from, in eye distances: its printed numbers
+  disagree with each other. Looked at, never shipped.
 - `assets-src/share-card/room-frame.png`: the clean frame under the shared-link picture
   (`src/app/opengraph-image.jpg`), which was composed by hand with the name in VT323.
 - `assets-src/personal/cat-0*.jpg`: the cats. `cat-07-both` shows both; `cat-02` shows a person's face.
@@ -48,6 +69,9 @@ were noise. Only skins cast shadows (`skinShadow`): every strand doing so was wh
   The window glides play only for the keyboard.
 - **The figure and cats** (2026-12-23): Nimbus slim-faced and turned to the camera, Ivy as she sits, tails
   that wave in an S, a combed beard, a little of both lips, tattoos on the arms they are on.
+- **The figure's new look** (2026-12-24): red curls that roll into open rings, thin lips with the moustache
+  over the upper one, a septum ring, a pin on the left nostril half way to the crease and a little above the
+  tip, two fingers through the mug's handle, hands on the middle of the keys.
 - **The web address** stays as it is for now. The owner will buy a domain later; it then goes in
   `NEXT_PUBLIC_SITE_URL` on Vercel.
 - **Music:** heard in the reveal, and again past his right ear on the way from the cats to the desktop.
@@ -174,7 +198,7 @@ Read `docs/qa/headless-qa-notes.md` before writing any probe. Harnesses are neve
 1. Root `CLAUDE.md` / `AGENTS.md`.
 2. **A gate record outranks an ADR on what actually ships.** `docs/qa/6.2-picture-review.md` is
    the authority on the picture set.
-3. ADR-017, then ADR-016, 015, 014, 013, 012.
+3. ADR-020 and ADR-019, then ADR-018, 017, 016, 015, 014, 013, 012.
 4. The unattended gate is always lint and build green; there is no test script.
 
 Commit only when asked. The committer identity resolves to the owner's work email; that is

@@ -50,8 +50,8 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
   - **Brightness contract (gate 2.3):** luminance cap 0.7 in `CrtScreen` +
     `CAST_MAX 2.6` in `Lighting` — preserve in every screen change.
   - **The arm rig (ADR-013 §1):** arms are two-bone rotational chains
-    (`shoulderPivot` → upper arm → `elbowPivot` → forearm + hand);
-    `character/armPose.ts` moves them by **rotating those four pivots only** —
+    (`shoulderPivot` → upper arm → `elbowPivot` → forearm → `wristPivot` → hand,
+    ADR-019 §3); `character/armPose.ts` moves them by **rotating those six pivots only** —
     no geometry rebuild, no world-position writes, no pivot translation. Poses
     are solved once at driver creation, never in the frame path.
   - **Props are driven, never re-parented (ADR-013 §6):** `scene/propHandles.ts`
@@ -66,13 +66,16 @@ shipped as a **static export** (`output: "export"`) to Vercel. See `README.md` a
     is ever read at runtime. Those textures do not come from `createRoomMaterials`,
     so `materials.ts`'s `dispose()` array will not free them — give them their own
     disposal path. **The frames are not a fidelity rung.**
-  - **The Blender models (ADR-018):** the figure and both cats wear skins from
+  - **The Blender models (ADR-018, ADR-019, ADR-020):** the figure and both cats wear skins from
     `public/models/*.bin`, our own format, made by `scripts/blender/` (`npm run cats`,
     `npm run figure`, with `BLENDER` pointing at a portable copy). The code-built bodies
     stay: they are the joints every driver moves, the low tier, and the fallback if a file
-    fails. `scene/grownModel.ts` loads and grows; `catModel.ts` and `figureModel.ts` hang
-    each piece from its joint. **Joint numbers live in both the Python and the TypeScript
-    and must match.** Colour is on the vertices, tattoos are canvas paths
+    fails. `scene/grownModel.ts` grows the figure and `builders/catSkin.ts` the cats;
+    `figureModel.ts` and `catModel.ts` each stretch a skin over the code's joints.
+    `npm run figure` also needs MPFB and MakeHuman's assets (see `scripts/build-figure.mjs`),
+    and its joint numbers live in both the Python and the TypeScript and **must match**; a
+    cat's are written in its file. The cats' base mesh may not be passed on: never commit it.
+    Colour is on the vertices, tattoos are canvas paths
     (`character/tattooArt.ts`): no image files. The owner's photographs stay in
     `assets-src/`.
   - **Fidelity:** high by default; the FPS watchdog **prompts** before any
