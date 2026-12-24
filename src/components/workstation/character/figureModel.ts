@@ -8,10 +8,8 @@
 // tier never asks for it.
 
 import {
-  BufferAttribute,
   BufferGeometry,
   CanvasTexture,
-  Color,
   Group,
   Material,
   Matrix4,
@@ -27,10 +25,10 @@ import {
 } from "three";
 import {
   coatMaterial,
+  growLocks,
   growPart,
   keepOne,
   restIn,
-  type Curls,
   type ModelFile,
   type Part,
 } from "../scene/grownModel";
@@ -59,71 +57,6 @@ export interface WornFigure {
   /** After the arms have moved: the forearm shares out the hand's roll. */
   follow(): void;
   takeOff(): void;
-}
-
-/** The curls as thin tubes, tucked under the headphones' band. */
-function growCurls(file: ModelFile, curls: Curls): BufferGeometry {
-  const { bytes, start, note } = file;
-  const { count, points, radius, at } = curls;
-  const stepped = curls.stepped === 1;
-  const P = new Int16Array(bytes, start + at[0], count * (stepped ? 1 : points) * 3);
-  const D = stepped ? new Int8Array(bytes, start + at[1], count * (points - 1) * 3) : null;
-  const C = new Uint8Array(bytes, start + at[stepped ? 2 : 1], count * 3);
-  const SIDES = 3;
-  const position = new Float32Array(count * points * SIDES * 3);
-  const normal = new Float32Array(position.length);
-  const color = new Float32Array(position.length);
-  const index: number[] = [];
-  const line = Array.from({ length: points }, () => new Vector3());
-  const along = new Vector3();
-  const u = new Vector3();
-  const v = new Vector3();
-  const n = new Vector3();
-  const pole = new Vector3(0.31, 0.12, 0.94).normalize();
-  let o = 0;
-  for (let c = 0; c < count; c++) {
-    for (let i = 0; i < points; i++) {
-      if (!D || i === 0)
-        line[i].fromArray(P, (D ? c : c * points + i) * 3).multiplyScalar(note.point);
-      else
-        line[i]
-          .fromArray(D, (c * (points - 1) + i - 1) * 3)
-          .multiplyScalar(note.step ?? 0)
-          .add(line[i - 1]);
-    }
-    for (const q of line) tuckUnderBand(q, HEADPHONES_IN);
-    const base = o / 3;
-    for (let i = 0; i < points; i++) {
-      along
-        .subVectors(line[Math.min(i + 1, points - 1)], line[Math.max(i - 1, 0)])
-        .normalize();
-      u.crossVectors(along, pole).normalize();
-      v.crossVectors(along, u);
-      const r = radius * (1 - 0.7 * (i / (points - 1)) ** 2);
-      for (let k = 0; k < SIDES; k++) {
-        const a = (k / SIDES) * Math.PI * 2;
-        n.copy(u).multiplyScalar(Math.cos(a)).addScaledVector(v, Math.sin(a));
-        position[o] = line[i].x + n.x * r;
-        position[o + 1] = line[i].y + n.y * r;
-        position[o + 2] = line[i].z + n.z * r;
-        n.toArray(normal, o);
-        for (let q = 0; q < 3; q++) color[o + q] = (C[c * 3 + q] / 255) ** 2;
-        o += 3;
-      }
-      if (i === points - 1) continue;
-      for (let k = 0; k < SIDES; k++) {
-        const a = base + i * SIDES + k;
-        const b = base + i * SIDES + ((k + 1) % SIDES);
-        index.push(a, b, b + SIDES, a, b + SIDES, a + SIDES);
-      }
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(position, 3));
-  geometry.setAttribute("normal", new BufferAttribute(normal, 3));
-  geometry.setAttribute("color", new BufferAttribute(color, 3));
-  geometry.setIndex(index);
-  return geometry;
 }
 
 /** Skin with a sheet of tattoos over it. The sheet is clear where the skin
@@ -167,7 +100,8 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
     skin: plain(SKIN_ROUGHNESS),
     cloth: coatMaterial(0.9, 0),
     hair: coatMaterial(0.8, 0),
-    curls: plain(0.8),
+    curls: coatMaterial(0.85, 0.012),
+    beard: coatMaterial(0.75, 0),
     eye: plain(0.12),
     lid: coatMaterial(SKIN_ROUGHNESS, 0),
     metal: plain(0.3, 0.9),
@@ -287,14 +221,18 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
   });
 
   for (const part of file.note.parts) {
-    if (!("points" in part) && part.bones) {
+    if (!("locks" in part) && part.bones) {
       wrap(part, materials[part.kind]);
       continue;
     }
     const joint = root.getObjectByName(part.joint);
     if (!joint) throw new Error(`[character] ${part.joint} is missing`);
-    if ("points" in part) {
-      hang(growCurls(file, part), joint, materials.curls);
+    if ("locks" in part) {
+      const tuck =
+        part.kind === "curls"
+          ? (q: Vector3) => tuckUnderBand(q, HEADPHONES_IN)
+          : undefined;
+      hang(growLocks(file, part, tuck), joint, materials[part.kind]);
     } else if (part.kind === "lidR" || part.kind === "lidL") {
       const pivot = new Group();
       pivot.position.copy(EYE);
@@ -313,7 +251,6 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
       hang(growPart(file, part as Part), joint, materials[part.kind]);
     }
   }
-  materials.curls.color = new Color(1, 1, 1);
 
   return {
     grip: closing.length
