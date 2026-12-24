@@ -10,13 +10,14 @@ a rendered picture; there is no open Blender window and no MCP.
 
 ## Before starting
 
-- Read `docs/decisions/ADR-018-blender-models-for-the-cats.md` and the build script's own
-  header. Choices the owner has already made there beat the photo.
+- Read `docs/decisions/ADR-018-blender-models-for-the-cats.md`, for the figure also
+  `ADR-019-one-bending-body-for-the-figure.md`, and the build script's own header. Choices the owner has already made there beat the photo.
 - Photos live in gitignored `assets-src/`. Never copy one into `public/`, a commit or this
   skill, and never upload one.
 - Work on a copy outside the repo. The build scripts take an output folder, so point it at
   a scratch folder: `blender --background --factory-startup --python
-  scripts/blender/build_cats.py -- nimbus <scratch-dir>`. `npm run cats` and
+  scripts/blender/build_cats.py -- nimbus <scratch-dir>`, or for the figure
+  `npm run figure -- <scratch-dir>/figure.bin`. `npm run cats` and
   `npm run figure` overwrite the live files in `public/models/`: run them only once the
   owner has approved the look.
 
@@ -62,8 +63,7 @@ python .claude/skills/blender-core/scripts/run_in_blender.py --blend copy.blend 
 ```
 
 Its default 1 mm overlap distance is too coarse for a cat. Limbs that overlap at a joint,
-hairs or whiskers with a small gap at the root, and the forearms' empty material slot
-(the room supplies it) are how these models are built, not faults. Look at anything else
+and hairs or whiskers with a small gap at the root are how these models are built, not faults. Look at anything else
 it names in a close-up.
 
 ## 5. Hand over

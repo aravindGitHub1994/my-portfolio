@@ -178,8 +178,7 @@ export const heldAtMouth = (grip?: Grip): Quaternion =>
 /** How far each finger closes about its knuckle, radians, first finger first. */
 export const CURL = [0.92, 0.96, 1.08, 1.14] as const;
 
-/** The knuckles of the left hand, in the hand's space. The model's fingers are
- *  built on the same ones (`owner_body.py`). */
+/** The knuckles of the plain left hand, in the hand's space. */
 export function knuckle(finger: number): Vector3 {
   return armPointLocal(-1, "palm").add(
     new Vector3(

@@ -1,7 +1,7 @@
-// The figure's Blender body (ADR-018), worn over the joints `buildBody.ts` makes.
+// The figure's Blender body (ADR-018, ADR-019), worn over the joints `buildBody.ts` makes.
 //
 // The joints, and everything that turns them, stay the code's: a sleeve hangs
-// from the shoulder pivot, a finger from the finger the typing rig taps. Only
+// from the shoulder pivot, and his skin bends between them. Only
 // what is drawn changes. The headphones are the code's too, and stay on.
 //
 // **If the file does not arrive, the code-built figure simply stays.** The low
@@ -36,14 +36,10 @@ import { ARM_JOINTS, NECK_PIVOT } from "./buildBody";
 import { tuckUnderBand } from "./buildHeadphones";
 import { drawLeftArm, drawRightArm, SHEET_H, SHEET_W } from "./tattooArt";
 
-/** His lips, head-local, from `build_owner.py`: the mug's rim comes to them. */
+/** His lips, head-local, as `man_shape.py` leaves them: the mug's rim comes to them. */
 export const MODEL_LIPS = new Vector3(0, 0.0345, -0.0935);
 
-/** Middle of each eye, head-local, from `build_owner.py`: the lids turn on it. */
-const EYE = new Vector3(0.0298, 0.104, -0.0635);
 const HEADPHONES_IN = 0.93;
-/** From open to shut. */
-const LID_TURN = 0.68;
 
 /** How far his shirt tips when he leans back. The plain figure's tips further, but
  *  it has no collar for the neck, which stays put, to come through. */
@@ -103,7 +99,6 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
     curls: coatMaterial(0.85, 0.012),
     beard: coatMaterial(0.75, 0),
     eye: plain(0.12),
-    lid: coatMaterial(SKIN_ROUGHNESS, 0),
     metal: plain(0.3, 0.9),
     watch: plain(0.4),
     inkR: inkedSkin(drawRightArm),
@@ -138,7 +133,6 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
   (chest?.userData.rest as { scale: Vector3 } | undefined)?.scale.set(1, 1, 1);
 
   const worn: Mesh[] = [];
-  const pivots: Group[] = [];
   const neck = new Matrix4().makeTranslation(NECK_PIVOT);
   const hang = (geometry: BufferGeometry, joint: Object3D, material: Material) => {
     const mesh = new Mesh(geometry, material);
@@ -233,19 +227,7 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
           ? (q: Vector3) => tuckUnderBand(q, HEADPHONES_IN)
           : undefined;
       hang(growLocks(file, part, tuck), joint, materials[part.kind]);
-    } else if (part.kind === "lidR" || part.kind === "lidL") {
-      const pivot = new Group();
-      pivot.position.copy(EYE);
-      if (part.kind === "lidL") pivot.position.x *= -1;
-      joint.add(pivot);
-      pivots.push(pivot);
-      const lid = hang(growPart(file, part), joint, materials.lid);
-      lid.matrix.makeTranslation(pivot.position.clone().negate());
-      pivot.add(lid);
-    } else if (part.strands > 0 && part.verts === 0) {
-      hang(growPart(file, part as Part, "coat"), joint, materials.hair);
     } else if (part.strands > 0) {
-      hang(growPart(file, part as Part, "skin"), joint, materials[part.kind]);
       hang(growPart(file, part as Part, "coat"), joint, materials.hair);
     } else {
       hang(growPart(file, part as Part), joint, materials[part.kind]);
@@ -268,7 +250,6 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
       }
     },
     blink(shut) {
-      for (const pivot of pivots) pivot.rotation.x = -LID_TURN * shut;
       for (const face of faces)
         if (face.morphTargetInfluences) face.morphTargetInfluences[0] = shut;
     },
@@ -278,7 +259,6 @@ export function wearFigure(root: Object3D, file: ModelFile): WornFigure {
         mesh.geometry.dispose();
         if (mesh instanceof SkinnedMesh) mesh.skeleton.dispose();
       }
-      for (const pivot of pivots) pivot.removeFromParent();
       for (const joint of added.values()) joint.removeFromParent();
       headphones?.scale.setX(1);
       for (const material of Object.values(materials)) {

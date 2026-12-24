@@ -15,6 +15,14 @@ Accepted. The owner approved it on 2026-12-23, and asked for the figure as well 
 **Unchanged:** what the scene may sample (ADR-015), the arm rig (ADR-013 §1), the brightness contract
 (gate 2.3), and how the cats move and leave (ADR-016 §5 and §6), but for the tails (§2).
 
+> **AMENDED IN PART by [ADR-019](ADR-019-one-bending-body-for-the-figure.md)
+> (2026-12-25, branch `blender-skills`), for the figure only.** The content below is not rewritten:
+>
+> - **§2, §4a:** his body is one skin that bends, made from MPFB, not a piece on each joint. The blink is a
+>   second shape for the lids, and the mug is held by its handle.
+> - **§3:** `man_*.py` replace `build_owner.py`.
+> - **§4:** his curls and beard are grown from one line a lock.
+
 ## Date
 2026-12-23
 
