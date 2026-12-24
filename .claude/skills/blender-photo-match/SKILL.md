@@ -16,7 +16,8 @@ a rendered picture; there is no open Blender window and no MCP.
   skill, and never upload one.
 - Work on a copy outside the repo. The build scripts take an output folder, so point it at
   a scratch folder: `blender --background --factory-startup --python
-  scripts/blender/build_cats.py -- nimbus <scratch-dir>`, or for the figure
+  scripts/blender/rigged_cats.py -- nimbus assets-src/reference/Cat.obj <scratch-dir> shape` (then `all`,
+  and `shots` for pictures), or for the figure
   `npm run figure -- <scratch-dir>/figure.bin`. `npm run cats` and
   `npm run figure` overwrite the live files in `public/models/`: run them only once the
   owner has approved the look.

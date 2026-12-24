@@ -23,6 +23,9 @@ Accepted. The owner approved it on 2026-12-23, and asked for the figure as well 
 > - **§3:** `man_*.py` replace `build_owner.py`.
 > - **§4:** his curls and beard are grown from one line a lock.
 
+> **AMENDED by [ADR-020](ADR-020-the-cats-from-a-base-mesh.md) (2026-12-25), for the cats:** they start from a
+> downloaded base mesh, and each is one skin with a sitting and a standing shape. `build_cats.py` is gone.
+
 ## Date
 2026-12-23
 

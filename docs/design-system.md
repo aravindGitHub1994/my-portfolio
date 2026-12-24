@@ -334,7 +334,7 @@ fallback are complete diagrams.
 | `character/walk.ts` | He stands, stretches, says line 11, puts out the lamp and leaves. A pure function of the ending's clocks; footprints are laid once and the legs solved down to them, so a planted foot does not slide. The only thing that moves the figure's root |
 | `character/buildHeadphones.ts` | His headphones (ADR-017 §5), on the head pivot. `buildHair` asks it where the curls have to give way, and `figureModel.ts` tucks the model's curls under the band |
 | `scene/grownModel.ts` | Loads `public/models/*.bin` and grows coats, curls and beard from bare lines (ADR-018, ADR-019 §5). Only the skin casts a shadow (`skinShadow`) |
-| `builders/catModel.ts` · `character/figureModel.ts` | Put the Blender skins on the code-built joints: the cats' piece by piece, the figure's as one skin that bends (ADR-019 §2). High tier only; the code-built bodies are the fallback |
+| `builders/catModel.ts` · `character/figureModel.ts` | Put the Blender skins on the code-built joints: each as one skin that bends (ADR-019 §2, ADR-020); `builders/catSkin.ts` reads and grows the cats'. High tier only; the code-built bodies are the fallback |
 | `builders/catTail.ts` | A cat's tail on a chain of bones, so that a wave runs down it as it walks |
 | `character/mugGrip.ts` · `character/mugSip.ts` | How the left hand comes to the mug's handle, holds it, and carries it to his lips (ADR-019 §4) |
 | `character/tattooArt.ts` | The owner's tattoos as canvas paths, one sheet per forearm |

@@ -91,7 +91,7 @@ Build the static site:
 npm run build        # static export → ./out
 npm run lint         # ESLint (flat config)
 npm run resume       # docs/resume.md → public/resume.pdf (needs Chrome or Edge)
-npm run cats         # Blender → public/models/{nimbus,ivy}.bin (set BLENDER to blender.exe)
+npm run cats         # Blender → public/models/{nimbus,ivy}.bin (set BLENDER to blender.exe; needs the base mesh, ADR-020)
 npm run figure       # Blender + MPFB → public/models/figure.bin (needs: scripts/build-figure.mjs)
 ```
 

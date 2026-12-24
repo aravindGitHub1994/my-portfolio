@@ -21,8 +21,8 @@ import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Object3D } from "three";
 import { CAT_LEGS } from "./cat";
-import { SITTING, wearCat, type WornCat } from "./catModel";
-import { loadModel, type ModelFile } from "../scene/grownModel";
+import { wearCat, type WornCat } from "./catModel";
+import { loadCat, type CatFile } from "./catSkin";
 import { effectsState } from "../scene/sheddable";
 import { stopProgress } from "@/lib/chapters";
 import { playMeow } from "@/lib/audio";
@@ -72,7 +72,7 @@ export function CatMotion({
   /** Fetch the Blender bodies (ADR-018); false keeps the code-built ones. */
   models?: boolean;
 }) {
-  const [files, setFiles] = useState<ModelFile[] | null>(null);
+  const [files, setFiles] = useState<CatFile[] | null>(null);
   const update = useRef<CatIdleUpdate | null>(null);
   const play = useRef<CatPlay | null>(null);
   const watched = useRef(false);
@@ -86,7 +86,7 @@ export function CatMotion({
     if (!models) return;
     const stop = new AbortController();
     // Both or neither: one of each kind would look like a mistake.
-    Promise.all(CATS.map((who) => loadModel(who, stop.signal)))
+    Promise.all(CATS.map((who) => loadCat(who, stop.signal)))
       .then(setFiles)
       .catch(() => {
         // Missing is a supported state: the code-built cats stay.
@@ -165,8 +165,8 @@ export function CatMotion({
           chest,
           right,
           left,
-          legs: files ? SITTING[CATS[i]].legs : CAT_LEGS,
-          rise: files ? SITTING[CATS[i]].rise : RISE,
+          legs: dressed[i]?.legs ?? CAT_LEGS,
+          rise: dressed[i]?.rise ?? RISE,
         });
     }
     if (bodies.length === CAT_INDICES.length) {
@@ -194,7 +194,6 @@ export function CatMotion({
           });
           if (legs.length < 4) return [];
           const hidden: Object3D[] = [];
-          const sitting = cat.children.filter((o) => o.name.startsWith("catSitting"));
           cat.traverse((o) => {
             if (o.name.startsWith("catLimb") || o.name.startsWith(`catPaw${i}B`))
               hidden.push(o);
@@ -210,9 +209,8 @@ export function CatMotion({
                 tail,
                 legs,
                 hidden,
-                sitting,
-                stance: files ? SITTING[who].legs : CAT_LEGS,
-                walk: files ? SITTING[who].walk : LOAF_WALK,
+                stance: dressed[i]?.legs ?? CAT_LEGS,
+                walk: dressed[i]?.walk ?? LOAF_WALK,
               },
               who,
               door,
@@ -274,8 +272,11 @@ export function CatMotion({
         for (const cat of leaving.current ?? []) cat.reset();
       }
       // Last: a tail's bones follow whatever moved its root.
-      for (const { cat, tail } of worn.current)
-        tail.bend(clock.elapsedTime, cat.userData.walking ?? 0);
+      for (const { cat, tail, stand } of worn.current) {
+        const walking = cat.userData.walking ?? 0;
+        stand(walking);
+        tail.bend(clock.elapsedTime, walking);
+      }
     }
   });
 
